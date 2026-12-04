@@ -389,6 +389,73 @@ def time_matched_volume_metrics(intraday, now, previous_close):
 
 
 
+
+def opening_range_breakout_5m(symbol, direction, now):
+    """
+    Build the opening range from completed 5m candles 09:15 through 09:55
+    (the 09:55 candle completes at 10:00). Confirm a breakout only when a
+    later completed 5m candle CLOSES beyond the range high/low.
+    """
+    empty = {
+        "BREAKOUT_LEVEL": None, "BREAKOUT_STATUS": "5M DATA NOT AVAILABLE",
+        "BREAKOUT_CANDLE_TIME": None, "BREAKOUT_CANDLE_CLOSE": None,
+        "OPENING_RANGE_HIGH": None, "OPENING_RANGE_LOW": None,
+    }
+    raw = fetch_chart(symbol, "60d", "5m", min_rows=10)
+    if raw is None or raw.empty:
+        return empty
+    frame = raw.copy()
+    frame["local_time"] = frame["date"].dt.tz_convert("Asia/Kolkata")
+    frame = frame[frame["local_time"].dt.date == now.date()].copy()
+    if frame.empty:
+        return empty
+    frame = frame[(frame["local_time"] + pd.Timedelta(minutes=5)) <= now].copy()
+    frame = frame.sort_values("local_time").drop_duplicates("local_time", keep="last")
+    frame["clock"] = frame["local_time"].dt.strftime("%H:%M")
+    opening = frame[frame["clock"].isin([
+        "09:15", "09:20", "09:25", "09:30", "09:35",
+        "09:40", "09:45", "09:50", "09:55"
+    ])].copy()
+    expected = ["09:15", "09:20", "09:25", "09:30", "09:35",
+                "09:40", "09:45", "09:50", "09:55"]
+    if not all(clock in set(opening["clock"]) for clock in expected):
+        return empty
+    range_high = float(pd.to_numeric(opening["high"], errors="coerce").max())
+    range_low = float(pd.to_numeric(opening["low"], errors="coerce").min())
+    if pd.isna(range_high) or pd.isna(range_low):
+        return empty
+
+    result = dict(empty)
+    result["OPENING_RANGE_HIGH"] = round(range_high, 2)
+    result["OPENING_RANGE_LOW"] = round(range_low, 2)
+    direction = str(direction).upper()
+    if direction == "UPTREND":
+        level = range_high
+        result["BREAKOUT_LEVEL"] = round(level, 2)
+        result["BREAKOUT_STATUS"] = "WAITING FOR 5M CLOSE"
+        post_range = frame[frame["local_time"] >= pd.Timestamp(now.date(), tz="Asia/Kolkata") + pd.Timedelta(hours=10)]
+        crossed = post_range[pd.to_numeric(post_range["close"], errors="coerce") > level]
+        if not crossed.empty:
+            candle = crossed.iloc[0]
+            result["BREAKOUT_STATUS"] = "UP BREAKOUT CONFIRMED"
+            result["BREAKOUT_CANDLE_TIME"] = candle["local_time"].strftime("%H:%M")
+            result["BREAKOUT_CANDLE_CLOSE"] = round(float(candle["close"]), 2)
+    elif direction == "DOWNTREND":
+        level = range_low
+        result["BREAKOUT_LEVEL"] = round(level, 2)
+        result["BREAKOUT_STATUS"] = "WAITING FOR 5M CLOSE"
+        post_range = frame[frame["local_time"] >= pd.Timestamp(now.date(), tz="Asia/Kolkata") + pd.Timedelta(hours=10)]
+        crossed = post_range[pd.to_numeric(post_range["close"], errors="coerce") < level]
+        if not crossed.empty:
+            candle = crossed.iloc[0]
+            result["BREAKOUT_STATUS"] = "DOWN BREAKDOWN CONFIRMED"
+            result["BREAKOUT_CANDLE_TIME"] = candle["local_time"].strftime("%H:%M")
+            result["BREAKOUT_CANDLE_CLOSE"] = round(float(candle["close"]), 2)
+    else:
+        result["BREAKOUT_STATUS"] = "TREND DIRECTION N/A"
+    return result
+
+
 def split_telegram_message(message, max_length=3500):
     chunks, current = [], ""
     for line in message.splitlines():
@@ -571,6 +638,8 @@ def main():
     ][:5]
     for rank, item in enumerate(final_watchlist, 1):
         item["FINAL_WATCHLIST_RANK"] = rank
+        direction = "UPTREND" if item.get("ALIGNMENT") == "6/6 UPTREND" else "DOWNTREND"
+        item.update(opening_range_breakout_5m(item["symbol"], direction, now_ist()))
 
     live_checked.sort(key=lambda x: x["symbol"])
     pd.DataFrame(
@@ -585,6 +654,8 @@ def main():
             "AVG_DAILY_TRADED_VALUE_CR", "AVG_DAILY_VOLUME_20D", "LIQUIDITY",
             "CHANGE_FROM_PREV_CLOSE_PCT", "TREND_STRENGTH_PCT", "COMBINED_SCORE",
             "FINAL_WATCHLIST_RANK", "VOLUME_DATA_STATUS",
+            "OPENING_RANGE_HIGH", "OPENING_RANGE_LOW", "BREAKOUT_LEVEL",
+            "BREAKOUT_STATUS", "BREAKOUT_CANDLE_TIME", "BREAKOUT_CANDLE_CLOSE",
         ],
     ).to_csv("nse_timeframe_trends.csv", index=False)
 
@@ -612,6 +683,8 @@ def main():
         "• Liquidity: 20-day average traded value >=₹10 Cr = HIGH; ₹2–10 Cr = MEDIUM; below ₹2 Cr = LOW.",
         "• Latest 15m volume is compared with the same 15m clock slot over the previous 20 sessions.",
         "• Small/Mid/Large caps remain eligible if liquidity is adequate; LOW liquidity is excluded from final watchlist.",
+        "• Top 5 breakout: use completed 5m candles from 09:15 through 09:55; UP level = highest HIGH, DOWN level = lowest LOW.",
+        "• Breakout/breakdown is confirmed only when a later completed 5m candle CLOSES beyond that level; wick crossing alone does not count.",
         "• Top 5 is a watchlist ranking, NOT an automatic buy signal.",
         "━━━━━━━━━━━━━━━━━━━━━━━━",
         "",
@@ -632,6 +705,8 @@ def main():
                 f"   Latest 15m RVOL: {x.get('LATEST_15M_RVOL') if x.get('LATEST_15M_RVOL') is not None else 'N/A'}x | Liquidity: {x.get('LIQUIDITY', 'N/A')} (₹{x.get('AVG_DAILY_TRADED_VALUE_CR') if x.get('AVG_DAILY_TRADED_VALUE_CR') is not None else 'N/A'} Cr/day)",
                 f"   Move: {x['CHANGE_FROM_PREV_CLOSE_PCT']:+.2f}% | {x['ALIGNMENT']} | {x['STATUS']}",
                 f"   Data as of: {x.get('DATA_AS_OF', 'N/A')} IST",
+                f"   5M Breakout Level: ₹{x.get('BREAKOUT_LEVEL') if x.get('BREAKOUT_LEVEL') is not None else 'N/A'} | {x.get('BREAKOUT_STATUS', 'N/A')}",
+                f"   5M Breakout Candle: {x.get('BREAKOUT_CANDLE_TIME') or 'N/A'} | Close: ₹{x.get('BREAKOUT_CANDLE_CLOSE') if x.get('BREAKOUT_CANDLE_CLOSE') is not None else 'N/A'}",
                 "",
             ])
     else:
@@ -672,7 +747,9 @@ def main():
         "🔴 RED = low liquidity (20-day average traded value below ₹2 Cr/day) or a required trend confirmation failed.",
         "Final watchlist excludes LOW liquidity and moves above 10%; fewer than 5 shown if fewer qualify.",
         "Latest 15m RVOL: >=1.2x STRONG, 0.8–1.19x NORMAL, below 0.8x WEAK.",
-        "Combined score is a ranking heuristic only. Entry still requires your 5-minute candle CLOSE above today's high and a planned stop-loss.",
+        "5M opening range is based on 09:15–09:55 completed candles (09:55 candle closes at 10:00); UP uses highest HIGH, DOWN uses lowest LOW.",
+        "Breakout confirmation requires a later completed 5-minute candle CLOSE beyond the level; wick-only cross is not confirmation.",
+        "Combined score is a ranking heuristic only; plan stop-loss and risk before any trade.",
         "If Yahoo intraday data is delayed/incomplete, verify candle timestamp before trading.",
         "CSV artifact: nse_timeframe_trends.csv. No orders placed.",
     ])
