@@ -27,36 +27,64 @@ def now_ist():
     return datetime.now(ZoneInfo("Asia/Kolkata"))
 
 
+NSE_UNIVERSE_CACHE = "nse_equity_list.csv"
+
+
+def parse_nse_universe(csv_source):
+    frame = pd.read_csv(csv_source)
+    frame.columns = [str(c).strip().upper() for c in frame.columns]
+    if "SYMBOL" not in frame.columns or "SERIES" not in frame.columns:
+        raise ValueError("NSE CSV missing SYMBOL/SERIES")
+    frame["SYMBOL"] = frame["SYMBOL"].astype(str).str.strip()
+    frame["SERIES"] = frame["SERIES"].astype(str).str.strip().str.upper()
+    frame = frame[(frame["SERIES"] == "EQ") & frame["SYMBOL"].str.fullmatch(r"[A-Z0-9&._-]+")]
+    frame = frame.drop_duplicates("SYMBOL")
+    if frame.empty:
+        raise ValueError("NSE EQ universe is empty")
+    name_col = "NAME OF COMPANY" if "NAME OF COMPANY" in frame.columns else None
+    return [
+        (row["SYMBOL"], str(row[name_col]).strip() if name_col else row["SYMBOL"])
+        for _, row in frame.iterrows()
+    ]
+
+
 def get_nse_universe():
     session = requests.Session()
     session.headers.update(HEADERS)
+    session.headers.update({"Referer": NSE_HOME, "Origin": "https://www.nseindia.com"})
     try:
         session.get(NSE_HOME, timeout=TIMEOUT)
     except requests.RequestException:
         pass
     last_error = None
     for url in NSE_CSV_URLS:
+        for attempt in range(2):
+            try:
+                response = session.get(url, timeout=TIMEOUT)
+                response.raise_for_status()
+                # Validate before replacing the last-known-good local copy.
+                symbols = parse_nse_universe(io.BytesIO(response.content))
+                with open(NSE_UNIVERSE_CACHE, "wb") as cache_file:
+                    cache_file.write(response.content)
+                print(f"NSE EQ universe: fresh download successful ({len(symbols)} symbols).")
+                return symbols
+            except Exception as exc:
+                last_error = exc
+                if attempt == 0:
+                    time.sleep(2)
+    # GitHub Actions restores this file from its Actions cache before running.
+    if os.path.exists(NSE_UNIVERSE_CACHE):
         try:
-            response = session.get(url, timeout=TIMEOUT)
-            response.raise_for_status()
-            frame = pd.read_csv(io.BytesIO(response.content))
-            frame.columns = [str(c).strip().upper() for c in frame.columns]
-            if "SYMBOL" not in frame.columns or "SERIES" not in frame.columns:
-                raise ValueError("NSE CSV missing SYMBOL/SERIES")
-            frame["SYMBOL"] = frame["SYMBOL"].astype(str).str.strip()
-            frame["SERIES"] = frame["SERIES"].astype(str).str.strip().str.upper()
-            frame = frame[(frame["SERIES"] == "EQ") & frame["SYMBOL"].str.fullmatch(r"[A-Z0-9&._-]+")]
-            frame = frame.drop_duplicates("SYMBOL")
-            if frame.empty:
-                raise ValueError("NSE EQ universe is empty")
-            name_col = "NAME OF COMPANY" if "NAME OF COMPANY" in frame.columns else None
-            return [
-                (row["SYMBOL"], str(row[name_col]).strip() if name_col else row["SYMBOL"])
-                for _, row in frame.iterrows()
-            ]
-        except Exception as exc:
-            last_error = exc
-    raise RuntimeError(f"Could not download NSE EQ list: {last_error}")
+            symbols = parse_nse_universe(NSE_UNIVERSE_CACHE)
+            print(
+                f"WARNING: NSE download failed ({last_error}). "
+                f"Using cached last-known-good EQ list ({len(symbols)} symbols); "
+                "the list may be stale, so verify NSE additions/removals."
+            )
+            return symbols
+        except Exception as cache_error:
+            print(f"Cached NSE EQ list is invalid: {cache_error}")
+    raise RuntimeError(f"Could not download NSE EQ list and no valid cache is available: {last_error}")
 
 
 def fetch_chart(symbol, period, interval, min_rows=50):
