@@ -27,6 +27,14 @@ jobs:
       - name: Install dependencies
         run: python -m pip install --upgrade pip pandas requests
 
+      - name: Restore last-known-good NSE EQ universe
+        uses: actions/cache@v4
+        with:
+          path: nse_equity_list.csv
+          key: nse-eq-universe-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            nse-eq-universe-${{ runner.os }}-
+
       - name: Run NSE multi-timeframe trend scanner
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
