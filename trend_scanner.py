@@ -183,6 +183,27 @@ def keep_only_closed_hourly_bars(frame, now):
     return frame.loc[completed | final_nse_bar].copy().reset_index(drop=True)
 
 
+def liquidity_metrics(daily_closed):
+    """Classify liquidity using 20 completed sessions of average traded value."""
+    if daily_closed is None or daily_closed.empty or not {"close", "volume"}.issubset(daily_closed.columns):
+        return {"AVG_DAILY_TRADED_VALUE_CR": None, "AVG_DAILY_VOLUME_20D": None, "LIQUIDITY": "DATA NOT AVAILABLE"}
+    recent = daily_closed.tail(20).copy()
+    close = pd.to_numeric(recent["close"], errors="coerce")
+    volume = pd.to_numeric(recent["volume"], errors="coerce")
+    turnover = (close * volume).dropna()
+    valid_volume = volume.dropna()
+    if len(turnover) < 15 or len(valid_volume) < 15:
+        return {"AVG_DAILY_TRADED_VALUE_CR": None, "AVG_DAILY_VOLUME_20D": None, "LIQUIDITY": "DATA NOT AVAILABLE"}
+    average_turnover_cr = float(turnover.mean()) / 10000000
+    average_volume = float(valid_volume.mean())
+    liquidity = "HIGH" if average_turnover_cr >= 10 else "MEDIUM" if average_turnover_cr >= 2 else "LOW"
+    return {
+        "AVG_DAILY_TRADED_VALUE_CR": round(average_turnover_cr, 2),
+        "AVG_DAILY_VOLUME_20D": int(average_volume),
+        "LIQUIDITY": liquidity,
+    }
+
+
 def scan_symbol(item):
     symbol, company = item
     now = now_ist()
@@ -192,9 +213,12 @@ def scan_symbol(item):
             "symbol": symbol, "company": company,
             "MONTHLY": "DATA NOT AVAILABLE", "WEEKLY": "DATA NOT AVAILABLE",
             "DAILY": "DATA NOT AVAILABLE", "1 HOUR": "DATA NOT AVAILABLE",
+            "AVG_DAILY_TRADED_VALUE_CR": None, "AVG_DAILY_VOLUME_20D": None,
+            "LIQUIDITY": "DATA NOT AVAILABLE",
         }
 
     daily_closed = keep_only_closed_daily_bars(daily_raw, now)
+    liquidity_data = liquidity_metrics(daily_closed)
     weekly_closed = make_period_bars(daily_closed, "W-FRI", now, "WEEKLY")
     monthly_closed = make_period_bars(daily_closed, "ME", now, "MONTHLY")
 
@@ -210,6 +234,7 @@ def scan_symbol(item):
         "DAILY": classify_close_direction(daily_closed),
         "1 HOUR": classify_close_direction(hourly_closed),
         "PREVIOUS_DAY_CLOSE": previous_day_close,
+        **liquidity_data,
     }
 
 
@@ -318,16 +343,45 @@ def time_matched_volume_metrics(intraday, now, previous_close):
     latest_close = float(completed.iloc[-1]["close"])
     change_pct = (latest_close / float(previous_close) - 1) * 100
     relative_volume = today_volume / average_volume
+
+    # Compare latest completed 15m candle with the same clock slot over prior sessions.
+    latest_clock = completed.iloc[-1]["clock"]
+    latest_volume = float(pd.to_numeric(pd.Series([completed.iloc[-1]["volume"]]), errors="coerce").iloc[0])
+    slot_history = history[history["clock"] == latest_clock].copy()
+    slot_averages = []
+    for session_date, group in slot_history.groupby("session_date"):
+        values = pd.to_numeric(group["volume"], errors="coerce").dropna()
+        if len(values):
+            slot_averages.append((session_date, float(values.iloc[-1])))
+    slot_averages.sort(key=lambda item: item[0], reverse=True)
+    slot_averages = slot_averages[:20]
+    if len(slot_averages) < 15:
+        latest_candle_rvol = None
+        average_slot_volume = None
+    else:
+        average_slot_volume = sum(value for _, value in slot_averages) / len(slot_averages)
+        latest_candle_rvol = latest_volume / average_slot_volume if average_slot_volume > 0 else None
+
     volume_label = (
         "STRONG" if relative_volume >= 1.5 else
         "MODERATE" if relative_volume >= 1.2 else
         "NORMAL"
+    )
+    latest_volume_label = (
+        "STRONG" if latest_candle_rvol is not None and latest_candle_rvol >= 1.2 else
+        "NORMAL" if latest_candle_rvol is not None and latest_candle_rvol >= 0.8 else
+        "WEAK" if latest_candle_rvol is not None else
+        "DATA NOT AVAILABLE"
     )
     return {
         "SESSION_VOLUME_TO_TIME": int(today_volume),
         "AVG_20D_SAME_TIME_VOLUME": round(average_volume, 1),
         "RELATIVE_VOLUME_TO_TIME": round(relative_volume, 2),
         "VOLUME_STRENGTH": volume_label,
+        "LATEST_15M_VOLUME": int(latest_volume),
+        "LATEST_15M_AVG_20D_SAME_SLOT": round(average_slot_volume, 1) if average_slot_volume is not None else None,
+        "LATEST_15M_RVOL": round(latest_candle_rvol, 2) if latest_candle_rvol is not None else None,
+        "LATEST_15M_VOLUME_STRENGTH": latest_volume_label,
         "CHANGE_FROM_PREV_CLOSE_PCT": round(change_pct, 2),
         "TREND_STRENGTH_PCT": round(abs(change_pct), 2),
         "DATA_AS_OF": completed["local_time"].iloc[-1].strftime("%H:%M"),
@@ -456,6 +510,10 @@ def main():
                     row["VOLUME_DATA_STATUS"] = "NOT AVAILABLE - 20 complete same-time sessions required"
                     row["RELATIVE_VOLUME_TO_TIME"] = None
                     row["VOLUME_STRENGTH"] = "DATA NOT AVAILABLE"
+                    row["LATEST_15M_VOLUME"] = None
+                    row["LATEST_15M_AVG_20D_SAME_SLOT"] = None
+                    row["LATEST_15M_RVOL"] = None
+                    row["LATEST_15M_VOLUME_STRENGTH"] = "DATA NOT AVAILABLE"
                     row["CHANGE_FROM_PREV_CLOSE_PCT"] = None
                     row["TREND_STRENGTH_PCT"] = None
                 else:
@@ -463,7 +521,18 @@ def main():
                     row["VOLUME_DATA_STATUS"] = "OK"
                     row["DATA_AS_OF"] = volume_data["DATA_AS_OF"]
                 rvol = row.get("RELATIVE_VOLUME_TO_TIME")
-                row["STATUS"] = "🟢 GREEN - STRONG TREND" if rvol is not None and rvol >= 1.5 else "🟡 YELLOW - WATCH"
+                latest_rvol = row.get("LATEST_15M_RVOL")
+                liquidity = row.get("LIQUIDITY", "DATA NOT AVAILABLE")
+                if liquidity == "LOW":
+                    row["STATUS"] = "🔴 RED - LOW LIQUIDITY"
+                elif liquidity == "DATA NOT AVAILABLE":
+                    row["STATUS"] = "🟡 YELLOW - LIQUIDITY DATA N/A"
+                elif rvol is not None and rvol >= 1.5 and latest_rvol is not None and latest_rvol >= 0.8:
+                    row["STATUS"] = "🟢 GREEN - STRONG TREND"
+                elif latest_rvol is not None and latest_rvol < 0.8:
+                    row["STATUS"] = "🟡 YELLOW - LATEST 15M VOLUME WEAK"
+                else:
+                    row["STATUS"] = "🟡 YELLOW - WATCH"
                 live_checked.append(row)
 
     all_up = [x["symbol"] for x in live_checked if x.get("ALIGNMENT") == "6/6 UPTREND"]
@@ -494,6 +563,9 @@ def main():
     final_watchlist = [
         x for x in combined_ranked
         if x.get("STATUS", "").startswith("🟢 GREEN")
+        and x.get("LIQUIDITY") in ("HIGH", "MEDIUM")
+        and x.get("LATEST_15M_RVOL") is not None
+        and x.get("LATEST_15M_RVOL") >= 0.8
         and x.get("TREND_STRENGTH_PCT") is not None
         and x["TREND_STRENGTH_PCT"] <= 10.0
     ][:5]
@@ -508,6 +580,9 @@ def main():
             "15M 10AM", "15M RUN-TIME", "ALIGNMENT", "STATUS", "DATA_AS_OF", "PREVIOUS_DAY_CLOSE",
             "SESSION_VOLUME_TO_TIME", "AVG_20D_SAME_TIME_VOLUME",
             "RELATIVE_VOLUME_TO_TIME", "VOLUME_STRENGTH",
+            "LATEST_15M_VOLUME", "LATEST_15M_AVG_20D_SAME_SLOT",
+            "LATEST_15M_RVOL", "LATEST_15M_VOLUME_STRENGTH",
+            "AVG_DAILY_TRADED_VALUE_CR", "AVG_DAILY_VOLUME_20D", "LIQUIDITY",
             "CHANGE_FROM_PREV_CLOSE_PCT", "TREND_STRENGTH_PCT", "COMBINED_SCORE",
             "FINAL_WATCHLIST_RANK", "VOLUME_DATA_STATUS",
         ],
@@ -518,6 +593,7 @@ def main():
     green_count = sum(1 for x in live_checked if x.get("STATUS", "").startswith("🟢 GREEN"))
     yellow_count = sum(1 for x in live_checked if x.get("STATUS", "").startswith("🟡 YELLOW"))
     red_count = rejected_10am + rejected_runtime
+    low_liquidity_count = sum(1 for x in live_checked if x.get("LIQUIDITY") == "LOW")
     lines = [
         "━━━━━━━━━━━━━━━━━━━━━━━━",
         "📊 NSE MULTI-TIMEFRAME | LIVE TREND REPORT",
@@ -533,23 +609,27 @@ def main():
         "• Run-time: every completed 15m close through this run must stay on that same side.",
         "• Monthly/Weekly/Daily/1H: Green CLOSE is checked against the latest Red OPEN; Red CLOSE is checked against the latest Green OPEN, even across intervening same-colour candles.",
         "• Same-colour candles refresh their own OPEN reference. Only fully closed candles; wicks and running candles are ignored. No EMA.",
+        "• Liquidity: 20-day average traded value >=₹10 Cr = HIGH; ₹2–10 Cr = MEDIUM; below ₹2 Cr = LOW.",
+        "• Latest 15m volume is compared with the same 15m clock slot over the previous 20 sessions.",
+        "• Small/Mid/Large caps remain eligible if liquidity is adequate; LOW liquidity is excluded from final watchlist.",
         "• Top 5 is a watchlist ranking, NOT an automatic buy signal.",
         "━━━━━━━━━━━━━━━━━━━━━━━━",
         "",
         "🛡️ STATUS SUMMARY",
-        f"🟢 GREEN - STRONG: {green_count} | 🟡 YELLOW - WATCH: {yellow_count}",
+        f"🟢 GREEN - STRONG: {green_count} | 🟡 YELLOW - WATCH: {yellow_count} | 🔴 LOW LIQUIDITY: {low_liquidity_count}",
         f"🔴 RED - REJECT: {red_count} (10AM failed/unavailable: {rejected_10am} | Run-time failed/unavailable: {rejected_runtime})",
         f"6/6 UPTREND: {len(all_up)} | 6/6 DOWNTREND: {len(all_down)}",
         "",
         "🏆 TOP 5 FINAL WATCHLIST",
-        "Strict 6/6 + GREEN RVOL >=1.5x + move <=10%; ranked by combined score.",
+        "Strict 6/6 + cumulative same-time RVOL >=1.5x + latest 15m RVOL >=0.8x + HIGH/MEDIUM liquidity + move <=10%.",
         "",
     ]
     if final_watchlist:
         for rank, x in enumerate(final_watchlist, 1):
             lines.extend([
                 f"{rank}. {x['symbol']} - {x.get('company', x['symbol'])}",
-                f"   Score: {x['COMBINED_SCORE']:.1f}/100 | RVOL: {x['RELATIVE_VOLUME_TO_TIME']:.2f}x",
+                f"   Score: {x['COMBINED_SCORE']:.1f}/100 | Session RVOL: {x['RELATIVE_VOLUME_TO_TIME']:.2f}x",
+                f"   Latest 15m RVOL: {x.get('LATEST_15M_RVOL') if x.get('LATEST_15M_RVOL') is not None else 'N/A'}x | Liquidity: {x.get('LIQUIDITY', 'N/A')} (₹{x.get('AVG_DAILY_TRADED_VALUE_CR') if x.get('AVG_DAILY_TRADED_VALUE_CR') is not None else 'N/A'} Cr/day)",
                 f"   Move: {x['CHANGE_FROM_PREV_CLOSE_PCT']:+.2f}% | {x['ALIGNMENT']} | {x['STATUS']}",
                 f"   Data as of: {x.get('DATA_AS_OF', 'N/A')} IST",
                 "",
@@ -565,8 +645,9 @@ def main():
                 f"{rank}. {x['symbol']} - {x.get('company', x['symbol'])}",
                 f"   M/W/D/1H: {x.get('MONTHLY')} / {x.get('WEEKLY')} / {x.get('DAILY')} / {x.get('1 HOUR')}",
                 f"   10AM: {x.get('15M 10AM', 'N/A')} | Run-time: {x.get('15M RUN-TIME', 'N/A')}",
-                f"   RVOL: {f'{rvol:.2f}x' if rvol is not None else 'N/A'} | Move: {f'{move:+.2f}%' if move is not None else 'N/A'}",
-                f"   Status: {x.get('STATUS', 'N/A')} | Data: {x.get('DATA_AS_OF', 'N/A')} IST",
+                f"   Session RVOL: {f'{rvol:.2f}x' if rvol is not None else 'N/A'} | Latest 15m RVOL: {x.get('LATEST_15M_RVOL') if x.get('LATEST_15M_RVOL') is not None else 'N/A'}x",
+                f"   Avg Turnover: ₹{x.get('AVG_DAILY_TRADED_VALUE_CR') if x.get('AVG_DAILY_TRADED_VALUE_CR') is not None else 'N/A'} Cr/day | Liquidity: {x.get('LIQUIDITY', 'N/A')}",
+                f"   Move: {f'{move:+.2f}%' if move is not None else 'N/A'} | Status: {x.get('STATUS', 'N/A')} | Data: {x.get('DATA_AS_OF', 'N/A')} IST",
                 "",
             ])
     else:
@@ -586,10 +667,11 @@ def main():
     lines.extend([
         "",
         "🛡️ FINAL RISK / ENTRY NOTES",
-        "🟢 GREEN = 6/6 alignment + same-time relative volume >=1.5x.",
-        "🟡 YELLOW = 6/6 alignment but volume below 1.5x or unavailable.",
-        "🔴 RED = one or more required confirmations failed or data unavailable.",
-        "Final watchlist excludes moves above 10% to avoid chasing; fewer than 5 shown if fewer qualify.",
+        "🟢 GREEN = 6/6 + cumulative same-time RVOL >=1.5x + latest 15m RVOL >=0.8x + HIGH/MEDIUM liquidity.",
+        "🟡 YELLOW = 6/6 but volume confirmation is weak/incomplete or liquidity data unavailable.",
+        "🔴 RED = low liquidity (20-day average traded value below ₹2 Cr/day) or a required trend confirmation failed.",
+        "Final watchlist excludes LOW liquidity and moves above 10%; fewer than 5 shown if fewer qualify.",
+        "Latest 15m RVOL: >=1.2x STRONG, 0.8–1.19x NORMAL, below 0.8x WEAK.",
         "Combined score is a ranking heuristic only. Entry still requires your 5-minute candle CLOSE above today's high and a planned stop-loss.",
         "If Yahoo intraday data is delayed/incomplete, verify candle timestamp before trading.",
         "CSV artifact: nse_timeframe_trends.csv. No orders placed.",
