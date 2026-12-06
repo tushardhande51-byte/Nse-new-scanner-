@@ -55,3 +55,6 @@ Configure GitHub Pages to publish from the repository root or use a workflow tha
 
 ## Legal
 Screening tool only, not investment advice. Data rights, privacy policy, terms and applicable Indian securities regulations must be reviewed before public distribution.
+
+
+Preview hosting is configured through GitHub Actions.
