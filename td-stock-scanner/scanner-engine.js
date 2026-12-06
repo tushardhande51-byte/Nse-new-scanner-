@@ -55,10 +55,12 @@
     }
 
     const prevClose = input && input.previousSessionClose;
-    const opening = completed(input && input.opening15m).filter(validCandle).slice(0, 3);
+    const openingExpected = ["09:15", "09:30", "09:45"];
+    const opening = completed(input && input.opening15m).filter(validCandle).sort((a,b) => String(a.time).localeCompare(String(b.time)));
     const openingSides = opening.map(c => sideOfClose(c, prevClose));
-    checks.opening_15m = opening.length === 3 && openingSides.every(x => x === "ABOVE");
-    if (opening.length !== 3) reasons.push("Opening confirmation requires all 3 completed 15-minute candles");
+    const openingTimes = opening.map(c => c.time);
+    checks.opening_15m = opening.length === 3 && openingExpected.every((t,i) => openingTimes[i] === t) && openingSides.every(x => x === "ABOVE");
+    if (!checks.opening_15m) reasons.push("Opening confirmation requires completed 09:15, 09:30 and 09:45 candles, all closing above previous session close");
 
     const latest = completed(input && input.latest15m).filter(validCandle);
     checks.latest_15m = latest.length > 0 && latest.every(c => c.close > prevClose);
@@ -91,9 +93,11 @@
   // Confirmation must be a later completed candle CLOSE beyond the level.
   function evaluateBreakout(rows) {
     const candles = completed(rows).filter(validCandle).sort((a,b) => String(a.time).localeCompare(String(b.time)));
-    const base = candles.filter(c => typeof c.time === "string" && c.time >= "09:15" && c.time <= "09:55");
+    const expected = ["09:15", "09:20", "09:25", "09:30", "09:35", "09:40", "09:45", "09:50", "09:55"];
+    const base = candles.filter(c => typeof c.time === "string" && expected.includes(c.time));
     const later = candles.filter(c => typeof c.time === "string" && c.time > "09:55");
-    if (!base.length || !later.length) return { status: "INSUFFICIENT_DATA", reason: "Need completed 5-minute reference and later candles" };
+    const baseTimes = new Set(base.map(c => c.time));
+    if (!expected.every(t => baseTimes.has(t)) || !later.length) return { status: "INSUFFICIENT_DATA", reason: "Need all 9 completed 5-minute candles from 09:15 to 09:55 and a later completed candle" };
     const high = Math.max(...base.map(c => c.high));
     const low = Math.min(...base.map(c => c.low));
     const up = later.find(c => c.close > high);
