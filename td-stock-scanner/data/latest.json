@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "app": "TD Stock Scanner",
+  "data_status": "NO_LIVE_FEED",
+  "demo": false,
+  "updated_at": null,
+  "scanned_count": 0,
+  "stocks": []
+}
