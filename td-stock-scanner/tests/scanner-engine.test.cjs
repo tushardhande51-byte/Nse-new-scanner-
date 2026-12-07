@@ -1,0 +1,43 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+require("../scanner-engine.js");
+const E = globalThis.TDScannerEngine;
+const candle=(time,open,high,low,close,volume=1000)=>({time,open,high,low,close,volume,completed:true});
+
+test("trend flip needs completed candles and retains state",()=>{
+  assert.equal(E.trendDirection([candle("a",10,11,9,10.5)]).direction,"NEUTRAL");
+  const rows=[candle("1",10,11,9,9.5),candle("2",9,12,9,11),candle("3",11,12,10,11.5)];
+  assert.equal(E.trendDirection(rows).direction,"BULLISH");
+});
+test("breakout confirms only on a later completed close",()=>{
+  const times=["09:15","09:20","09:25","09:30","09:35","09:40","09:45","09:50","09:55"];
+  const rows=times.map(t=>candle(t,100,102,99,101));
+  rows.push(candle("10:00",101,104,100,103));
+  assert.equal(E.evaluateBreakout(rows).status,"BULLISH_CONFIRMED");
+  rows[9]=candle("10:00",101,104,100,101);
+  assert.equal(E.evaluateBreakout(rows).status,"NO_CLOSE_CONFIRMATION");
+});
+test("fundamental missing inputs never pass",()=>{
+  const r=E.evaluateFundamentals({});
+  assert.equal(r.eligible,false);
+  assert.ok(r.missing_inputs.length>0);
+});
+test("MTF estimate accounts for funding and charges",()=>{
+  const r=E.calculateMtf({quantity:10,entryPrice:100,exitPrice:110,ownCapital:500,fundingRatePct:12,holdingDays:30,otherCharges:20});
+  assert.equal(r.valid,true);
+  assert.equal(r.borrowed_amount,500);
+  assert.ok(r.estimated_net_pnl<80);
+});
+test("MTF rejects invalid inputs",()=>{
+  assert.equal(E.calculateMtf({quantity:0,entryPrice:100,exitPrice:110,ownCapital:0,fundingRatePct:0,holdingDays:1,otherCharges:0}).valid,false);
+});
+test("positional scanner requires mandatory weekly and daily trend",()=>{
+  const r=E.evaluatePositional({dailyCandles:[],weeklyCandles:[],atr14:2});
+  assert.equal(r.eligible,false);
+  assert.equal(r.mandatory_trend_pass,false);
+});
+test("swing scanner cannot pass without real completed candle data",()=>{
+  const r=E.evaluateSwing({timeframes:{},dailyCandles:[]});
+  assert.equal(r.eligible,false);
+  assert.ok(r.missing_inputs.length>0);
+});
