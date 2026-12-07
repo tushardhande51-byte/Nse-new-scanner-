@@ -50,3 +50,25 @@ test("app inline JavaScript parses without syntax errors",()=>{
   assert.ok(scripts.length>0,"expected inline app script");
   for(const source of scripts)assert.doesNotThrow(()=>new Function(source));
 });
+
+test("6/6 scanner passes only when all trend, opening, latest and volume rules pass",()=>{
+  const trend=[candle("1",100,101,98,99,500000),candle("2",99,103,99,102,500000),candle("3",102,104,101,103,500000)];
+  const daily=Array.from({length:20},(_,i)=>candle(String(i),100+i,102+i,99+i,101+i,500000));
+  const result=E.evaluateSixOfSix({
+    timeframes:{monthly:trend,weekly:trend,daily:trend,hourly:trend},
+    opening15m:[candle("09:15",100,102,99,101),candle("09:30",101,103,100,102),candle("09:45",102,104,101,103)],
+    latest15m:[candle("10:00",103,105,102,104)],
+    dailyCandles:daily,previousSessionClose:99,sessionRvol:1.6,latest15mRvol:0.9,dayMovePct:5
+  });
+  assert.equal(result.score,6);
+  assert.equal(result.eligible,true);
+});
+test("fundamental scanner can pass only with all eleven verified inputs",()=>{
+  const result=E.evaluateFundamentals({
+    sales_growth_3y:20,profit_growth_3y:20,eps_growth_3y:20,roce:20,roe:20,
+    debt_to_equity:0.2,operating_margin:15,free_cash_flow_3y:[1,2,3],
+    promoter_holding:50,pledge:0,pe:20,industry_pe:25
+  });
+  assert.equal(result.passed,11);
+  assert.equal(result.eligible,true);
+});
