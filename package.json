@@ -1,0 +1,17 @@
+{
+  "name": "td-stock-scanner-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private Android build for TD Stock Scanner",
+  "scripts": {
+    "android:sync": "cap sync android",
+    "android:open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0"
+  }
+}
