@@ -1,42 +1,40 @@
-# TD Stock Scanner — Android-first V1
+# TD Stock Scanner — Free Personal EOD V1
 
-This is the Android-first PWA shell plus a standalone calculation engine. It is separate from older repository scanner scripts until those scripts are audited.
+Android-first PWA preview plus a free, manually triggered end-of-day scanner.
 
-## What works now
-- Responsive mobile dashboard and module navigation.
-- Search and result filters.
-- PWA manifest, app icon and offline shell cache.
-- Reads data/latest.json; the empty feed is shown honestly.
-- scanner-engine.js contains pure calculations for 6/6 trend, liquidity, close-confirmed breakout and fundamental filters.
-- No broker connection, order placement or automatic trading.
+## What works
+- Mobile dashboard, search/filter UI, PWA shell and offline cache.
+- Standalone JavaScript calculation engine for 6/6 intraday rules, breakout checks and fundamental filters (calculation only; no feed connected).
+- Python free EOD scanner at `eod_scanner.py`.
+- Manual GitHub Actions workflow: `.github/workflows/td-free-eod-scan.yml`.
+- CSV report is uploaded as a 7-day workflow artifact; it is not automatically published into the website.
 
-## Calculation engine
-The browser loads scanner-engine.js and exposes window.TDScannerEngine.
+## Free EOD scanner rules
+- Reads NSE EQ symbol universe list.
+- Retrieves daily OHLCV history from Yahoo Finance chart endpoint (unofficial endpoint; not a guaranteed or licensed exchange feed).
+- Uses completed daily candles only.
+- Applies the agreed candle-colour trend-flip rule separately to completed Monthly, Weekly and Daily candles.
+- Requires all three directions UP for an eligible technical result.
+- 20-session average traded value: HIGH ≥ ₹10 crore; MEDIUM ₹2–10 crore; LOW < ₹2 crore (LOW excluded).
+- Output includes symbol, company, last completed close, last completed session, 3-timeframe score and liquidity.
 
-- trendDirection(candles): completed candles only. A green close above the latest red candle OPEN flips bullish; a red close below the latest green candle OPEN flips bearish. Each new candle refreshes its own colour's OPEN reference.
-- liquidityFromDaily(dailyCandles): requires 20 completed daily candles and averages close × volume. HIGH ≥ ₹10 crore; MEDIUM ₹2–10 crore; LOW < ₹2 crore.
-- evaluateSixOfSix(input): checks Monthly, Weekly, Daily and 1H bullish trend; first three completed 15m closes above previous session close; latest completed 15m candles above previous close; 20-day liquidity; session RVOL ≥1.5x; latest 15m RVOL ≥0.8x; absolute day move ≤10%.
-- evaluateBreakout(candles): builds high/low from completed 5m candles timestamped 09:15–09:55; requires a later completed 5m CLOSE beyond the level. A wick alone never confirms.
-- evaluateFundamentals(metrics): applies 11 filters: 3Y sales/profit/EPS growth >15%, ROCE/ROE >15%, debt/equity <0.5, operating margin >10%, positive FCF in each of the last 3 years, promoter holding >35%, pledge <5%, and PE below industry PE OR PEG <1.5.
+**Important limitations:** This is an EOD 3-timeframe screening mode, not your full 6/6 intraday scanner. It does not calculate the 1-hour, 15-minute, 5-minute opening-range breakout, session RVOL or latest 15-minute RVOL checks. The Yahoo Finance chart endpoint is unofficial, can rate-limit or change, and may have missing/adjusted data. Verify results independently against your broker/exchange source. No stock is a buy/sell recommendation.
 
-The engine expects input objects with completed=true for completed candles, numeric OHLCV fields, and provider-supplied timestamps. Never mark a running candle as completed. The calculation engine is not itself a data feed and is not yet connected to the UI result feed.
+## Run it manually
+1. Open the repository's **Actions** tab.
+2. Select **TD Stock Scanner - Free EOD Personal Scan**.
+3. Press **Run workflow** on branch `td-stock-scanner-v1`.
+4. Wait until the run completes green.
+5. Open that run, go to **Artifacts**, and download `td-stock-scanner-free-eod-report`.
+6. Extract the ZIP and open `td_eod_scan.csv` in Google Sheets or Excel.
 
-## Data integrity and provider
-- data/latest.json currently has zero results and NO_LIVE_FEED.
-- Do not insert sample/demo symbols into the production feed.
-- Before choosing a provider, verify that NSE data is licensed for intended public display/redistribution, delayed/EOD timestamps are documented, and price fits the ₹5,000 initial budget.
-- Each published scan must carry provider attribution, data status and actual timestamp.
-- Provider credentials/API secrets must not be placed in browser JavaScript or committed to GitHub. A server-side job is needed for protected credentials.
+This is manual-only; it does not run automatically. GitHub Actions usage limits apply. The repository is public, so workflow logs/artifacts may be visible to repository visitors. Do not add passwords, broker tokens, private watchlists or personal account information.
 
-## Android installation
-1. Publish this folder over HTTPS (GitHub Pages).
-2. Open the hosted URL in Chrome on Android.
-3. Chrome menu → Add to Home screen / Install app.
+## App / Android
+The GitHub Pages site is only the app interface preview. The EOD CSV is not yet connected to the app dashboard. It is a PWA, not an APK or Play Store release.
 
-This is an installable PWA, not an APK or Google Play release. A Play Store package can be considered after backend, testing, privacy, data licensing and legal review.
+## Costs and data rights
+No paid market-data API is used in this prototype. Free access does not guarantee availability, accuracy, exchange licensing, or permission to redistribute. This version is intended for personal research only; do not resell or redistribute data/results. Before any public release, obtain written data rights and review applicable rules.
 
-## Existing scanner integration plan
-Audit the existing NSE universe and daily/positional scanner code before reusing it. First integration target is delayed/EOD positional screening. The agreed 5m/15m/1H intraday checks require licensed intraday history and must remain unavailable until that data is approved.
-
-## Legal and risk
-Screening and educational research only, not investment advice. Data rights, privacy policy, terms and applicable Indian securities regulations must be reviewed before public distribution.
+## Safety
+No broker integration, order placement or automatic trading. Screening and educational research only; not investment advice.
