@@ -55,7 +55,7 @@ function fundamentalTemplate(){
  const heads=["symbol","sales_growth_3y","profit_growth_3y","eps_growth_3y","roce","roe","debt_to_equity","operating_margin","fcf_year1","fcf_year2","fcf_year3","promoter_holding","pledge","pe","industry_pe","peg"];
  const lines=[heads.join(",")];
  eligible.forEach(x=>lines.push([x.symbol,...Array(heads.length-1).fill("")].join(",")));
- return lines.join("\\n");
+ return lines.join("\n");
 }
 function downloadFundamentalTemplate(){
  if(!(dataset.stocks||[]).some(x=>x.eligible)){alert("Pehle EOD CSV import karo, phir template download hoga.");return;}
