@@ -81,19 +81,33 @@ def closed_daily(frame, now):
 def resample_closed(daily, rule, timeframe, now):
     if daily.empty:
         return pd.DataFrame()
-    f = daily.set_index("date").resample(rule).agg({
+
+    # Yahoo timestamps are UTC instants. Convert each candle to its NSE
+    # session date first, then resample at local midnight so Friday/month-end
+    # sessions are not accidentally pushed into the next period.
+    f = daily.copy()
+    f["session_date"] = (
+        f["date"].dt.tz_convert("Asia/Kolkata").dt.tz_localize(None).dt.normalize()
+    )
+    f = f.set_index("session_date").resample(rule).agg({
         "open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"
     }).dropna().reset_index()
-    local = f["date"].dt.tz_convert("Asia/Kolkata")
+
     if timeframe == "WEEKLY":
-        week_done = now.weekday() > 4 or (now.weekday() == 4 and (now.hour > 15 or (now.hour == 15 and now.minute >= 30)))
+        week_done = now.weekday() > 4 or (
+            now.weekday() == 4 and (now.hour > 15 or (now.hour == 15 and now.minute >= 30))
+        )
         if not week_done:
             current = (now.isocalendar().year, now.isocalendar().week)
-            keys = local.apply(lambda d: (d.isocalendar().year, d.isocalendar().week))
+            keys = f["session_date"].apply(lambda d: (d.isocalendar().year, d.isocalendar().week))
             f = f.loc[keys != current]
     elif timeframe == "MONTHLY":
-        f = f.loc[(local.dt.year < now.year) | ((local.dt.year == now.year) & (local.dt.month < now.month))]
-    return f.reset_index(drop=True)
+        local = f["session_date"]
+        f = f.loc[
+            (local.dt.year < now.year)
+            | ((local.dt.year == now.year) & (local.dt.month < now.month))
+        ]
+    return f.rename(columns={"session_date": "date"}).reset_index(drop=True)
 
 
 def trend_flip(frame):
