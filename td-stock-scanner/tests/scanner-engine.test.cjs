@@ -41,3 +41,12 @@ test("swing scanner cannot pass without real completed candle data",()=>{
   assert.equal(r.eligible,false);
   assert.ok(r.missing_inputs.length>0);
 });
+
+const fs = require("node:fs");
+const path = require("node:path");
+test("app inline JavaScript parses without syntax errors",()=>{
+  const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+  const scripts=[...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(m=>m[1]).filter(x=>x.trim());
+  assert.ok(scripts.length>0,"expected inline app script");
+  for(const source of scripts)assert.doesNotThrow(()=>new Function(source));
+});
