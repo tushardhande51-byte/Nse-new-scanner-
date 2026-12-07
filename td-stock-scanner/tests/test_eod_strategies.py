@@ -29,7 +29,7 @@ class EodStrategyTests(unittest.TestCase):
     def test_positional_missing_history_cannot_pass(self):
         result=scanner.positional_metrics(frame(15),frame(1),3.0)
         self.assertFalse(result["positional_eligible"])
-        self.assertIn("50 completed",result["positional_missing"])
+        self.assertIn("50 daily",result["positional_missing"])
 
     def test_swing_requires_all_three_timeframes_and_liquidity(self):
         result=scanner.swing_metrics(frame(3),frame(12),frame(30),3.0)
