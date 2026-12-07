@@ -175,6 +175,10 @@ document.addEventListener("change",async event=>{
     liquidity:r[at("liquidity")]
    })).filter(x=>x.status==="OK");
    dataset={data_status:"IMPORTED EOD CSV",updated_at:new Date().toLocaleString(),scanned_count:stocks.length,stocks};
+   // Refresh saved Watchlist details from the newly imported EOD report; preserve original add date.
+   const latestBySymbol=new Map(stocks.map(x=>[String(x.symbol||"").toUpperCase(),x]));
+   watchlist=watchlist.map(w=>{const latest=latestBySymbol.get(String(w.symbol||"").toUpperCase());return latest?{...w,company:latest.company||w.company,close:latest.close??w.close,last_updated_at:new Date().toISOString()}:w;});
+   saveWatchlist();
    $("#updated").textContent="Imported local EOD report • "+stocks.length+" stocks";
    render();
   }catch(error){alert(error.message||"Could not import this CSV file.");}
