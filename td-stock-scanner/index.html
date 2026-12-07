@@ -53,7 +53,33 @@ function addToWatchlist(symbol){const key=String(symbol||"").trim().toUpperCase(
 function removeFromWatchlist(symbol){const key=String(symbol||"").toUpperCase();watchlist=watchlist.filter(x=>x.symbol!==key);if(saveWatchlist()){renderWatchlist();render();}}
 function csvCell(v){const value=String(v??"");return '"'+value.replace(/"/g,'""')+'"';}
 function exportWatchlist(){if(!watchlist.length){alert("Watchlist is empty.");return;}const rows=[["symbol","company","last_imported_close","added_at","last_updated_at"],...watchlist.map(x=>[x.symbol,x.company,x.close??"",x.added_at||"",x.last_updated_at||""])];const csv="\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="td_stock_scanner_watchlist_backup.csv";a.click();URL.revokeObjectURL(url);}
-function renderWatchlist(){const body=$("#moduleBody");if(!body)return;const q=String($("#watchSearch")?.value||"").trim().toLowerCase();const sort=$("#watchSort")?.value||"added";const rows=watchlist.filter(x=>String(x.symbol||"").toLowerCase().includes(q)||String(x.company||"").toLowerCase().includes(q));rows.sort((a,b)=>sort==="price"?(Number(b.close??-Infinity)-Number(a.close??-Infinity)):sort==="symbol"?String(a.symbol).localeCompare(String(b.symbol)):String(b.added_at||"").localeCompare(String(a.added_at||"")));body.innerHTML='<b>My Watchlist</b><p class="muted">'+watchlist.length+' saved stocks • Stored on this device</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><input id="watchSearch" class="search" style="flex:1;min-width:150px;margin:0" placeholder="Search saved stocks…" value="'+esc(q)+'"><select id="watchSort" class="chip" style="min-width:120px"><option value="added" '+(sort==="added"?"selected":"")+'>Recently added</option><option value="symbol" '+(sort==="symbol"?"selected":"")+'>Symbol A–Z</option><option value="price" '+(sort==="price"?"selected":"")+'>Highest close</option></select><button class="chip active" id="exportWatchlist">Export CSV</button></div>'+(rows.length?rows.map(x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company)+'</div></div><button class="chip" data-watch-remove="'+esc(x.symbol)+'">Remove</button></div><div class="metrics"><span>Last imported close<b>'+(x.close!=null?'₹'+Number(x.close).toFixed(2):'—')+'</b></span><span>Added<b>'+esc(new Date(x.added_at).toLocaleDateString())+'</b></span><span>Updated<b>'+esc(x.last_updated_at?new Date(x.last_updated_at).toLocaleDateString():"Not yet")+'</b></span></div></article>').join(''):'<div class="empty"><b>'+(watchlist.length?'No matching stocks':'Your Watchlist is empty')+'</b>'+(watchlist.length?'Try another search.':'Open the Home EOD results and tap “Add to Watchlist” on a stock.')+'</div>')+'<p class="muted">Saved locally on this phone. Export CSV to keep a backup. Prices update only after importing a new EOD report; no live prices or alerts.</p>';}
+async function importWatchlistBackup(file){
+ const rows=parseCSV(await file.text());
+ if(!rows.length)throw Error("Backup CSV is empty.");
+ const heads=rows.shift().map(x=>x.trim().toLowerCase());
+ const required=["symbol","company","last_imported_close","added_at","last_updated_at"];
+ if(required.some(k=>!heads.includes(k)))throw Error("This CSV is not a TD Stock Scanner Watchlist backup.");
+ const ix=k=>heads.indexOf(k);
+ const restored=[];
+ for(const r of rows){
+  const symbol=String(r[ix("symbol")]||"").trim().toUpperCase();
+  if(!symbol)continue;
+  const rawClose=String(r[ix("last_imported_close")]??"").trim();
+  const close=rawClose===""?null:Number(rawClose);
+  if(close!==null&&!Number.isFinite(close))continue;
+  restored.push({symbol,company:String(r[ix("company")]||"").trim(),close,
+   added_at:String(r[ix("added_at")]||"").trim()||new Date().toISOString(),
+   last_updated_at:String(r[ix("last_updated_at")]||"").trim()||null});
+ }
+ if(!restored.length)throw Error("Backup mein koi valid stock nahi mila.");
+ const merged=new Map(watchlist.map(x=>[String(x.symbol).toUpperCase(),x]));
+ restored.forEach(x=>merged.set(x.symbol,{...(merged.get(x.symbol)||{}),...x}));
+ watchlist=Array.from(merged.values()).slice(0,500);
+ if(!saveWatchlist())throw Error("Watchlist save nahi ho payi.");
+ renderWatchlist();render();
+ alert(restored.length+" backup stocks import ho gaye. Duplicate symbols merge kar diye gaye.");
+}
+function renderWatchlist(){const body=$("#moduleBody");if(!body)return;const q=String($("#watchSearch")?.value||"").trim().toLowerCase();const sort=$("#watchSort")?.value||"added";const rows=watchlist.filter(x=>String(x.symbol||"").toLowerCase().includes(q)||String(x.company||"").toLowerCase().includes(q));rows.sort((a,b)=>sort==="price"?(Number(b.close??-Infinity)-Number(a.close??-Infinity)):sort==="symbol"?String(a.symbol).localeCompare(String(b.symbol)):String(b.added_at||"").localeCompare(String(a.added_at||"")));body.innerHTML='<b>My Watchlist</b><p class="muted">'+watchlist.length+' saved stocks • Stored on this device</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><input id="watchSearch" class="search" style="flex:1;min-width:150px;margin:0" placeholder="Search saved stocks…" value="'+esc(q)+'"><select id="watchSort" class="chip" style="min-width:120px"><option value="added" '+(sort==="added"?"selected":"")+'>Recently added</option><option value="symbol" '+(sort==="symbol"?"selected":"")+'>Symbol A–Z</option><option value="price" '+(sort==="price"?"selected":"")+'>Highest close</option></select><button class="chip active" id="exportWatchlist">Export CSV</button><label class="chip" for="watchlistRestore" style="cursor:pointer">Import Backup</label><input id="watchlistRestore" type="file" accept=".csv,text/csv" hidden></div>'+(rows.length?rows.map(x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company)+'</div></div><button class="chip" data-watch-remove="'+esc(x.symbol)+'">Remove</button></div><div class="metrics"><span>Last imported close<b>'+(x.close!=null?'₹'+Number(x.close).toFixed(2):'—')+'</b></span><span>Added<b>'+esc(new Date(x.added_at).toLocaleDateString())+'</b></span><span>Updated<b>'+esc(x.last_updated_at?new Date(x.last_updated_at).toLocaleDateString():"Not yet")+'</b></span></div></article>').join(''):'<div class="empty"><b>'+(watchlist.length?'No matching stocks':'Your Watchlist is empty')+'</b>'+(watchlist.length?'Try another search.':'Open the Home EOD results and tap “Add to Watchlist” on a stock.')+'</div>')+'<p class="muted">Saved locally on this phone. Export CSV to keep a backup. Prices update only after importing a new EOD report; no live prices or alerts.</p>';}
 
 
 function parseCSV(input){
@@ -164,6 +190,11 @@ document.addEventListener("click",event=>{if(event.target.closest("#exportWatchl
 document.addEventListener("click",event=>{const add=event.target.closest("[data-watch-add]");if(add){addToWatchlist(add.dataset.watchAdd);return;}const remove=event.target.closest("[data-watch-remove]");if(remove)removeFromWatchlist(remove.dataset.watchRemove);});
 document.addEventListener("change",async event=>{
  const input=event.target;
+ if(input.id==="watchlistRestore"&&input.files&&input.files[0]){
+  try{await importWatchlistBackup(input.files[0]);}
+  catch(error){alert(error.message||"Watchlist backup import nahi ho paya.");}
+  input.value="";
+ }
  if(input.id==="csvImport"&&input.files&&input.files[0]){
   const file=input.files[0];
   try{
