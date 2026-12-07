@@ -63,14 +63,18 @@ function downloadFundamentalTemplate(){
  const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="td_fundamental_template.csv";a.click();URL.revokeObjectURL(url);
 }
 function fundamentalCheck(r){
- const vals=[r.sales_growth_3y,r.profit_growth_3y,r.eps_growth_3y,r.roce,r.roe,r.debt_to_equity,r.operating_margin,r.fcf_year1,r.fcf_year2,r.fcf_year3,r.promoter_holding,r.pledge,r.pe,r.industry_pe,r.peg];
+ const required=[r.sales_growth_3y,r.profit_growth_3y,r.eps_growth_3y,r.roce,r.roe,r.debt_to_equity,r.operating_margin,r.fcf_year1,r.fcf_year2,r.fcf_year3,r.promoter_holding,r.pledge];
+ const peAvailable=Number.isFinite(r.pe)&&Number.isFinite(r.industry_pe);
+ const pegAvailable=Number.isFinite(r.peg);
+ const valuationAvailable=peAvailable||pegAvailable;
+ const valuationPass=(peAvailable&&r.pe<r.industry_pe)||(pegAvailable&&r.peg<1.5);
  const checks=[
   r.sales_growth_3y>15,r.profit_growth_3y>15,r.eps_growth_3y>15,r.roce>15,r.roe>15,
   r.debt_to_equity<0.5,r.operating_margin>10,
   r.fcf_year1>0&&r.fcf_year2>0&&r.fcf_year3>0,r.promoter_holding>35,r.pledge<5,
-  (r.pe<r.industry_pe)||(r.peg<1.5)
+  valuationPass
  ];
- const unknown=vals.some(v=>v===null||v===undefined||!Number.isFinite(v));
+ const unknown=required.some(v=>v===null||v===undefined||!Number.isFinite(v))||!valuationAvailable;
  const passed=checks.filter(Boolean).length;
  return {passed,total:11,unknown,eligible:!unknown&&passed===11};
 }
