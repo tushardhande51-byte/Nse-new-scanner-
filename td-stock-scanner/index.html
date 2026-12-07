@@ -95,9 +95,16 @@ function fundamentalCheck(r){
  const valuationAvailable=peAvailable||pegAvailable;
  const valuationPass=(peAvailable&&r.pe<r.industry_pe)||(pegAvailable&&r.peg<1.5);
  const checks=[
-  r.sales_growth_3y>15,r.profit_growth_3y>15,r.eps_growth_3y>15,r.roce>15,r.roe>15,
-  r.debt_to_equity<0.5,r.operating_margin>10,
-  r.fcf_year1>0&&r.fcf_year2>0&&r.fcf_year3>0,r.promoter_holding>35,r.pledge<5,
+  Number.isFinite(r.sales_growth_3y)&&r.sales_growth_3y>15,
+  Number.isFinite(r.profit_growth_3y)&&r.profit_growth_3y>15,
+  Number.isFinite(r.eps_growth_3y)&&r.eps_growth_3y>15,
+  Number.isFinite(r.roce)&&r.roce>15,
+  Number.isFinite(r.roe)&&r.roe>15,
+  Number.isFinite(r.debt_to_equity)&&r.debt_to_equity<0.5,
+  Number.isFinite(r.operating_margin)&&r.operating_margin>10,
+  Number.isFinite(r.fcf_year1)&&r.fcf_year1>0&&Number.isFinite(r.fcf_year2)&&r.fcf_year2>0&&Number.isFinite(r.fcf_year3)&&r.fcf_year3>0,
+  Number.isFinite(r.promoter_holding)&&r.promoter_holding>35,
+  Number.isFinite(r.pledge)&&r.pledge<5,
   valuationPass
  ];
  const unknown=required.some(v=>v===null||v===undefined||!Number.isFinite(v))||!valuationAvailable;
