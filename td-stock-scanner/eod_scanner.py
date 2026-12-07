@@ -1,0 +1,176 @@
+import io
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+import requests
+
+NSE_HOME = "https://www.nseindia.com/"
+NSE_LIST = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
+YAHOO_CHART = "https://query1.finance.yahoo.com/v8/finance/chart/{}.NS"
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
+    "Accept": "application/json,text/csv,*/*",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+TIMEOUT = 25
+MAX_WORKERS = 6
+
+
+def now_ist():
+    return datetime.now(ZoneInfo("Asia/Kolkata"))
+
+
+def get_universe():
+    session = requests.Session()
+    session.headers.update(HEADERS)
+    session.get(NSE_HOME, timeout=TIMEOUT)
+    response = session.get(NSE_LIST, timeout=TIMEOUT)
+    response.raise_for_status()
+    df = pd.read_csv(io.BytesIO(response.content))
+    df.columns = [str(c).strip().upper() for c in df.columns]
+    if not {"SYMBOL", "SERIES"}.issubset(df.columns):
+        raise ValueError("NSE equity list format changed; SYMBOL/SERIES missing")
+    df["SYMBOL"] = df["SYMBOL"].astype(str).str.strip()
+    df["SERIES"] = df["SERIES"].astype(str).str.strip().str.upper()
+    df = df[(df["SERIES"] == "EQ") & df["SYMBOL"].str.fullmatch(r"[A-Z0-9&._-]+")]
+    name_col = "NAME OF COMPANY" if "NAME OF COMPANY" in df.columns else None
+    return [(r["SYMBOL"], str(r[name_col]).strip() if name_col else r["SYMBOL"])
+            for _, r in df.drop_duplicates("SYMBOL").iterrows()]
+
+
+def fetch_daily(symbol):
+    url = YAHOO_CHART.format(requests.utils.quote(symbol, safe=""))
+    for attempt in range(3):
+        try:
+            r = requests.get(url, params={"range": "5y", "interval": "1d", "events": "history"},
+                             headers=HEADERS, timeout=TIMEOUT)
+            if r.status_code == 429:
+                time.sleep(2 ** (attempt + 1))
+                continue
+            r.raise_for_status()
+            payload = r.json().get("chart", {})
+            if payload.get("error") or not payload.get("result"):
+                return None
+            item = payload["result"][0]
+            q = item["indicators"]["quote"][0]
+            frame = pd.DataFrame({
+                "date": pd.to_datetime(item["timestamp"], unit="s", utc=True),
+                "open": q.get("open"), "high": q.get("high"), "low": q.get("low"),
+                "close": q.get("close"), "volume": q.get("volume")
+            }).dropna(subset=["open", "high", "low", "close", "volume"])
+            return frame.sort_values("date").reset_index(drop=True)
+        except Exception:
+            if attempt == 2:
+                return None
+            time.sleep(attempt + 1)
+    return None
+
+
+def closed_daily(frame, now):
+    if frame is None or frame.empty:
+        return pd.DataFrame()
+    local = frame["date"].dt.tz_convert("Asia/Kolkata")
+    market_closed = now.hour > 15 or (now.hour == 15 and now.minute >= 30)
+    mask = (local.dt.date < now.date()) | ((local.dt.date == now.date()) & market_closed)
+    return frame.loc[mask].copy().reset_index(drop=True)
+
+
+def resample_closed(daily, rule, timeframe, now):
+    if daily.empty:
+        return pd.DataFrame()
+    f = daily.set_index("date").resample(rule).agg({
+        "open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"
+    }).dropna().reset_index()
+    local = f["date"].dt.tz_convert("Asia/Kolkata")
+    if timeframe == "WEEKLY":
+        week_done = now.weekday() > 4 or (now.weekday() == 4 and (now.hour > 15 or (now.hour == 15 and now.minute >= 30)))
+        if not week_done:
+            current = (now.isocalendar().year, now.isocalendar().week)
+            keys = local.apply(lambda d: (d.isocalendar().year, d.isocalendar().week))
+            f = f.loc[keys != current]
+    elif timeframe == "MONTHLY":
+        f = f.loc[(local.dt.year < now.year) | ((local.dt.year == now.year) & (local.dt.month < now.month))]
+    return f.reset_index(drop=True)
+
+
+def trend_flip(frame):
+    if frame is None or len(frame) < 2:
+        return "DATA N/A"
+    trend, green_open, red_open = "SIDEWAYS", None, None
+    for row in frame.itertuples(index=False):
+        o, c = float(row.open), float(row.close)
+        if c > o:
+            if red_open is not None and c > red_open:
+                trend = "UP"
+            green_open = o
+        elif c < o:
+            if green_open is not None and c < green_open:
+                trend = "DOWN"
+            red_open = o
+    return trend
+
+
+def scan(item):
+    symbol, company = item
+    raw = fetch_daily(symbol)
+    if raw is None:
+        return {"symbol": symbol, "company": company, "status": "DATA N/A"}
+    daily = closed_daily(raw, now_ist())
+    if len(daily) < 30:
+        return {"symbol": symbol, "company": company, "status": "INSUFFICIENT HISTORY"}
+    weekly = resample_closed(daily, "W-FRI", "WEEKLY", now_ist())
+    monthly = resample_closed(daily, "ME", "MONTHLY", now_ist())
+    t_month = trend_flip(monthly)
+    t_week = trend_flip(weekly)
+    t_day = trend_flip(daily)
+    recent = daily.tail(20)
+    avg_turnover_cr = float((recent["close"] * recent["volume"]).mean()) / 1e7
+    liquidity = "HIGH" if avg_turnover_cr >= 10 else "MEDIUM" if avg_turnover_cr >= 2 else "LOW"
+    score = sum(x == "UP" for x in (t_month, t_week, t_day))
+    eligible = score == 3 and liquidity in ("HIGH", "MEDIUM")
+    return {
+        "symbol": symbol, "company": company, "status": "OK",
+        "monthly": t_month, "weekly": t_week, "daily": t_day,
+        "score": score, "eligible": eligible, "close": round(float(daily.iloc[-1]["close"]), 2),
+        "avg_traded_value_cr": round(avg_turnover_cr, 2), "liquidity": liquidity,
+        "last_completed_session": daily.iloc[-1]["date"].tz_convert("Asia/Kolkata").strftime("%Y-%m-%d")
+    }
+
+
+def main():
+    now = now_ist()
+    print("TD STOCK SCANNER | FREE EOD PERSONAL MODE")
+    print("Source: Yahoo Finance chart endpoint (unofficial; availability/adjustments may vary).")
+    print("Uses completed daily candles only. This is NOT the 6/6 intraday scanner.")
+    universe = get_universe()
+    print(f"NSE EQ universe loaded: {len(universe)} symbols")
+    rows = []
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
+        futures = {pool.submit(scan, item): item for item in universe}
+        for n, future in enumerate(as_completed(futures), 1):
+            try:
+                rows.append(future.result())
+            except Exception as exc:
+                symbol, company = futures[future]
+                rows.append({"symbol": symbol, "company": company, "status": f"ERROR: {exc}"})
+            if n % 100 == 0:
+                print(f"Processed {n}/{len(universe)}")
+    df = pd.DataFrame(rows)
+    if df.empty:
+        raise RuntimeError("Scanner returned no rows; refusing to create an empty success report.")
+    df = df.sort_values(["eligible", "score", "avg_traded_value_cr"],
+                        ascending=[False, False, False], na_position="last")
+    df.to_csv("td_eod_scan.csv", index=False)
+    ok = df[df["status"] == "OK"] if "status" in df else pd.DataFrame()
+    eligible = df[df["eligible"] == True] if "eligible" in df else pd.DataFrame()
+    print(f"Completed: {len(ok)} | Eligible: {len(eligible)}")
+    print(eligible[["symbol", "company", "score", "close", "liquidity", "avg_traded_value_cr"]].head(30).to_string(index=False)
+          if not eligible.empty else "No stocks passed all EOD filters.")
+    print(f"Generated at: {now.isoformat()}")
+
+
+if __name__ == "__main__":
+    main()
