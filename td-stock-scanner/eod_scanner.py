@@ -131,6 +131,8 @@ def positional_metrics(daily, weekly, avg_turnover_cr):
     """Six-rule positional screen; Weekly and Daily trend are mandatory."""
     if len(daily) < 50 or len(weekly) < 2:
         return {"positional_score": 0, "positional_eligible": False,
+                "positional_entry": None, "positional_stop_loss": None,
+                "positional_target_1": None, "positional_target_2": None, "positional_target_3": None,
                 "positional_risk_pct": None, "positional_risk_bucket": "UNKNOWN",
                 "positional_missing": "Need 50 daily + 2 weekly completed candles"}
     close = float(daily.iloc[-1]["close"])
@@ -153,6 +155,11 @@ def positional_metrics(daily, weekly, avg_turnover_cr):
     risk_bucket = "UNKNOWN" if risk_pct is None else "HIGH_RISK" if risk_pct > 10 else "NORMAL"
     eligible = weekly_up and daily_up and score >= 5 and risk_bucket != "UNKNOWN"
     return {"positional_score": score, "positional_eligible": eligible,
+            "positional_entry": round(close, 2),
+            "positional_stop_loss": round(stop, 2) if stop is not None else None,
+            "positional_target_1": round(close + 2 * atr, 2) if atr is not None else None,
+            "positional_target_2": round(close + 4 * atr, 2) if atr is not None else None,
+            "positional_target_3": round(close + 6 * atr, 2) if atr is not None else None,
             "positional_risk_pct": round(risk_pct, 2) if risk_pct is not None else None,
             "positional_risk_bucket": risk_bucket,
             "positional_missing": "" if atr is not None else "ATR unavailable"}
@@ -162,8 +169,21 @@ def swing_metrics(monthly, weekly, daily, avg_turnover_cr):
     checks = [trend_flip(monthly) == "UP", trend_flip(weekly) == "UP",
               trend_flip(daily) == "UP", avg_turnover_cr >= 2]
     enough = len(monthly) >= 2 and len(weekly) >= 2 and len(daily) >= 20
+    close = float(daily.iloc[-1]["close"]) if len(daily) else None
+    prev_close = daily["close"].shift(1) if len(daily) else pd.Series(dtype=float)
+    tr = pd.concat([daily["high"] - daily["low"],
+                    (daily["high"] - prev_close).abs(),
+                    (daily["low"] - prev_close).abs()], axis=1).max(axis=1) if len(daily) else pd.Series(dtype=float)
+    atr = float(tr.tail(14).mean()) if len(tr.tail(14)) == 14 else None
+    stop = close - 2 * atr if close is not None and atr is not None and atr > 0 else None
     return {"swing_score": sum(checks), "swing_eligible": bool(enough and all(checks)),
-            "swing_missing": "" if enough else "Need 2 monthly, 2 weekly and 20 daily completed candles"}
+            "swing_entry": round(close, 2) if close is not None else None,
+            "swing_stop_loss": round(stop, 2) if stop is not None else None,
+            "swing_target_1": round(close + 2 * atr, 2) if close is not None and atr is not None else None,
+            "swing_target_2": round(close + 4 * atr, 2) if close is not None and atr is not None else None,
+            "swing_target_3": round(close + 6 * atr, 2) if close is not None and atr is not None else None,
+            "swing_allocation": "50/30/20",
+            "swing_missing": "" if enough and atr is not None else "Need 2 monthly, 2 weekly, 20 daily completed candles and ATR"}
 
 
 def scan(item):
