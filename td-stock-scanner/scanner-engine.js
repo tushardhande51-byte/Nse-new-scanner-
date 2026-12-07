@@ -143,6 +143,82 @@
       rules, missing_inputs: missing };
   }
 
+
+  // Positional long-only screen (5–20 trading day horizon).
+  // Six explicit checks; Weekly and Daily trend are mandatory regardless of score.
+  function evaluatePositional(input) {
+    const daily = completed(input && input.dailyCandles).filter(validCandle);
+    const weekly = completed(input && input.weeklyCandles).filter(validCandle);
+    const current = daily[daily.length - 1];
+    const close = current ? current.close : null;
+    const avg = (n) => daily.length >= n ? daily.slice(-n).reduce((s,c)=>s+c.close,0)/n : null;
+    const sma20=avg(20), sma50=avg(50);
+    const weeklyTrend=trendDirection(weekly), dailyTrend=trendDirection(daily);
+    const turnover=liquidityFromDaily(daily);
+    const latestVol=daily.length>=21?daily[daily.length-1].volume:null;
+    const avgVol=daily.length>=21?daily.slice(-21,-1).reduce((s,c)=>s+c.volume,0)/20:null;
+    const checks={
+      weekly_bullish:weeklyTrend.direction==="BULLISH",
+      daily_bullish:dailyTrend.direction==="BULLISH",
+      close_above_sma20:finite(close)&&finite(sma20)&&close>sma20,
+      close_above_sma50:finite(close)&&finite(sma50)&&close>sma50,
+      liquidity_at_least_2cr:turnover.tier==="HIGH"||turnover.tier==="MEDIUM",
+      volume_at_least_1_2x:finite(latestVol)&&finite(avgVol)&&avgVol>0&&latestVol/avgVol>=1.2
+    };
+    const score=Object.values(checks).filter(Boolean).length;
+    const missing=[];
+    if(daily.length<50)missing.push("50 completed daily candles required");
+    if(weekly.length<2)missing.push("At least 2 completed weekly candles required");
+    if(turnover.tier==="UNKNOWN")missing.push("20 completed daily candles required for liquidity");
+    if(!finite(latestVol)||!finite(avgVol)||avgVol<=0)missing.push("Volume history unavailable");
+    const atr=finite(input&&input.atr14)?input.atr14:null;
+    const stop=finite(close)&&finite(atr)&&atr>0?close-2*atr:null;
+    const riskPct=finite(stop)&&close>0?(close-stop)/close*100:null;
+    const mandatory=checks.weekly_bullish&&checks.daily_bullish;
+    return {score,total:6,checks,mandatory_trend_pass:mandatory,
+      eligible:mandatory&&score>=5&&missing.length===0,
+      risk_pct:riskPct,risk_bucket:riskPct===null?"UNKNOWN":riskPct>10?"HIGH_RISK":"NORMAL",
+      missing_inputs:missing};
+  }
+
+  // EOD swing candidate: completed Monthly/Weekly/Daily alignment + liquidity.
+  function evaluateSwing(input) {
+    const periods=input&&input.timeframes||{};
+    const monthly=trendDirection(periods.monthly),weekly=trendDirection(periods.weekly),daily=trendDirection(periods.daily);
+    const liquidity=liquidityFromDaily(input&&input.dailyCandles);
+    const checks={monthly_bullish:monthly.direction==="BULLISH",
+      weekly_bullish:weekly.direction==="BULLISH",daily_bullish:daily.direction==="BULLISH",
+      liquidity_pass:liquidity.tier==="HIGH"||liquidity.tier==="MEDIUM"};
+    const missing=[];
+    for(const [name,result] of Object.entries({monthly,weekly,daily}))if(result.candles_used<2)missing.push(name+" timeframe needs at least 2 completed candles");
+    if(liquidity.tier==="UNKNOWN")missing.push("20 completed daily candles required for liquidity");
+    const score=Object.values(checks).filter(Boolean).length;
+    return {score,total:4,checks,eligible:score===4&&missing.length===0,
+      liquidity,missing_inputs:missing};
+  }
+
+  // MTF estimate: transparent simple-interest funding and user-supplied total charges.
+  // This is an estimate, not a broker quote; taxes/charges must be entered by the user.
+  function calculateMtf(input) {
+    const fields=["quantity","entryPrice","exitPrice","ownCapital","fundingRatePct","holdingDays","otherCharges"];
+    const missing=fields.filter(k=>!finite(input&&input[k]));
+    if(missing.length)return {valid:false,missing_inputs:missing};
+    const {quantity,entryPrice,exitPrice,ownCapital,fundingRatePct,holdingDays,otherCharges}=input;
+    if(quantity<=0||entryPrice<=0||exitPrice<=0||ownCapital<0||fundingRatePct<0||holdingDays<0||otherCharges<0)
+      return {valid:false,error:"Quantity/prices must be positive; capital, rate, days and charges cannot be negative."};
+    const buyValue=quantity*entryPrice, sellValue=quantity*exitPrice;
+    const borrowed=Math.max(0,buyValue-ownCapital);
+    const funding=borrowed*fundingRatePct/100*holdingDays/365;
+    const gross=sellValue-buyValue;
+    const net=gross-funding-otherCharges;
+    const stop=input.stopLossPrice;
+    const risk=finite(stop)&&stop<entryPrice?(entryPrice-stop)*quantity:null;
+    return {valid:true,buy_value:buyValue,sell_value:sellValue,borrowed_amount:borrowed,
+      funding_cost:funding,other_charges:otherCharges,gross_pnl:gross,estimated_net_pnl:net,
+      return_on_own_capital_pct:ownCapital>0?net/ownCapital*100:null,
+      stop_loss_risk:risk,risk_reward:risk&&risk>0?Math.abs(net)/risk:null,
+      disclaimer:"Estimate only. Enter actual broker funding rate and all brokerage/taxes/charges; verify current broker terms."};
+  }
   root.TDScannerEngine = Object.freeze({ trendDirection, liquidityFromDaily,
-    evaluateSixOfSix, evaluateBreakout, evaluateFundamentals });
+    evaluateSixOfSix, evaluateBreakout, evaluateFundamentals, evaluatePositional, evaluateSwing, calculateMtf });
 })(typeof window !== "undefined" ? window : globalThis);
