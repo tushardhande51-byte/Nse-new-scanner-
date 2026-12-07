@@ -26,6 +26,9 @@ jobs:
         with:
           node-version: 24
 
+      - name: Test scanner calculation engines
+        run: node --test td-stock-scanner/tests/*.test.cjs
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
