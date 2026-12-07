@@ -48,6 +48,8 @@ async function loadData(){try{const r=await fetch('./data/latest.json',{cache:'n
 function render(){const stocks=dataset.stocks||[];$('#scanned').textContent=dataset.scanned_count??'—';$('#eligible').textContent=stocks.filter(x=>x.eligible).length;$('#topscore').textContent=stocks.length?Math.max(...stocks.map(x=>x.score||0))+'/6':'—';const q=$('#search').value.toLowerCase();const rows=stocks.filter(x=>(filter==='all'||(filter==='eligible'?x.eligible: x.liquidity==='HIGH'))&&((x.symbol||'').toLowerCase().includes(q)||(x.company||'').toLowerCase().includes(q)));$('#resultCount').textContent=rows.length+' results';$('#results').innerHTML=rows.length?rows.map(x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||'')+'</div></div><span class="pill '+(dataset.demo?'demo':'')+'">'+(dataset.demo?'DEMO':(x.eligible?'ELIGIBLE':'WATCH'))+'</span></div><div class="metrics"><span>Score<b>'+(x.score??'—')+'/6</b></span><span>Close<b>'+(x.close!=null?'₹'+Number(x.close).toFixed(2):'—')+'</b></span><span>Liquidity<b>'+esc(x.liquidity||'—')+'</b></span></div></article>').join(''):'<div class="empty"><b>No verified scanner results yet</b>When the backend publishes a validated scan, eligible NSE stocks will appear here. This empty state avoids showing invented market signals.</div>';}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function openModule(p){page=p;$('#dashboard').classList.add('hidden');$('#module').classList.remove('hidden');$('#moduleTitle').textContent=({trend:'Free EOD Trend Scanner',breakout:'Breakout Scanner',fundamental:'Fundamental Scanner',watchlist:'My Watchlist',about:'About TD Stock Scanner'})[p]||'Scanner';$('#moduleBody').innerHTML=({trend:'<b>Free EOD personal scan</b><p>Monthly • Weekly • Daily trend direction from completed candles, using your candle-colour trend-flip rule. Liquidity filter uses 20 completed sessions: HIGH ≥ ₹10 crore, MEDIUM ₹2–10 crore, LOW below ₹2 crore (excluded).</p><p class="muted">This free mode does not include 1H, 15m, 5m breakout or intraday RVOL checks. Those belong to the full 6/6 intraday mode and need a suitable data source.</p><p>Run: GitHub → Actions → TD Stock Scanner - Free EOD Personal Scan → Run workflow. Download the CSV artifact and import it on Home.</p>',breakout:'<b>Breakout confirmation</b><p>Calculation engine added: completed 5-minute candles from 09:15–09:55 define the high/low. A later completed candle must CLOSE beyond the level. Wick-only breaks do not count.</p><p class="muted">Waiting for an authorized data feed. No market result is calculated until valid candles are supplied.</p>',fundamental:'<b>Fundamental quality filter (11 checks)</b><p>Import a fundamentals CSV for the 253 EOD-eligible stocks. The template is generated from your imported EOD report. Fill it using verified company data, then import it here. Missing values are marked INCOMPLETE, never assumed to pass.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="chip active" id="downloadFundTemplate">Download CSV template</button><label class="chip" for="fundCsvImport" style="cursor:pointer">Import fundamentals CSV</label><input id="fundCsvImport" type="file" accept=".csv,text/csv" hidden></div><div id="fundSummary" class="muted">No fundamentals file imported yet.</div><div id="fundResults" style="margin-top:12px"></div><p class="muted" style="margin-top:12px">Checks: Sales growth, profit growth and EPS growth (3Y) &gt;15%; ROCE &gt;15%; ROE &gt;15%; debt/equity &lt;0.5; operating margin &gt;10%; positive free cash flow in each of 3 years; promoter holding &gt;35%; pledge &lt;5%; PE below industry PE OR PEG &lt;1.5.</p><p class="muted">This version does not have a verified free fundamentals feed. Use the template with data checked from a reliable source; do not treat missing data as a pass.</p>'),watchlist:'<b>Watchlist</b><p class="muted">Watchlist saving will be enabled in a later release after user accounts/local storage decisions.</p>',about:'<b>TD Stock Scanner — Version 0.1</b><p>NSE stock screening interface. No broker integration and no automatic orders.</p><p>Data status, timestamp and provider attribution will be shown with every published scan.</p>'})[p]||'';}
+ if(p==="fundamental"){const download=$("#downloadFundTemplate");if(download)download.addEventListener("click",downloadFundamentalTemplate);}
+
 
 
 function fundamentalTemplate(){
@@ -100,41 +102,21 @@ async function importFundamentals(file){
  if(!fundamentalRows.length)throw Error("No matching eligible symbols found in this fundamentals CSV.");
  renderFundamentalResults();
 }
-document.addEventListener("click",e=>{if(e.target&&e.target.id==="downloadFundTemplate")downloadFundamentalTemplate();});
-document.addEventListener("change",async e=>{if(e.target&&e.target.id==="fundCsvImport"&&e.target.files&&e.target.files[0]){try{await importFundamentals(e.target.files[0]);}catch(err){alert(err.message||"Could not import fundamentals CSV.");}e.target.value="";}});
-
-function parseCSV(text){
- const rows=[];let row=[],field="",quoted=false;
- for(let i=0;i<text.length;i++){const c=text[i];
-  if(quoted){if(c==='"'&&text[i+1]==='"'){field+='"';i++;}else if(c==='"')quoted=false;else field+=c;}
-  else if(c==='"')quoted=true;
-  else if(c===','){row.push(field);field="";}
-  else if(c==='\n'){row.push(field);rows.push(row);row=[];field="";}
-  else if(c!=='\r')field+=c;
- }
- row.push(field);if(row.length>1||row[0]!=="")rows.push(row);return rows;
-}
-// Robust delegated interactions: works even if controls are re-rendered.
-document.addEventListener("click",event=>{
- const control=event.target.closest("[data-filter],[data-tab],[data-page],#back,#downloadFundTemplate");
- if(!control)return;
- if(control.id==="downloadFundTemplate"){downloadFundamentalTemplate();return;}
- if(control.id==="back"||control.dataset.page==="dashboard"){
+// Direct event binding for reliable Android WebView button handling.
+function showPage(p,control){
+ if(p==="dashboard"){
   page="dashboard";$("#module").classList.add("hidden");$("#dashboard").classList.remove("hidden");
-  document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x===control));
-  return;
- }
- if(control.dataset.filter){
-  filter=control.dataset.filter;
-  document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===control));
-  render();return;
- }
- if(control.dataset.tab){openModule(control.dataset.tab);return;}
- if(control.dataset.page){
-  document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x===control));
-  openModule(control.dataset.page);
- }
-});
+ }else{openModule(p);}
+ document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x===control));
+}
+document.querySelectorAll("button[data-filter]").forEach(control=>control.addEventListener("click",()=>{
+ filter=control.dataset.filter;
+ document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===control));
+ render();
+}));
+document.querySelectorAll("button[data-tab]").forEach(control=>control.addEventListener("click",()=>openModule(control.dataset.tab)));
+document.querySelectorAll("nav button[data-page]").forEach(control=>control.addEventListener("click",()=>showPage(control.dataset.page,control)));
+$("#back").addEventListener("click",()=>showPage("dashboard",document.querySelector('nav [data-page="dashboard"]')));
 document.addEventListener("input",event=>{if(event.target.id==="search")render();});
 document.addEventListener("change",async event=>{
  const input=event.target;
