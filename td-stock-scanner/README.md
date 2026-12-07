@@ -4,7 +4,8 @@ Android-first PWA preview plus a free, manually triggered end-of-day scanner.
 
 ## What works
 - Mobile dashboard, search/filter UI, PWA shell and offline cache.
-- Standalone JavaScript calculation engine for 6/6 intraday rules, breakout checks and fundamental filters (calculation only; no feed connected).
+- JavaScript calculation engines for 6/6 intraday checks, 5-minute breakout confirmation, 11-point fundamental checks, positional screening, swing screening and MTF cost estimates.
+- EOD scanner now calculates positional (6 checks, weekly/daily mandatory, 5/6 threshold and ATR risk bucket) and swing (monthly/weekly/daily plus liquidity) results from completed daily candles.
 - Python free EOD scanner at `eod_scanner.py`.
 - Manual GitHub Actions workflow: `.github/workflows/td-free-eod-scan.yml`.
 - CSV report is uploaded as a 7-day workflow artifact; it is not automatically published into the website.
@@ -20,7 +21,7 @@ Android-first PWA preview plus a free, manually triggered end-of-day scanner.
 
 **Important limitations:** This is an EOD 3-timeframe screening mode, not your full 6/6 intraday scanner. It does not calculate the 1-hour, 15-minute, 5-minute opening-range breakout, session RVOL or latest 15-minute RVOL checks. The Yahoo Finance chart endpoint is unofficial, can rate-limit or change, and may have missing/adjusted data. Verify results independently against your broker/exchange source. No stock is a buy/sell recommendation.
 
-## Run it manually
+## Strategy module inputs\n\n- **Positional:** EOD CSV from the updated scanner; 50 daily + 2 weekly candles, Weekly/Daily trend required, at least 5/6 checks, ATR-based risk estimate.\n- **Swing / EOD:** EOD CSV; Monthly/Weekly/Daily trend alignment and liquidity.\n- **Breakout:** import completed 5-minute candles for each symbol (09:15–09:55 range plus later candles).\n- **6/6 intraday:** import completed Monthly/Weekly/Daily/Hourly/Opening15M/Latest15M candles plus previous close, session RVOL, latest 15m RVOL and day move. No real-time data is supplied by the app.\n- **MTF:** calculator only; user enters actual funding rate and all charges.\n- **Fundamental:** user supplies verified company fundamentals CSV; missing data is not passed.\n\n## Run it manually
 1. Open the repository's **Actions** tab.
 2. Select **TD Stock Scanner - Free EOD Personal Scan**.
 3. Press **Run workflow** on branch `td-stock-scanner-v1`.
@@ -31,7 +32,7 @@ Android-first PWA preview plus a free, manually triggered end-of-day scanner.
 This is manual-only; it does not run automatically. GitHub Actions usage limits apply. The repository is public, so workflow logs/artifacts may be visible to repository visitors. Do not add passwords, broker tokens, private watchlists or personal account information.
 
 ## App / Android
-The GitHub Pages site is only the app interface preview. The EOD CSV is not yet connected to the app dashboard. It is a PWA, not an APK or Play Store release.
+The GitHub Pages site is only the app interface preview. Import the EOD CSV in the app to populate EOD, positional and swing result screens. Breakout and 6/6 screens accept user-supplied candle CSV templates; these are calculation tools, not live feeds. MTF calculator uses user-entered broker rates and charges. It is a PWA, not an APK or Play Store release.
 
 ## Costs and data rights
 No paid market-data API is used in this prototype. Free access does not guarantee availability, accuracy, exchange licensing, or permission to redistribute. This version is intended for personal research only; do not resell or redistribute data/results. Before any public release, obtain written data rights and review applicable rules.
