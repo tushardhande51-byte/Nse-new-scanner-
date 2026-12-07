@@ -127,6 +127,45 @@ def trend_flip(frame):
     return trend
 
 
+def positional_metrics(daily, weekly, avg_turnover_cr):
+    """Six-rule positional screen; Weekly and Daily trend are mandatory."""
+    if len(daily) < 50 or len(weekly) < 2:
+        return {"positional_score": 0, "positional_eligible": False,
+                "positional_risk_pct": None, "positional_risk_bucket": "UNKNOWN",
+                "positional_missing": "Need 50 daily + 2 weekly completed candles"}
+    close = float(daily.iloc[-1]["close"])
+    sma20 = float(daily["close"].tail(20).mean())
+    sma50 = float(daily["close"].tail(50).mean())
+    avg_vol = float(daily["volume"].iloc[-21:-1].mean())
+    latest_vol = float(daily.iloc[-1]["volume"])
+    weekly_up = trend_flip(weekly) == "UP"
+    daily_up = trend_flip(daily) == "UP"
+    checks = [weekly_up, daily_up, close > sma20, close > sma50,
+              avg_turnover_cr >= 2, avg_vol > 0 and latest_vol / avg_vol >= 1.2]
+    score = sum(checks)
+    prev_close = daily["close"].shift(1)
+    tr = pd.concat([daily["high"] - daily["low"],
+                    (daily["high"] - prev_close).abs(),
+                    (daily["low"] - prev_close).abs()], axis=1).max(axis=1)
+    atr = float(tr.tail(14).mean()) if len(tr.tail(14)) == 14 else None
+    stop = close - 2 * atr if atr is not None and atr > 0 else None
+    risk_pct = (close - stop) / close * 100 if stop is not None and close > 0 else None
+    risk_bucket = "UNKNOWN" if risk_pct is None else "HIGH_RISK" if risk_pct > 10 else "NORMAL"
+    eligible = weekly_up and daily_up and score >= 5 and risk_bucket != "UNKNOWN"
+    return {"positional_score": score, "positional_eligible": eligible,
+            "positional_risk_pct": round(risk_pct, 2) if risk_pct is not None else None,
+            "positional_risk_bucket": risk_bucket,
+            "positional_missing": "" if atr is not None else "ATR unavailable"}
+
+
+def swing_metrics(monthly, weekly, daily, avg_turnover_cr):
+    checks = [trend_flip(monthly) == "UP", trend_flip(weekly) == "UP",
+              trend_flip(daily) == "UP", avg_turnover_cr >= 2]
+    enough = len(monthly) >= 2 and len(weekly) >= 2 and len(daily) >= 20
+    return {"swing_score": sum(checks), "swing_eligible": bool(enough and all(checks)),
+            "swing_missing": "" if enough else "Need 2 monthly, 2 weekly and 20 daily completed candles"}
+
+
 def scan(item):
     symbol, company = item
     raw = fetch_daily(symbol)
@@ -145,11 +184,14 @@ def scan(item):
     liquidity = "HIGH" if avg_turnover_cr >= 10 else "MEDIUM" if avg_turnover_cr >= 2 else "LOW"
     score = sum(x == "UP" for x in (t_month, t_week, t_day))
     eligible = score == 3 and liquidity in ("HIGH", "MEDIUM")
+    positional = positional_metrics(daily, weekly, avg_turnover_cr)
+    swing = swing_metrics(monthly, weekly, daily, avg_turnover_cr)
     return {
         "symbol": symbol, "company": company, "status": "OK",
         "monthly": t_month, "weekly": t_week, "daily": t_day,
         "score": score, "eligible": eligible, "close": round(float(daily.iloc[-1]["close"]), 2),
         "avg_traded_value_cr": round(avg_turnover_cr, 2), "liquidity": liquidity,
+        **positional, **swing,
         "last_completed_session": daily.iloc[-1]["date"].tz_convert("Asia/Kolkata").strftime("%Y-%m-%d")
     }
 
