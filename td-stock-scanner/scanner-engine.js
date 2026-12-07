@@ -122,7 +122,22 @@
       pledge: finite(f.pledge) && f.pledge < 5,
       valuation: (finite(f.pe) && finite(f.industry_pe) && f.pe < f.industry_pe) || (finite(f.peg) && f.peg < 1.5)
     };
-    const missing = Object.keys(rules).filter(k => f[k] === undefined || f[k] === null);
+    // Report missing source fields using the input schema (FCF is an array).
+    const missing = [];
+    const requiredInputs = [
+      "sales_growth_3y", "profit_growth_3y", "eps_growth_3y", "roce", "roe",
+      "debt_to_equity", "operating_margin", "free_cash_flow_3y",
+      "promoter_holding", "pledge"
+    ];
+    for (const key of requiredInputs) {
+      const value = f[key];
+      if (key === "free_cash_flow_3y") {
+        if (!Array.isArray(value) || value.length !== 3 || value.some(x => !finite(x))) missing.push(key);
+      } else if (!finite(value)) {
+        missing.push(key);
+      }
+    }
+    if (!(finite(f.pe) && finite(f.industry_pe)) && !finite(f.peg)) missing.push("pe/industry_pe or peg");
     const passed = Object.values(rules).filter(Boolean).length;
     return { passed, total: Object.keys(rules).length, eligible: passed === 11,
       rules, missing_inputs: missing };
