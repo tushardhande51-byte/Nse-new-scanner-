@@ -114,16 +114,61 @@ function parseCSV(text){
  }
  row.push(field);if(row.length>1||row[0]!=="")rows.push(row);return rows;
 }
-document.addEventListener("DOMContentLoaded",()=>{const input=document.querySelector("#csvImport");if(!input)return;input.addEventListener("change",async e=>{
- const file=e.target.files&&e.target.files[0];if(!file)return;
- try{const rows=parseCSV(await file.text());const heads=rows.shift().map(x=>x.trim().toLowerCase());const at=k=>heads.indexOf(k);
- const required=["symbol","company","status","monthly","weekly","daily","score","eligible","close","avg_traded_value_cr","liquidity"];
- if(required.some(k=>at(k)<0))throw Error("CSV columns do not match TD EOD report.");
- const stocks=rows.filter(r=>r.length>=heads.length).map(r=>({symbol:r[at("symbol")],company:r[at("company")],status:r[at("status")],monthly:r[at("monthly")],weekly:r[at("weekly")],daily:r[at("daily")],score:Number(r[at("score")])||0,eligible:String(r[at("eligible")]).toLowerCase()==="true",close:Number(r[at("close")])||null,avg_traded_value_cr:Number(r[at("avg_traded_value_cr")])||0,liquidity:r[at("liquidity")]})).filter(x=>x.status==="OK");
- dataset={data_status:"IMPORTED EOD CSV",updated_at:new Date().toLocaleString(),scanned_count:stocks.length,stocks};
- document.querySelector("#updated").textContent="Imported local EOD report • "+stocks.length+" stocks";render();
- }catch(err){alert(err.message||"Could not import this CSV file.");}e.target.value="";
-});});
-
-document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));render();});$('#search').addEventListener('input',render);document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>openModule(b.dataset.tab));document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x===b));if(b.dataset.page==='dashboard'){page='dashboard';$('#module').classList.add('hidden');$('#dashboard').classList.remove('hidden');}else openModule(b.dataset.page);});$('#back').onclick=()=>{page='dashboard';$('#module').classList.add('hidden');$('#dashboard').classList.remove('hidden');};if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));loadData();
+// Robust delegated interactions: works even if controls are re-rendered.
+document.addEventListener("click",event=>{
+ const control=event.target.closest("[data-filter],[data-tab],[data-page],#back,#downloadFundTemplate");
+ if(!control)return;
+ if(control.id==="downloadFundTemplate"){downloadFundamentalTemplate();return;}
+ if(control.id==="back"||control.dataset.page==="dashboard"){
+  page="dashboard";$("#module").classList.add("hidden");$("#dashboard").classList.remove("hidden");
+  document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x===control));
+  return;
+ }
+ if(control.dataset.filter){
+  filter=control.dataset.filter;
+  document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===control));
+  render();return;
+ }
+ if(control.dataset.tab){openModule(control.dataset.tab);return;}
+ if(control.dataset.page){
+  document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x===control));
+  openModule(control.dataset.page);
+ }
+});
+document.addEventListener("input",event=>{if(event.target.id==="search")render();});
+document.addEventListener("change",async event=>{
+ const input=event.target;
+ if(input.id==="csvImport"&&input.files&&input.files[0]){
+  const file=input.files[0];
+  try{
+   const rows=parseCSV(await file.text());
+   const heads=(rows.shift()||[]).map(x=>x.trim().toLowerCase());
+   const at=k=>heads.indexOf(k);
+   const required=["symbol","company","status","monthly","weekly","daily","score","eligible","close","avg_traded_value_cr","liquidity"];
+   if(required.some(k=>at(k)<0))throw Error("CSV columns do not match TD EOD report.");
+   const stocks=rows.filter(r=>r.length>=heads.length).map(r=>({
+    symbol:r[at("symbol")],company:r[at("company")],status:r[at("status")],
+    monthly:r[at("monthly")],weekly:r[at("weekly")],daily:r[at("daily")],
+    score:Number(r[at("score")])||0,eligible:String(r[at("eligible")]).toLowerCase()==="true",
+    close:Number(r[at("close")])||null,avg_traded_value_cr:Number(r[at("avg_traded_value_cr")])||0,
+    liquidity:r[at("liquidity")]
+   })).filter(x=>x.status==="OK");
+   dataset={data_status:"IMPORTED EOD CSV",updated_at:new Date().toLocaleString(),scanned_count:stocks.length,stocks};
+   $("#updated").textContent="Imported local EOD report • "+stocks.length+" stocks";
+   render();
+  }catch(error){alert(error.message||"Could not import this CSV file.");}
+  input.value="";
+ }
+ if(input.id==="fundCsvImport"&&input.files&&input.files[0]){
+  try{await importFundamentals(input.files[0]);}
+  catch(error){alert(error.message||"Could not import fundamentals CSV.");}
+  input.value="";
+ }
+});
+window.addEventListener("error",event=>{
+ const status=$("#updated");
+ if(status)status.textContent="App error: "+(event.message||"JavaScript failed to load");
+});
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+loadData();
 </script></body></html>
