@@ -43,11 +43,61 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#0b1727ee;backdrop-filter:
 <nav><button class="active" data-page="dashboard"><i>⌂</i>Home</button><button data-page="trend"><i>⌁</i>Scanner</button><button data-page="watchlist"><i>☆</i>Watchlist</button><button data-page="about"><i>ⓘ</i>About</button></nav>
 <script src="./scanner-engine.js"></script>
 <script>
-const $=s=>document.querySelector(s);let dataset={};let filter='all';let page='dashboard';
+const $=s=>document.querySelector(s);let dataset={};let filter='all';let page='dashboard';let fundamentalRows=[];
 async function loadData(){try{const r=await fetch('./data/latest.json',{cache:'no-store'});if(!r.ok)throw Error('not found');dataset=await r.json();$('#updated').textContent='Last update: '+(dataset.updated_at||'Not available')+' • '+(dataset.data_status||'status unavailable');}catch(e){dataset={demo:true,stocks:[],scanned_count:0,updated_at:null};$('#updated').textContent='Data status: no scanner feed connected';}render();}
 function render(){const stocks=dataset.stocks||[];$('#scanned').textContent=dataset.scanned_count??'—';$('#eligible').textContent=stocks.filter(x=>x.eligible).length;$('#topscore').textContent=stocks.length?Math.max(...stocks.map(x=>x.score||0))+'/6':'—';const q=$('#search').value.toLowerCase();const rows=stocks.filter(x=>(filter==='all'||(filter==='eligible'?x.eligible: x.liquidity==='HIGH'))&&((x.symbol||'').toLowerCase().includes(q)||(x.company||'').toLowerCase().includes(q)));$('#resultCount').textContent=rows.length+' results';$('#results').innerHTML=rows.length?rows.map(x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||'')+'</div></div><span class="pill '+(dataset.demo?'demo':'')+'">'+(dataset.demo?'DEMO':(x.eligible?'ELIGIBLE':'WATCH'))+'</span></div><div class="metrics"><span>Score<b>'+(x.score??'—')+'/6</b></span><span>Close<b>'+(x.close!=null?'₹'+Number(x.close).toFixed(2):'—')+'</b></span><span>Liquidity<b>'+esc(x.liquidity||'—')+'</b></span></div></article>').join(''):'<div class="empty"><b>No verified scanner results yet</b>When the backend publishes a validated scan, eligible NSE stocks will appear here. This empty state avoids showing invented market signals.</div>';}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function openModule(p){page=p;$('#dashboard').classList.add('hidden');$('#module').classList.remove('hidden');$('#moduleTitle').textContent=({trend:'Free EOD Trend Scanner',breakout:'Breakout Scanner',fundamental:'Fundamental Scanner',watchlist:'My Watchlist',about:'About TD Stock Scanner'})[p]||'Scanner';$('#moduleBody').innerHTML=({trend:'<b>Free EOD personal scan</b><p>Monthly • Weekly • Daily trend direction from completed candles, using your candle-colour trend-flip rule. Liquidity filter uses 20 completed sessions: HIGH ≥ ₹10 crore, MEDIUM ₹2–10 crore, LOW below ₹2 crore (excluded).</p><p class="muted">This free mode does not include 1H, 15m, 5m breakout or intraday RVOL checks. Those belong to the full 6/6 intraday mode and need a suitable data source.</p><p>Run: GitHub → Actions → TD Stock Scanner - Free EOD Personal Scan → Run workflow. Download the CSV artifact and import it on Home.</p>',breakout:'<b>Breakout confirmation</b><p>Calculation engine added: completed 5-minute candles from 09:15–09:55 define the high/low. A later completed candle must CLOSE beyond the level. Wick-only breaks do not count.</p><p class="muted">Waiting for an authorized data feed. No market result is calculated until valid candles are supplied.</p>',fundamental:'<b>Fundamental quality filters</b><p>Sales/profit growth, ROE, ROCE, debt, margins, cash flow, promoter holding, pledge and valuation.</p><p class="muted">Fundamental data source and update frequency will be disclosed after provider selection.</p>',watchlist:'<b>Watchlist</b><p class="muted">Watchlist saving will be enabled in a later release after user accounts/local storage decisions.</p>',about:'<b>TD Stock Scanner — Version 0.1</b><p>NSE stock screening interface. No broker integration and no automatic orders.</p><p>Data status, timestamp and provider attribution will be shown with every published scan.</p>'})[p]||'';}
+function openModule(p){page=p;$('#dashboard').classList.add('hidden');$('#module').classList.remove('hidden');$('#moduleTitle').textContent=({trend:'Free EOD Trend Scanner',breakout:'Breakout Scanner',fundamental:'Fundamental Scanner',watchlist:'My Watchlist',about:'About TD Stock Scanner'})[p]||'Scanner';$('#moduleBody').innerHTML=({trend:'<b>Free EOD personal scan</b><p>Monthly • Weekly • Daily trend direction from completed candles, using your candle-colour trend-flip rule. Liquidity filter uses 20 completed sessions: HIGH ≥ ₹10 crore, MEDIUM ₹2–10 crore, LOW below ₹2 crore (excluded).</p><p class="muted">This free mode does not include 1H, 15m, 5m breakout or intraday RVOL checks. Those belong to the full 6/6 intraday mode and need a suitable data source.</p><p>Run: GitHub → Actions → TD Stock Scanner - Free EOD Personal Scan → Run workflow. Download the CSV artifact and import it on Home.</p>',breakout:'<b>Breakout confirmation</b><p>Calculation engine added: completed 5-minute candles from 09:15–09:55 define the high/low. A later completed candle must CLOSE beyond the level. Wick-only breaks do not count.</p><p class="muted">Waiting for an authorized data feed. No market result is calculated until valid candles are supplied.</p>',fundamental:'<b>Fundamental quality filter (11 checks)</b><p>Import a fundamentals CSV for the 253 EOD-eligible stocks. The template is generated from your imported EOD report. Fill it using verified company data, then import it here. Missing values are marked INCOMPLETE, never assumed to pass.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button class="chip active" id="downloadFundTemplate">Download CSV template</button><label class="chip" for="fundCsvImport" style="cursor:pointer">Import fundamentals CSV</label><input id="fundCsvImport" type="file" accept=".csv,text/csv" hidden></div><div id="fundSummary" class="muted">No fundamentals file imported yet.</div><div id="fundResults" style="margin-top:12px"></div><p class="muted" style="margin-top:12px">Checks: Sales growth, profit growth and EPS growth (3Y) &gt;15%; ROCE &gt;15%; ROE &gt;15%; debt/equity &lt;0.5; operating margin &gt;10%; positive free cash flow in each of 3 years; promoter holding &gt;35%; pledge &lt;5%; PE below industry PE OR PEG &lt;1.5.</p><p class="muted">This version does not have a verified free fundamentals feed. Use the template with data checked from a reliable source; do not treat missing data as a pass.</p>'),watchlist:'<b>Watchlist</b><p class="muted">Watchlist saving will be enabled in a later release after user accounts/local storage decisions.</p>',about:'<b>TD Stock Scanner — Version 0.1</b><p>NSE stock screening interface. No broker integration and no automatic orders.</p><p>Data status, timestamp and provider attribution will be shown with every published scan.</p>'})[p]||'';}
+
+
+function fundamentalTemplate(){
+ const eligible=(dataset.stocks||[]).filter(x=>x.eligible);
+ const heads=["symbol","sales_growth_3y","profit_growth_3y","eps_growth_3y","roce","roe","debt_to_equity","operating_margin","fcf_year1","fcf_year2","fcf_year3","promoter_holding","pledge","pe","industry_pe","peg"];
+ const lines=[heads.join(",")];
+ eligible.forEach(x=>lines.push([x.symbol,...Array(heads.length-1).fill("")].join(",")));
+ return lines.join("\\n");
+}
+function downloadFundamentalTemplate(){
+ if(!(dataset.stocks||[]).some(x=>x.eligible)){alert("Pehle EOD CSV import karo, phir template download hoga.");return;}
+ const blob=new Blob([fundamentalTemplate()],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="td_fundamental_template.csv";a.click();URL.revokeObjectURL(url);
+}
+function fundamentalCheck(r){
+ const vals=[r.sales_growth_3y,r.profit_growth_3y,r.eps_growth_3y,r.roce,r.roe,r.debt_to_equity,r.operating_margin,r.fcf_year1,r.fcf_year2,r.fcf_year3,r.promoter_holding,r.pledge,r.pe,r.industry_pe,r.peg];
+ const checks=[
+  r.sales_growth_3y>15,r.profit_growth_3y>15,r.eps_growth_3y>15,r.roce>15,r.roe>15,
+  r.debt_to_equity<0.5,r.operating_margin>10,
+  r.fcf_year1>0&&r.fcf_year2>0&&r.fcf_year3>0,r.promoter_holding>35,r.pledge<5,
+  (r.pe<r.industry_pe)||(r.peg<1.5)
+ ];
+ const unknown=vals.some(v=>v===null||v===undefined||!Number.isFinite(v));
+ const passed=checks.filter(Boolean).length;
+ return {passed,total:11,unknown,eligible:!unknown&&passed===11};
+}
+function renderFundamentalResults(){
+ const summary=$("#fundSummary"),out=$("#fundResults");if(!summary||!out)return;
+ const complete=fundamentalRows.filter(x=>!x.check.unknown),qualified=fundamentalRows.filter(x=>x.check.eligible);
+ summary.textContent=fundamentalRows.length+" stocks matched • "+qualified.length+" passed all 11 checks • "+(fundamentalRows.length-complete.length)+" incomplete";
+ const sorted=[...fundamentalRows].sort((a,b)=>b.check.passed-a.check.passed||a.symbol.localeCompare(b.symbol));
+ out.innerHTML=sorted.length?sorted.map(x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||"")+'</div></div><span class="pill '+(x.check.eligible?'':'demo')+'">'+(x.check.eligible?'11/11 PASS':(x.check.unknown?'INCOMPLETE':'FILTER FAIL'))+'</span></div><div class="metrics"><span>Checks passed<b>'+x.check.passed+'/11</b></span></div></article>').join(''):'<div class="empty"><b>No fundamentals loaded</b>Download the template and import a completed CSV.</div>';
+}
+async function importFundamentals(file){
+ const rows=parseCSV(await file.text());if(!rows.length)throw Error("CSV is empty.");
+ const heads=rows.shift().map(x=>x.trim().toLowerCase());
+ const required=["symbol","sales_growth_3y","profit_growth_3y","eps_growth_3y","roce","roe","debt_to_equity","operating_margin","fcf_year1","fcf_year2","fcf_year3","promoter_holding","pledge","pe","industry_pe","peg"];
+ if(required.some(k=>!heads.includes(k)))throw Error("CSV columns do not match the TD fundamentals template.");
+ const eligible=new Map((dataset.stocks||[]).filter(x=>x.eligible).map(x=>[String(x.symbol).toUpperCase(),x]));
+ const ix=k=>heads.indexOf(k),num=(r,k)=>{const v=String(r[ix(k)]??"").trim();if(!v)return null;const n=Number(v);return Number.isFinite(n)?n:null;};
+ fundamentalRows=rows.filter(r=>r.length>=heads.length).map(r=>{
+  const symbol=String(r[ix("symbol")]||"").trim().toUpperCase(),base=eligible.get(symbol);if(!base)return null;
+  const obj={};required.slice(1).forEach(k=>obj[k]=num(r,k));
+  return {symbol,company:base.company,...obj,check:fundamentalCheck(obj)};
+ }).filter(Boolean);
+ if(!fundamentalRows.length)throw Error("No matching eligible symbols found in this fundamentals CSV.");
+ renderFundamentalResults();
+}
+document.addEventListener("click",e=>{if(e.target&&e.target.id==="downloadFundTemplate")downloadFundamentalTemplate();});
+document.addEventListener("change",async e=>{if(e.target&&e.target.id==="fundCsvImport"&&e.target.files&&e.target.files[0]){try{await importFundamentals(e.target.files[0]);}catch(err){alert(err.message||"Could not import fundamentals CSV.");}e.target.value="";}});
 
 function parseCSV(text){
  const rows=[];let row=[],field="",quoted=false;
