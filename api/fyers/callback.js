@@ -55,10 +55,29 @@ module.exports = async function handler(req, res) {
       return res.status(502).send("FYERS token exchange failed. Check the FYERS API app settings and try again.");
     }
 
-    const token = escapeHtml(payload.access_token);
-    const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FYERS connected</title><style>body{font:16px system-ui;background:#08111f;color:#f4f7fb;padding:24px;max-width:620px;margin:auto}textarea{width:100%;min-height:110px;background:#101d30;color:#fff;border:1px solid #456;padding:12px;border-radius:10px;box-sizing:border-box}button{padding:12px 18px;border:0;border-radius:9px;background:#287bd2;color:white;font-weight:700;margin-top:12px}.muted{color:#aab8ca;font-size:13px;line-height:1.5}</style><h2>FYERS login successful</h2><p class="muted">Your personal access token was generated. Copy it into the FYERS connection field in TD Stock Scanner. Never share this token. It expires at 6:30 AM.</p><textarea id="token" readonly>${token}</textarea><br><button id="copy">Copy access token</button><p id="status" class="muted"></p><script>document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById('token').value);document.getElementById('status').textContent='Copied. Return to TD Stock Scanner and paste it there.';}catch(e){document.getElementById('token').select();document.getElementById('status').textContent='Select and copy the token manually.';}};</script></html>`;
+    const redisUrl = process.env.KV_REST_API_URL;
+    const redisToken = process.env.KV_REST_API_TOKEN;
+    if (!redisUrl || !redisToken) {
+      return res.status(503).send("Secure token storage is not configured. Check the Upstash environment variables in Vercel.");
+    }
+
+    // Store the personal FYERS token only on the server; never send it to the browser.
+    const storeResponse = await fetch(redisUrl, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${redisToken}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(["SET", "td:fyers:access_token", payload.access_token])
+    });
+    const storeResult = await storeResponse.json();
+    if (!storeResponse.ok || storeResult.result !== "OK") {
+      return res.status(502).send("FYERS login succeeded, but secure token storage failed. Please retry login.");
+    }
+
+    const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FYERS connected</title><style>body{font:16px system-ui;background:#08111f;color:#f4f7fb;padding:24px;max-width:620px;margin:auto}.muted{color:#aab8ca;font-size:14px;line-height:1.6}</style><h2>FYERS connected successfully</h2><p>Your access token has been saved securely on the server.</p><p class="muted">The token is not displayed in this page or sent to the browser. It expires at 6:30 AM; sign in again after expiry.</p></html>`;
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+    res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
     return res.status(200).send(html);
   } catch (error) {
     return res.status(502).send("Could not reach FYERS to exchange the authorization code. Please try again.");
