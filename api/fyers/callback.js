@@ -75,7 +75,22 @@ module.exports = async function handler(req, res) {
       return res.status(502).send("FYERS login succeeded, but secure token storage failed. Please retry login.");
     }
 
-    const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FYERS connected</title><style>body{font:16px system-ui;background:#08111f;color:#f4f7fb;padding:24px;max-width:620px;margin:auto}.muted{color:#aab8ca;font-size:14px;line-height:1.6}</style><h2>FYERS connected successfully</h2><p>Your access token has been saved securely on the server.</p><p class="muted">The token is not displayed in this page or sent to the browser. It expires at 6:30 AM; sign in again after expiry.</p></html>`;
+    // Bind this browser to its own server-side session; the session ID is random and HttpOnly.
+    const sessionId = crypto.randomBytes(32).toString("hex");
+    const sessionResponse = await fetch(redisUrl, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${redisToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify(["SET", `td:fyers:session:${sessionId}`, payload.access_token, "EX", 86400])
+    });
+    const sessionResult = await sessionResponse.json();
+    if (!sessionResponse.ok || sessionResult.result !== "OK") {
+      return res.status(502).send("FYERS token saved, but browser session setup failed. Please login again.");
+    }
+    res.setHeader("Set-Cookie", [
+      "td_fyers_state=; HttpOnly; Secure; SameSite=Lax; Path=/api/fyers; Max-Age=0",
+      `td_fyers_session=${sessionId}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=86400`
+    ]);
+    const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FYERS connected</title><style>body{font:16px system-ui;background:#08111f;color:#f4f7fb;padding:24px;max-width:620px;margin:auto}.muted{color:#aab8ca;font-size:14px;line-height:1.6}</style><h2>FYERS connected successfully</h2><p>Your secure browser session is ready. Return to TD Stock Scanner.</p><p class="muted">Your token remains on the server. Login again after daily token expiry.</p></html>`;
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
     return res.status(200).send(html);
