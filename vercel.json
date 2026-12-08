@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "outputDirectory": "td-stock-scanner",
+  "functions": {
+    "api/fyers/*.js": {
+      "maxDuration": 10
+    }
+  }
+}
