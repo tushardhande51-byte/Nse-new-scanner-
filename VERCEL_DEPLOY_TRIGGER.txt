@@ -1,0 +1,1 @@
+Trigger Vercel deployment for td-stock-scanner-v1. This file does not affect the app.
