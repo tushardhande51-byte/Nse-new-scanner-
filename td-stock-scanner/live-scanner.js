@@ -125,7 +125,7 @@
   }
   const intraday=data["15"]||[],todayRows=sameDay(intraday,dateString(now));
   const opening=todayRows.filter(c=>["09:15","09:30","09:45"].includes(c.time));
-  const previous=daily.at(-1)?.close??null;
+  const lastDaily=daily.at(-1),marketClosed=timeString(now)>="15:30";const previous=lastDaily&&lastDaily.date===dateString(now)&&marketClosed?(daily.at(-2)?.close??null):(lastDaily?.close??null);
   const rvol=intradayRvol(intraday,daily,now);
   let q={};try{q=await quote(symbol);}catch(e){}
   const dayMove=finite(Number(q.chp))?Number(q.chp):(finite(Number(q.lp))&&finite(previous)&&previous>0?(Number(q.lp)-previous)/previous*100:null);
