@@ -4,6 +4,7 @@ module.exports = async function handler(req, res) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Headers", "X-TD-Fyers-Session");
+    res.setHeader("Access-Control-Allow-Credentials", "true");
     res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
   }
   if (req.method === "OPTIONS") return res.status(204).end();
