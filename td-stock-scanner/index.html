@@ -277,29 +277,29 @@ function fundamentalCheck(r){
  const pegAvailable=Number.isFinite(r.peg);
  const valuationAvailable=peAvailable||pegAvailable;
  const valuationPass=(peAvailable&&r.pe<r.industry_pe)||(pegAvailable&&r.peg<1.5);
- const checks=[
-  Number.isFinite(r.sales_growth_3y)&&r.sales_growth_3y>15,
-  Number.isFinite(r.profit_growth_3y)&&r.profit_growth_3y>15,
-  Number.isFinite(r.eps_growth_3y)&&r.eps_growth_3y>15,
-  Number.isFinite(r.roce)&&r.roce>15,
-  Number.isFinite(r.roe)&&r.roe>15,
-  Number.isFinite(r.debt_to_equity)&&r.debt_to_equity<0.5,
-  Number.isFinite(r.operating_margin)&&r.operating_margin>10,
-  Number.isFinite(r.fcf_year1)&&r.fcf_year1>0&&Number.isFinite(r.fcf_year2)&&r.fcf_year2>0&&Number.isFinite(r.fcf_year3)&&r.fcf_year3>0,
-  Number.isFinite(r.promoter_holding)&&r.promoter_holding>35,
-  Number.isFinite(r.pledge)&&r.pledge<5,
-  valuationPass
- ];
+ const checks={
+  sales_growth_3y:Number.isFinite(r.sales_growth_3y)&&r.sales_growth_3y>15,
+  profit_growth_3y:Number.isFinite(r.profit_growth_3y)&&r.profit_growth_3y>15,
+  eps_growth_3y:Number.isFinite(r.eps_growth_3y)&&r.eps_growth_3y>15,
+  roce:Number.isFinite(r.roce)&&r.roce>15,
+  roe:Number.isFinite(r.roe)&&r.roe>15,
+  debt_to_equity:Number.isFinite(r.debt_to_equity)&&r.debt_to_equity<0.5,
+  operating_margin:Number.isFinite(r.operating_margin)&&r.operating_margin>10,
+  positive_fcf_3y:Number.isFinite(r.fcf_year1)&&r.fcf_year1>0&&Number.isFinite(r.fcf_year2)&&r.fcf_year2>0&&Number.isFinite(r.fcf_year3)&&r.fcf_year3>0,
+  promoter_holding:Number.isFinite(r.promoter_holding)&&r.promoter_holding>35,
+  pledge:Number.isFinite(r.pledge)&&r.pledge<5,
+  valuation:valuationPass
+ };
  const unknown=required.some(v=>v===null||v===undefined||!Number.isFinite(v))||!valuationAvailable;
- const passed=checks.filter(Boolean).length;
- return {passed,total:11,unknown,eligible:!unknown&&passed===11};
+ const passed=Object.values(checks).filter(Boolean).length;
+ return {passed,total:11,unknown,checks,eligible:!unknown&&passed===11};
 }
 function renderFundamentalResults(){
  const summary=$("#fundSummary"),out=$("#fundResults");if(!summary||!out)return;
  const complete=fundamentalRows.filter(x=>!x.check.unknown),qualified=fundamentalRows.filter(x=>x.check.eligible);
  summary.textContent=fundamentalRows.length+" stocks matched • "+qualified.length+" passed all 11 checks • "+(fundamentalRows.length-complete.length)+" incomplete";
  const sorted=[...fundamentalRows].sort((a,b)=>b.check.passed-a.check.passed||a.symbol.localeCompare(b.symbol));
- out.innerHTML=sorted.length?sorted.map(x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||"")+'</div></div><span class="pill '+(x.check.eligible?'':'demo')+'">'+(x.check.eligible?'11/11 PASS':(x.check.unknown?'INCOMPLETE':'FILTER FAIL'))+'</span></div><div class="metrics"><span>Checks passed<b>'+x.check.passed+'/11</b></span></div></article>').join(''):'<div class="empty"><b>No fundamentals loaded</b>Download the template and import a completed CSV.</div>';
+ out.innerHTML=sorted.length?sorted.map(x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||"")+'</div></div><span class="pill '+(x.check.eligible?'':'demo')+'">'+(x.check.eligible?'11/11 PASS':(x.check.unknown?'INCOMPLETE':'FILTER FAIL'))+'</span></div><div class="metrics"><span>Checks passed<b>'+x.check.passed+'/11</b></span></div><div class="check-list">'+Object.entries(x.check.checks||{}).map(([k,v])=>'<div class="check-row"><span>'+esc(k.replace(/_/g," "))+'</span><b class="'+(v?'check-pass':'check-fail')+'">'+(v?'✓ PASS':'✕ FAIL')+'</b></div>').join('')+'</div></article>').join(''):'<div class="empty"><b>No fundamentals loaded</b>Download the template and import a completed CSV.</div>';
 }
 async function importFundamentals(file){
  const rows=parseCSV(await file.text());if(!rows.length)throw Error("CSV is empty.");
