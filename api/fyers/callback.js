@@ -86,11 +86,23 @@ module.exports = async function handler(req, res) {
     if (!sessionResponse.ok || sessionResult.result !== "OK") {
       return res.status(502).send("FYERS token saved, but browser session setup failed. Please login again.");
     }
+    // Create a short-lived, single-use handoff code so the Android app can obtain its own opaque session.
+    const handoffCode = crypto.randomBytes(32).toString("hex");
+    const handoffResponse = await fetch(redisUrl, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${redisToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify(["SET", `td:fyers:handoff:${handoffCode}`, sessionId, "EX", 300])
+    });
+    const handoffResult = await handoffResponse.json();
+    if (!handoffResponse.ok || handoffResult.result !== "OK") {
+      return res.status(502).send("FYERS connected, but secure app handoff could not be prepared. Please retry login.");
+    }
     res.setHeader("Set-Cookie", [
       "td_fyers_state=; HttpOnly; Secure; SameSite=Lax; Path=/api/fyers; Max-Age=0",
       `td_fyers_session=${sessionId}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=86400`
     ]);
-    const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FYERS connected</title><style>body{font:16px system-ui;background:#08111f;color:#f4f7fb;padding:24px;max-width:620px;margin:auto}.muted{color:#aab8ca;font-size:14px;line-height:1.6}</style><h2>FYERS connected successfully</h2><p>Your secure browser session is ready. Return to TD Stock Scanner.</p><p class="muted">Your token remains on the server. Login again after daily token expiry.</p></html>`;
+    const deepLink = `tdstockscanner://fyers-connected?code=${handoffCode}`;
+    const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FYERS connected</title><style>body{font:16px system-ui;background:#08111f;color:#f4f7fb;padding:24px;max-width:620px;margin:auto}.muted{color:#aab8ca;font-size:14px;line-height:1.6}.go{display:block;margin:24px 0;padding:15px 18px;border-radius:12px;background:#2878d0;color:white;text-align:center;text-decoration:none;font-weight:700}</style><h2>FYERS connected successfully</h2><p>Your secure session is ready.</p><a class="go" href="${deepLink}">Return to TD Stock Scanner</a><p class="muted">Tap the button above to securely connect this APK. The one-time link expires in 5 minutes. Your FYERS token remains on the server.</p><p class="muted">Login again after daily token expiry.</p></html>`;
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
     return res.status(200).send(html);
