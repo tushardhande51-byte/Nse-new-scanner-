@@ -1,4 +1,12 @@
 module.exports = async function handler(req, res) {
+  const origin = String(req.headers.origin || "");
+  if (origin === "https://localhost" || origin === "capacitor://localhost") {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Headers", "X-TD-Fyers-Session");
+    res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  }
+  if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
@@ -26,8 +34,18 @@ module.exports = async function handler(req, res) {
       const at = part.indexOf("=");
       return at < 0 ? [part.trim(), ""] : [part.slice(0, at).trim(), decodeURIComponent(part.slice(at + 1).trim())];
     }).filter(([key]) => key));
-    const sessionId = cookies.td_fyers_session || "";
-    if (!/^[a-f0-9]{64}$/.test(sessionId)) return res.status(401).json({ error: "Connect FYERS from this browser first." });
+    const appSession = String(req.headers["x-td-fyers-session"] || "");
+    let sessionId = cookies.td_fyers_session || "";
+    if (/^[a-f0-9]{64}$/.test(appSession)) {
+      const appStored = await fetch(redisUrl, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${redisToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify(["GET", `td:fyers:app_session:${appSession}`])
+      });
+      const appJson = await appStored.json();
+      sessionId = appJson.result || "";
+    }
+    if (!/^[a-f0-9]{64}$/.test(sessionId)) return res.status(401).json({ error: "Connect FYERS from TD Stock Scanner first." });
     const stored = await fetch(redisUrl, {
       method: "POST",
       headers: { Authorization: `Bearer ${redisToken}`, "Content-Type": "application/json" },
