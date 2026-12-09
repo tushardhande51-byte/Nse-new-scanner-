@@ -5,7 +5,7 @@ on:
     branches:
       - td-stock-scanner-v1
     paths:
-      - 'td-stock-scanner/**'
+      - 'td-stock-scanner/index.html'\n      - 'td-stock-scanner/*.js'\n      - 'td-stock-scanner/manifest.webmanifest'\n      - 'td-stock-scanner/icon.svg'\n      - 'td-stock-scanner/tests/**'
       - '.github/workflows/deploy-td-scanner.yml'
   workflow_dispatch:
 
