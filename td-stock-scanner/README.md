@@ -39,3 +39,14 @@ No paid market-data API is used in this prototype. Free access does not guarante
 
 ## Safety
 No broker integration, order placement or automatic trading. Screening and educational research only; not investment advice.
+
+
+## FYERS live personal scanning
+
+- Connect the user's own FYERS account from the Android app; the access token remains server-side and the app stores only an opaque session key.
+- Live quote snapshots are available in Watchlist and Stock Details.
+- Positional, Swing/EOD, 6/6 Intraday and 5-minute Breakout scans fetch completed FYERS candles for up to five symbols saved in the local Watchlist per run.
+- This is a watchlist scan, not a full-NSE market-wide scan. Missing history, incomplete candles or unavailable RVOL are shown as insufficient/not eligible rather than guessed.
+- Fundamental checks require a verified CSV because the FYERS market-data endpoints do not provide the required multi-year financial statements, promoter holding or pledge data.
+- MTF remains an estimate calculator; a live Watchlist LTP can prefill its entry price, while funding rate and charges must be entered and verified by the user.
+- No orders are placed. Quote snapshots are not a continuous streaming feed.
