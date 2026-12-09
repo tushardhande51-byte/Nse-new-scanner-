@@ -6,7 +6,11 @@ on:
     branches:
       - td-stock-scanner-v1
     paths:
-      - 'td-stock-scanner/index.html'\n      - 'td-stock-scanner/*.js'\n      - 'td-stock-scanner/manifest.webmanifest'\n      - 'td-stock-scanner/icon.svg'\n      - 'td-stock-scanner/tests/**'
+      - 'td-stock-scanner/index.html'
+      - 'td-stock-scanner/*.js'
+      - 'td-stock-scanner/manifest.webmanifest'
+      - 'td-stock-scanner/icon.svg'
+      - 'td-stock-scanner/tests/**'
       - 'package.json'
       - 'capacitor.config.json'
       - '.github/workflows/build-td-android-apk.yml'
