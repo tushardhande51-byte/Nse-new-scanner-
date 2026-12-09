@@ -1,0 +1,47 @@
+name: TD NSE-wide Market Scanner
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 11 * * 1-5" # 16:30 IST, Monday-Friday; schedule is defined on default branch
+
+permissions:
+  contents: write
+
+concurrency:
+  group: td-nse-market-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout scanner branch
+        uses: actions/checkout@v4
+        with:
+          ref: td-stock-scanner-v1
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip pandas requests
+
+      - name: Run NSE-wide Cash, Futures and Options scan
+        run: python td-stock-scanner/market_universe_scan.py
+
+      - name: Publish latest market scan to scanner branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add td-stock-scanner/data/market-scan-latest.json
+          if git diff --cached --quiet; then
+            echo "No report changes to publish."
+            exit 0
+          fi
+          git commit -m "Publish latest NSE-wide market scan"
+          git push origin HEAD:td-stock-scanner-v1
