@@ -142,8 +142,15 @@ def positional_metrics(daily, weekly, avg_turnover_cr):
     latest_vol = float(daily.iloc[-1]["volume"])
     weekly_up = trend_flip(weekly) == "UP"
     daily_up = trend_flip(daily) == "UP"
-    checks = [weekly_up, daily_up, close > sma20, close > sma50,
-              avg_turnover_cr >= 2, avg_vol > 0 and latest_vol / avg_vol >= 1.2]
+    named_checks = {
+        "weekly_bullish": weekly_up,
+        "daily_bullish": daily_up,
+        "close_above_sma20": close > sma20,
+        "close_above_sma50": close > sma50,
+        "liquidity_at_least_2cr": avg_turnover_cr >= 2,
+        "volume_at_least_1_2x": avg_vol > 0 and latest_vol / avg_vol >= 1.2,
+    }
+    checks = list(named_checks.values())
     score = sum(checks)
     prev_close = daily["close"].shift(1)
     tr = pd.concat([daily["high"] - daily["low"],
@@ -155,6 +162,7 @@ def positional_metrics(daily, weekly, avg_turnover_cr):
     risk_bucket = "UNKNOWN" if risk_pct is None else "HIGH_RISK" if risk_pct > 10 else "NORMAL"
     eligible = weekly_up and daily_up and score >= 5 and risk_bucket != "UNKNOWN"
     return {"positional_score": score, "positional_eligible": eligible,
+            "positional_checks": named_checks,
             "positional_entry": round(close, 2),
             "positional_stop_loss": round(stop, 2) if stop is not None else None,
             "positional_target_1": round(close + 2 * atr, 2) if atr is not None else None,
