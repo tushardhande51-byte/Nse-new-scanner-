@@ -190,6 +190,127 @@ nav{background:#101014f5;border-top:1px solid #25252b;backdrop-filter:blur(18px)
 nav button{color:#85858f}nav button.active{color:#8193ff}nav i{font-size:19px}
 footer{color:#666670;font-size:9px}
 @media(min-width:650px){.featured-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.quick-tools button{min-height:76px}}
+
+/* TD Scanner premium readability + semantic colour pass */
+:root{
+ color-scheme:dark;
+ --bg:#000000;--panel:#121216;--panel2:#17171d;--line:#23232a;
+ --muted:#a1a1ad;--text:#f7f7fb;--green:#22c55e;--red:#ef4444;
+ --gold:#f5b942;--blue:#818cf8;--violet:#6366f1;
+}
+html,body{background:#000!important;color:var(--text)!important}
+body{font-size:16px;line-height:1.5;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+*,*::before,*::after{font-variant-numeric:tabular-nums lining-nums}
+header.app-header{padding:19px 18px 15px}
+.brand{gap:13px}
+.brand .logo{width:54px;height:54px;font-size:17px;font-weight:850;border-radius:50%;background:linear-gradient(145deg,#818cf8 0%,#6366f1 48%,#3730a3 100%);box-shadow:0 5px 20px #6366f133}
+.brand h1{font-size:22px;line-height:1.2;font-weight:800;letter-spacing:-.55px}
+.brand .sub{font-size:13px;color:#a1a1ad;margin-top:5px}
+.top-tools{gap:10px}
+.top-tool{width:40px;height:40px;font-size:23px;color:#e5e7eb;border-radius:13px;background:#121216;border:1px solid #23232a}
+.market-tape{padding:13px 17px 14px;gap:0;border-color:#23232a}
+.tape-item{padding:3px 13px;min-height:90px;display:flex;flex-direction:column;justify-content:center}
+.tape-item b{font-size:14px;font-weight:800;letter-spacing:.25px}
+.tape-item .index-tag{font-size:11px;font-weight:750;color:#8b8b98;letter-spacing:.8px}
+.tape-item>strong{font-size:23px;line-height:1.35;font-weight:850;margin-top:5px;letter-spacing:-.4px}
+.tape-item>span:last-child{font-size:12px!important;font-weight:650;margin-top:3px!important;line-height:1.35}
+.index-change.up{color:#22c55e!important}.index-change.down{color:#ef4444!important}
+main{padding:0 18px}
+.market-tabs{gap:30px;margin:0 -18px 10px;padding:0 20px;border-color:#23232a}
+.market-tabs button{font-size:16px;font-weight:750;padding:15px 0 12px;color:#92929e}
+.market-tabs button.active{color:#fff;border-bottom:3px solid #818cf8}
+.market-status{font-size:12px;line-height:1.4;margin:10px 2px 5px;color:#a1a1ad;gap:9px}
+.market-status .dot{width:8px;height:8px;flex:0 0 8px;background:#f5b942;box-shadow:0 0 0 3px #f5b94220}
+.home-section{margin:25px 0 29px}
+.section-head{margin:0 1px 14px}
+.section-head h2{font-size:21px;line-height:1.25;font-weight:820;letter-spacing:-.45px;color:#f8fafc}
+.text-link{font-size:13px;font-weight:750;color:#a5b4fc;padding:7px 0}
+.live-label{font-size:11px;font-weight:850;letter-spacing:.7px;color:#f5c56a}
+.live-label i{width:8px;height:8px;background:#f5b942;box-shadow:0 0 0 4px #f5b9421f}
+.recent-row{gap:14px;padding:4px 1px 8px}
+.recent-stock{flex-basis:72px}
+.recent-logo{width:58px;height:58px;border-radius:16px;background:linear-gradient(145deg,#1d1d27,#121216);border:1px solid #30303a;color:#c7d2fe;font-size:17px;font-weight:850;margin-bottom:8px}
+.recent-stock b{font-size:12px;font-weight:800;color:#f4f4f5}
+.recent-stock small{font-size:12px;font-weight:750;margin-top:4px;color:#22c55e}
+.recent-empty{padding:18px 17px;border:1px dashed #383842;border-radius:16px;background:#0c0c10;color:#a1a1ad;font-size:14px;line-height:1.55}
+.market-summary{gap:9px}
+.market-summary>div{min-height:112px;padding:15px 14px;border-radius:17px;background:linear-gradient(145deg,#17171d,#111115);border:1px solid #292932;box-shadow:0 5px 16px #0008}
+.market-summary>div:nth-child(1){border-top:2px solid #6366f1}
+.market-summary>div:nth-child(2){border-top:2px solid #22c55e}
+.market-summary>div:nth-child(3){border-top:2px solid #f5b942}
+.market-summary span{font-size:12px;font-weight:650;color:#a1a1ad;line-height:1.35}
+.market-summary b{font-size:27px;line-height:1.15;font-weight:850;margin-top:9px;color:#f8fafc}
+.market-explain{font-size:12px;line-height:1.6;color:#9696a2;padding:11px 2px 0}
+.featured-grid{gap:12px}
+.feature-card{min-height:164px;padding:15px;border-radius:17px;background:linear-gradient(150deg,#191920,#111115);border:1px solid #292932;box-shadow:0 5px 18px #0008;gap:7px}
+.feature-card:active{transform:scale(.985)}
+.feature-logo{width:42px;height:42px;border-radius:13px;background:#262638;border:1px solid #3a3a52;color:#c7d2fe;font-size:15px;font-weight:850}
+.feature-name{font-size:14px;font-weight:750;color:#e4e4e7}
+.feature-price{font-size:25px;line-height:1.2;font-weight:850;letter-spacing:-.4px;color:#fff}
+.feature-change{font-size:13px;font-weight:800}
+.feature-change.up,.signal-side.up{color:#22c55e!important}
+.feature-change.down,.signal-side.down{color:#ef4444!important}
+.signal-list{gap:10px}
+.signal-row{padding:14px;border-radius:15px;background:#121216;border-color:#292932}
+.signal-row b{font-size:15px;font-weight:800}
+.signal-row small{font-size:12px;line-height:1.4}
+.signal-side{font-size:13px;font-weight:850}
+.quick-tools{gap:11px 9px}
+.quick-tools button{min-height:91px;padding:12px 5px;border-radius:16px;background:linear-gradient(150deg,#17171e,#111115);border:1px solid #292932;color:#e8e8ee;font-size:12px;font-weight:750;box-shadow:0 4px 14px #0007}
+.quick-tools button:nth-child(4n+1) span{color:#818cf8}
+.quick-tools button:nth-child(4n+2) span{color:#22c55e}
+.quick-tools button:nth-child(4n+3) span{color:#f5b942}
+.quick-tools button:nth-child(4n) span{color:#38bdf8}
+.quick-tools button span{font-size:24px;margin-bottom:8px}
+.panel,.result{background:#121216;border:1px solid #292932;border-radius:16px;padding:16px}
+.symbol{font-size:17px;font-weight:850}
+.company{font-size:13px;color:#a1a1ad}
+.metrics{gap:15px}
+.metrics span{font-size:12px;color:#a1a1ad}
+.metrics b{font-size:15px;font-weight:800;color:#f8fafc}
+.pill{font-size:11px;font-weight:850;background:#123522;color:#4ade80;border:1px solid #1b6b3c}
+.pill.demo{background:#392b13;color:#facc15;border-color:#71551b}
+.empty{padding:21px 18px;border:1px dashed #383842;border-radius:16px;background:#0d0d11;color:#b0b0ba;font-size:14px;line-height:1.6}
+.empty b{font-size:15px;color:#f8fafc}
+.search{font-size:16px;padding:15px;border-radius:14px}
+.chip{font-size:13px;padding:10px 14px;border-radius:30px}
+.chip.active{background:#29294a;border-color:#6366f1;color:#c7d2fe}
+nav{padding:11px 10px max(12px,env(safe-area-inset-bottom));background:#101014f5;border-top:1px solid #292932}
+nav button{font-size:12px;font-weight:750;padding:9px 4px;color:#8e8e9a}
+nav button.active{color:#a5b4fc}
+nav i{font-size:22px;margin-bottom:5px}
+footer{font-size:12px;color:#777783}
+@media(max-width:390px){
+ header.app-header{padding:16px 14px 13px}
+ .brand .logo{width:48px;height:48px}
+ .brand h1{font-size:19px}
+ .brand .sub{font-size:12px}
+ .top-tools{gap:4px}
+ .top-tool{width:35px;height:37px;font-size:21px}
+ main{padding:0 15px}
+ .market-tape{padding:11px 12px}
+ .tape-item{padding:3px 9px;min-height:86px}
+ .tape-item>strong{font-size:20px}
+ .market-tabs{gap:24px;padding:0 16px}
+ .market-tabs button{font-size:15px}
+ .section-head h2{font-size:19px}
+ .market-summary{gap:6px}
+ .market-summary>div{min-height:100px;padding:12px 9px}
+ .market-summary span{font-size:11px}
+ .market-summary b{font-size:24px}
+ .quick-tools{gap:9px 7px}
+ .quick-tools button{min-height:84px;font-size:11px}
+ .feature-card{min-height:150px;padding:12px}
+ .feature-price{font-size:22px}
+}
+@media(min-width:650px){
+ .home-section{margin:30px 0 34px}
+ .section-head h2{font-size:23px}
+ .market-summary>div{min-height:125px;padding:18px}
+ .market-summary b{font-size:30px}
+ .quick-tools button{min-height:100px;font-size:13px}
+}
+
 </style></head>
 <body>
 <header class="app-header">
