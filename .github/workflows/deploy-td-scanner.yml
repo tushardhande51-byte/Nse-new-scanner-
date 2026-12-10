@@ -42,3 +42,5 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+# Trigger a clean deployment run after removing the duplicate-artifact retry issue.
