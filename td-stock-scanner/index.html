@@ -311,11 +311,30 @@ footer{font-size:12px;color:#777783}
  .quick-tools button{min-height:100px;font-size:13px}
 }
 
+
+/* TD logo-only header and pitch-black trading theme */
+:root{color-scheme:dark;--bg:#05070b;--panel:#10151e;--panel2:#141b26;--line:#263342;--muted:#9aa9b8;--text:#f4fbff;--green:#00d68f;--red:#ff6577;--gold:#f5c15c;--blue:#42d9d0}
+html,body{background:#05070b!important;color:#f4fbff!important}
+body{background:radial-gradient(ellipse at 50% -18%,#102b3b 0,transparent 42%),#05070b!important}
+header.app-header{padding:15px 18px 12px}
+.brand-logo-only{gap:0;min-width:58px}
+.brand-logo-only .logo-image{display:block;width:58px;height:58px;object-fit:contain;border-radius:16px;box-shadow:0 0 24px #00d68f22}
+.brand-logo-only h1,.brand-logo-only .sub{display:none!important}
+.top-tools{gap:9px}
+.top-tool{background:#10151e!important;border:1px solid #263342!important;color:#d9f7f4!important;border-radius:13px!important}
+.market-tape,.tape-item,.stat,.panel,.result,.signal-row,.quick-tools button{background:#10151e!important;border-color:#263342!important}
+.strategy-card,.feature-card{background:linear-gradient(150deg,#14232d,#10151e)!important;border-color:#29434b!important}
+.section-head h2{color:#f4fbff!important}
+nav{background:#080d14f5!important;border-color:#263342!important}
+nav button.active{color:#42d9d0!important}
+@media(prefers-color-scheme:light){body{background:#05070b!important;color:#f4fbff!important}}
 </style></head>
 <body>
 <header class="app-header">
   <div class="header-row">
-    <div class="brand"><div class="logo">TD</div><div><h1>TD Stock Scanner</h1><div class="sub">NSE · Smart market research</div></div></div>
+    <div class="brand brand-logo-only">
+      <img class="logo-image" src="./icon.svg" alt="TD logo" width="58" height="58">
+    </div>
     <div class="top-tools">
       <button class="top-tool" id="headerSearch" aria-label="Search stocks">⌕</button>
       <button class="top-tool" id="headerRefresh" aria-label="Refresh">⟳</button>
