@@ -139,35 +139,124 @@ header{padding:17px 18px 12px}.brand h1{font-size:19px;font-weight:750}.sub{font
 nav{background:var(--panel);backdrop-filter:blur(18px)}
 @media(prefers-color-scheme:light){.market-summary>div,.signal-row,.quick-tools button,.recent-logo,.tape-item{background:#fff;border-color:#e5eaf1}}
 @media(prefers-color-scheme:dark){.market-summary>div,.signal-row,.quick-tools button,.recent-logo,.tape-item{background:#111c2c;border-color:#26364b}}
+
+/* Exact requested charcoal trading-app visual system */
+:root{color-scheme:dark;--bg:#000000;--panel:#121215;--panel2:#121215;--line:#222228;--muted:#92929c;--text:#f7f7fa;--green:#19c784;--red:#ff626d;--gold:#d9ad53;--blue:#8193ff}
+body{background:#000;color:#f7f7fa;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:88px}
+header.app-header{padding:16px 16px 12px;max-width:760px}
+.brand{gap:11px}.logo{width:43px;height:43px;border-radius:50%;background:linear-gradient(145deg,#5b6cff,#2834a8);font-size:14px;box-shadow:none}
+.brand h1{font-size:19px;font-weight:720;letter-spacing:-.45px}.sub{font-size:10px;color:#92929c;font-weight:500}
+.top-tools{gap:14px}.top-tool{border:0;background:transparent;width:30px;height:36px;color:#f5f5f7;font-size:21px}
+.market-tape{display:grid;grid-template-columns:1fr 1fr;gap:0;border-top:1px solid #202025;border-bottom:1px solid #202025;padding:9px 16px 10px;margin:0 auto 0;max-width:760px}
+.tape-item{border:0;background:transparent;border-radius:0;padding:0 9px;box-shadow:none}.tape-item:first-child{border-right:1px solid #24242a}
+.tape-top{display:flex;align-items:center;justify-content:space-between}.tape-item b{font-size:11px;color:#f2f2f4}.index-tag{font-size:8px;color:#777780;letter-spacing:.6px}
+.tape-item>strong{display:block;font-size:17px;line-height:1.5;font-weight:700;font-variant-numeric:tabular-nums}
+.index-change{font-size:10px!important;margin:0!important}.index-change.up{color:var(--green)}.index-change.down{color:var(--red)}.index-change.neutral{color:#777780}
+main{max-width:760px;padding:0 16px}
+.market-tabs{display:flex;gap:27px;overflow-x:auto;margin:0 -16px 8px;padding:0 17px;border-bottom:1px solid #222228}
+.market-tabs button{flex:0 0 auto;border:0;border-bottom:2px solid transparent;background:none;color:#888891;padding:14px 0 11px;font-size:13px;font-weight:650}
+.market-tabs button.active{color:#fff;border-bottom-color:#fff}
+.market-status{font-size:9px;margin:8px 2px 3px;color:#85858f}.dot{background:#777780}
+.home-section{margin:19px 0 23px}.section-head{margin:0 1px 11px;display:flex;align-items:center;justify-content:space-between}
+.section-head h2{font-size:16px;font-weight:700;letter-spacing:-.25px}
+.text-link{border:0;background:none;color:#a0a0aa;font-size:11px;font-weight:600;padding:5px 0}
+.live-label{display:flex;align-items:center;gap:5px;font-size:9px;color:#b4b4bc;letter-spacing:.5px}.live-label i{width:6px;height:6px;border-radius:50%;background:#e3ad40}
+.recent-row{display:flex;gap:17px;overflow-x:auto;padding:2px 0 6px}
+.recent-stock{flex:0 0 59px;text-align:center;color:#f4f4f6;background:none;border:0;padding:0;min-width:0}
+.recent-logo{width:49px;height:49px;border:1px solid #28282e;background:#151519;border-radius:13px;display:grid;place-items:center;margin:0 auto 7px;font-weight:750;color:#e6e6eb;font-size:14px}
+.recent-stock b{display:block;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent-stock small{display:block;font-size:9px;color:var(--green);margin-top:3px}
+.recent-empty{padding:13px;border:1px dashed #28282e;border-radius:12px;color:#82828c;font-size:11px;width:100%;grid-column:1/-1}
+.market-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.market-summary>div{background:#121215;border:1px solid #222228;border-radius:13px;padding:11px 12px}
+.market-summary span{display:block;color:#92929c;font-size:9px}.market-summary b{font-size:21px;display:block;margin-top:4px;font-weight:720;font-variant-numeric:tabular-nums}
+.market-explain{font-size:9px;color:#777780;padding:8px 2px 0;line-height:1.5}
+.featured-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.feature-card{background:#121215;border:1px solid #222228;border-radius:15px;min-height:153px;padding:12px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;color:#f5f5f7;text-align:left;min-width:0}
+.feature-logo{width:34px;height:34px;border-radius:10px;background:#202026;border:1px solid #303038;display:grid;place-items:center;font-size:12px;font-weight:800;color:#f5f5f7;margin-bottom:5px}
+.feature-name{font-size:11px;color:#d7d7dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.feature-price{font-size:20px;font-weight:750;font-variant-numeric:tabular-nums;margin-top:auto}
+.feature-change{font-size:10px;font-weight:650;color:#aaaab2}.feature-change.up{color:var(--green)}.feature-change.down{color:var(--red)}
+.quick-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:9px 7px}
+.quick-tools button{border:1px solid #222228;background:#121215;color:#dedee3;border-radius:12px;min-height:69px;padding:9px 3px;font-size:9px;font-weight:600}
+.quick-tools button span{display:block;font-size:19px;color:#8a98ff;margin-bottom:6px}
+.signal-list{display:grid;gap:7px}.signal-row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#121215;border:1px solid #222228;border-radius:12px;padding:11px}
+.signal-row b{font-size:12px}.signal-row small{display:block;color:#8d8d97;font-size:9px;margin-top:3px}
+.signal-side{text-align:right;font-size:10px;font-weight:700;color:#aaaab2}.signal-side.up{color:var(--green)}.signal-side.down{color:var(--red)}
+.report-tools{border-top:1px solid #222228;padding-top:12px}.panel,.result{background:#121215;border:1px solid #222228;border-radius:13px}
+.search{background:#0d0d10;border:1px solid #28282e;color:#f7f7fa}
+.chip{background:#151519;border-color:#292930;color:#a0a0a8}.chip.active{background:#272735;border-color:#56566b;color:#fff}
+nav{background:#101014f5;border-top:1px solid #25252b;backdrop-filter:blur(18px)}
+nav button{color:#85858f}nav button.active{color:#8193ff}nav i{font-size:19px}
+footer{color:#666670;font-size:9px}
+@media(min-width:650px){.featured-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.quick-tools button{min-height:76px}}
 </style></head>
 <body>
-<header><div class="header-row"><div class="brand"><div class="logo">TD</div><div><h1>TD Stock Scanner</h1><div class="sub">NSE • Technical screening • Research workspace</div></div></div><div class="top-tools"><button class="top-tool" id="headerSearch" aria-label="Search stocks">⌕</button><button class="top-tool" id="headerRefresh" aria-label="Refresh dashboard">⟳</button><button class="top-tool" id="headerConnection" aria-label="FYERS connection">◎</button></div></div></header>
-<div class="market-tape"><div class="tape-item"><b>NIFTY 50</b><span id="niftyTape">Index feed not connected</span></div><div class="tape-item"><b>SENSEX</b><span id="sensexTape">Index feed not connected</span></div></div>
+<header class="app-header">
+  <div class="header-row">
+    <div class="brand"><div class="logo">TD</div><div><h1>TD Stock Scanner</h1><div class="sub">NSE · Smart market research</div></div></div>
+    <div class="top-tools">
+      <button class="top-tool" id="headerSearch" aria-label="Search stocks">⌕</button>
+      <button class="top-tool" id="headerRefresh" aria-label="Refresh">⟳</button>
+      <button class="top-tool" id="headerConnection" aria-label="Profile and connection">◎</button>
+    </div>
+  </div>
+</header>
+<div class="market-tape">
+  <div class="tape-item"><div class="tape-top"><b>NIFTY 50</b><span class="index-tag">INDEX</span></div><strong id="niftyValue">—</strong><span id="niftyTape" class="index-change neutral">Market feed not connected</span></div>
+  <div class="tape-item"><div class="tape-top"><b>SENSEX</b><span class="index-tag">INDEX</span></div><strong id="sensexValue">—</strong><span id="sensexTape" class="index-change neutral">Market feed not connected</span></div>
+</div>
 <main>
-<div class="market-tabs"><button class="active">Explore</button><button data-tab="watchlist">Watchlist</button><button data-tab="positional">Positional</button><button data-tab="intraday">Intraday</button></div>
-<div class="status market-status"><span class="dot"></span><span id="updated">Connecting scanner data…</span></div>
-<section id="dashboard">
-<div class="home-section"><div class="section-head"><h2>Recently viewed</h2><span class="muted">Your stocks</span></div><div id="recentStocks" class="recent-row"><div class="recent-empty">Stocks you add to Watchlist will appear here.</div></div></div>
-<div class="home-section"><div class="section-head"><h2>TD Market Scanner</h2><span class="muted">Previous-day shortlist</span></div><div class="market-summary"><div><span>Scanned</span><b id="scanned">—</b></div><div><span>Eligible</span><b id="eligible">—</b></div><div><span>Top score</span><b id="topscore">—</b></div><div class="market-state">3/3 M-W-D</div></div><div class="market-explain">UP + DOWN trend alignment · ₹2Cr minimum average turnover · Up to 100 stocks</div></div>
-<div class="home-section"><div class="section-head"><h2>Top TD signals</h2><span class="muted" id="resultCount">0 stocks</span></div><div id="homeSignals" class="signal-list"><div class="recent-empty">Scanner report will appear here when available.</div></div><button class="text-link" data-tab="market">Open full market scanner →</button></div>
-<div class="home-section"><div class="section-head"><h2>Explore scanners</h2><span class="muted">8 research tools</span></div>
-<div class="quick-tools"><button data-tab="market"><span>▦</span> NSE Market</button><button data-tab="fundamental"><span>◫</span> Fundamental</button><button data-tab="positional"><span>↗</span> Positional</button><button data-tab="swing"><span>◷</span> Swing / EOD</button><button data-tab="intraday"><span>ϟ</span> Intraday 6/6</button><button data-tab="breakout"><span>⇧</span> Breakout</button><button data-tab="mtf"><span>₹</span> MTF Planner</button><button data-tab="stockdetail"><span>⌕</span> Stock Details</button></div></div>
-<div class="home-section"><div class="section-head"><h2>My Watchlist</h2><button class="text-link" data-tab="watchlist">See all →</button></div><div id="homeWatchlist" class="signal-list"><div class="recent-empty">Your saved stocks will appear here.</div></div></div>
-<div class="section-head"><h2>Latest EOD Results</h2><span class="muted" id="resultCountOld">0 results</span></div><div class="panel" style="margin-bottom:10px"><b>Import your scan report</b><p class="muted">After the GitHub Actions scan finishes, download the CSV artifact and select it here. The report stays in this browser session.</p><input id="csvImport" type="file" accept=".csv,text/csv" class="search" style="margin-bottom:0"></div>
-<div class="filters"><button class="chip active" data-filter="all">All</button><button class="chip" data-filter="eligible">Eligible</button><button class="chip" data-filter="high">High liquidity</button></div>
-<input id="search" class="search" placeholder="Search symbol or company…" autocomplete="off">
-<div id="results"></div>
-</section>
-<section id="module" class="hidden"><div class="section-head"><h2 id="moduleTitle">Scanner</h2><button class="chip" id="back">← Dashboard</button></div><div class="panel" id="moduleBody"></div></section>
-</main><div class="section-head"><h2>Latest EOD Results</h2><span class="muted" id="resultCountOld">0 results</span></div><div class="panel" style="margin-bottom:10px"><b>Import your scan report</b><p class="muted">After the GitHub Actions scan finishes, download the CSV artifact and select it here. The report stays in this browser session.</p><input id="csvImport" type="file" accept=".csv,text/csv" class="search" style="margin-bottom:0"></div>
-<div class="filters"><button class="chip active" data-filter="all">All</button><button class="chip" data-filter="eligible">Eligible</button><button class="chip" data-filter="high">High liquidity</button></div>
-<input id="search" class="search" placeholder="Search symbol or company…" autocomplete="off">
-<div id="results"></div>
-</section>
-<section id="module" class="hidden"><div class="section-head"><h2 id="moduleTitle">Scanner</h2><button class="chip" id="back">← Dashboard</button></div><div class="panel" id="moduleBody"></div></section>
+  <div class="market-tabs">
+    <button class="active" data-home-tab="explore">Explore</button>
+    <button data-tab="watchlist">Watchlist</button>
+    <button data-tab="positional">Positions</button>
+    <button data-tab="intraday">Scanners</button>
+  </div>
+  <div class="status market-status"><span class="dot"></span><span id="updated">Connecting scanner data…</span></div>
+  <section id="dashboard">
+    <div class="home-section">
+      <div class="section-head"><h2>Recently viewed</h2><button class="text-link" data-tab="watchlist">See all ›</button></div>
+      <div id="recentStocks" class="recent-row"><div class="recent-empty">Your recently saved stocks will appear here.</div></div>
+    </div>
+    <div class="home-section">
+      <div class="section-head"><h2>TD Market Overview</h2><span class="live-label"><i></i> SCANNER</span></div>
+      <div class="market-summary">
+        <div><span>Stocks scanned</span><b id="scanned">—</b></div>
+        <div><span>Eligible</span><b id="eligible">—</b></div>
+        <div><span>Top score</span><b id="topscore">—</b></div>
+      </div>
+      <div class="market-explain">Monthly + Weekly + Daily alignment · UP and DOWN · ₹2Cr minimum average turnover · Maximum 100 stocks</div>
+    </div>
+    <div class="home-section">
+      <div class="section-head"><h2>Top TD Stocks</h2><button class="text-link" data-tab="market">See more ›</button></div>
+      <div id="homeSignals" class="featured-grid"><div class="recent-empty">Verified scanner results will appear here when available.</div></div>
+    </div>
+    <div class="home-section">
+      <div class="section-head"><h2>Products and tools</h2><button class="text-link" data-tools-more>See more⌄</button></div>
+      <div class="quick-tools">
+        <button data-tab="market"><span>▦</span>NSE Market</button><button data-tab="fundamental"><span>◫</span>Fundamental</button>
+        <button data-tab="positional"><span>↗</span>Positional</button><button data-tab="swing"><span>◷</span>Swing / EOD</button>
+        <button data-tab="intraday"><span>ϟ</span>Intraday 6/6</button><button data-tab="breakout"><span>⇧</span>Breakout</button>
+        <button data-tab="mtf"><span>₹</span>MTF Planner</button><button data-tab="stockdetail"><span>⌕</span>Stock Details</button>
+      </div>
+    </div>
+    <div class="home-section">
+      <div class="section-head"><h2>My Watchlist</h2><button class="text-link" data-tab="watchlist">See more ›</button></div>
+      <div id="homeWatchlist" class="signal-list"><div class="recent-empty">Your saved stocks will appear here.</div></div>
+    </div>
+    <div class="home-section report-tools">
+      <div class="section-head"><h2>Import EOD report</h2><span class="muted" id="resultCountOld">0 results</span></div>
+      <div class="panel"><p class="muted">Import a verified CSV scan report. It will be saved on this device.</p><input id="csvImport" type="file" accept=".csv,text/csv" class="search"></div>
+      <div class="filters"><button class="chip active" data-filter="all">All</button><button class="chip" data-filter="eligible">Eligible</button><button class="chip" data-filter="high">High liquidity</button></div>
+      <input id="search" class="search" placeholder="Search symbol or company…" autocomplete="off">
+      <div id="results"></div>
+    </div>
+  </section>
+  <section id="module" class="hidden"><div class="section-head"><h2 id="moduleTitle">Scanner</h2><button class="chip" id="back">← Dashboard</button></div><div class="panel" id="moduleBody"></div></section>
 </main>
-<footer>For screening and educational research only. Not investment advice or a recommendation to buy/sell any security. Market data may be delayed or incomplete. Verify data independently. No broker connection, order placement, or guaranteed returns.</footer>
-<nav><button class="active" data-page="dashboard"><i>⌂</i>Home</button><button data-page="trend"><i>⌁</i>Scanner</button><button data-page="watchlist"><i>☆</i>Watchlist</button><button data-page="about"><i>ⓘ</i>About</button></nav>
+<footer>For screening and educational research only. Market data may be delayed or incomplete. Verify data independently. No orders are placed.</footer>
+<nav><button class="active" data-page="dashboard"><i>⌂</i>Home</button><button data-page="trend"><i>⌁</i>Scanner</button><button data-page="watchlist"><i>☆</i>Watchlist</button><button data-page="about"><i>ⓘ</i>Profile</button></nav>
 <script src="./scanner-engine.js"></script><script src="./market-wide-engine.js"></script><script src="./live-scanner.js"></script>
 <script>
 const $=s=>document.querySelector(s);let dataset={};let filter='all';let page='dashboard';let fundamentalRows=[];let watchlist=loadWatchlist();let liveQuotes={};let quoteRefreshTimer=null;let quoteRefreshBusy=false;let lastQuoteRefreshAt=0;let marketData=null;let marketCategory="cash";let marketRefreshTimer=null;let marketRefreshBusy=false;
@@ -175,14 +264,16 @@ function loadSavedReport(){try{const saved=JSON.parse(localStorage.getItem('tdss
 function saveImportedReport(){try{localStorage.setItem('tdss_eod_report_v1',JSON.stringify(dataset));return true;}catch(e){alert('EOD report save failed. Device storage may be full.');return false;}}
 async function loadData(){try{const r=await fetch('./data/latest.json',{cache:'no-store'});if(!r.ok)throw Error('not found');dataset=await r.json();if(!(dataset.stocks||[]).length){const saved=loadSavedReport();if(saved){dataset=saved;dataset.data_status='IMPORTED EOD CSV • SAVED ON THIS PHONE';}}$('#updated').textContent='Last update: '+(dataset.updated_at||'Not available')+' • '+(dataset.data_status||'status unavailable');}catch(e){const saved=loadSavedReport();dataset=saved||{demo:true,stocks:[],scanned_count:0,updated_at:null};$('#updated').textContent=saved?'Saved EOD report restored from this phone':'Data status: no scanner feed connected';}render();}
 
+
 function renderHomeSections(){
  const recent=document.getElementById("recentStocks"),home=document.getElementById("homeWatchlist"),signals=document.getElementById("homeSignals");
  const saved=(watchlist||[]).slice(-8).reverse();
- if(recent)recent.innerHTML=saved.length?saved.map(x=>'<button class="recent-stock" data-open-watch="'+esc(x.symbol)+'"><span class="recent-logo">'+esc(String(x.symbol||"TD").slice(0,3))+'</span><b>'+esc(x.symbol)+'</b><small>Watchlist</small></button>').join(""):'<div class="recent-empty">Stocks you add to Watchlist will appear here.</div>';
- if(home)home.innerHTML=saved.length?saved.slice(0,4).map(x=>'<div class="signal-row"><div><b>'+esc(x.symbol)+'</b><small>'+esc(x.company||"Saved stock")+'</small></div><div class="signal-side">Saved</div></div>').join(""):'<div class="recent-empty">Your saved stocks will appear here.</div>';
- const eligible=(dataset.stocks||[]).filter(x=>x.eligible).slice(0,5);
- if(signals)signals.innerHTML=eligible.length?eligible.map(x=>'<div class="signal-row"><div><b>'+esc(x.symbol)+'</b><small>'+esc(x.company||"")+' · Score '+(x.score??"—")+'/6</small></div><div class="signal-side '+(String(x.status||"").toUpperCase().includes("DOWN")?"down":"up")+'">'+esc(x.status||"ELIGIBLE")+'</div></div>').join(""):'<div class="recent-empty">Scanner report will appear here when available. No sample stocks or prices are shown.</div>';
+ if(recent)recent.innerHTML=saved.length?saved.map(x=>'<button class="recent-stock" data-open-watch="'+esc(x.symbol)+'"><span class="recent-logo">'+esc(String(x.symbol||"TD").slice(0,3))+'</span><b>'+esc(x.symbol)+'</b><small>Saved</small></button>').join(""):'<div class="recent-empty">Stocks you add to Watchlist will appear here.</div>';
+ if(home)home.innerHTML=saved.length?saved.slice(0,5).map(x=>'<div class="signal-row"><div><b>'+esc(x.symbol)+'</b><small>'+esc(x.company||"Saved stock")+'</small></div><div class="signal-side">Saved</div></div>').join(""):'<div class="recent-empty">Your saved stocks will appear here.</div>';
+ const eligible=(dataset.stocks||[]).filter(x=>x.eligible).slice(0,6);
+ if(signals)signals.innerHTML=eligible.length?eligible.map(x=>{const dir=String(x.direction||x.trend||x.status||"").toUpperCase();const down=dir.includes("DOWN");const price=x.close!=null?"₹"+Number(x.close).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}):"—";return '<article class="feature-card"><div class="feature-logo">'+esc(String(x.symbol||"TD").slice(0,2))+'</div><div class="feature-name">'+esc(x.company||x.symbol)+'</div><div class="feature-price">'+price+'</div><div class="feature-change '+(down?"down":"up")+'">'+esc(dir.includes("UP")?"UP TREND":dir.includes("DOWN")?"DOWN TREND":"ELIGIBLE")+" · "+(x.score??"—")+"/6</div></article>';}).join(""):'<div class="recent-empty">No verified eligible stocks in the current report. No sample prices or market changes are displayed.</div>';
 }
+
 document.addEventListener("click",event=>{
  const tab=event.target.closest("[data-tab]");if(tab){openModule(tab.dataset.tab);return;}
  const recent=event.target.closest("[data-open-watch]");if(recent){openModule("watchlist");return;}
@@ -517,6 +608,8 @@ document.querySelectorAll("button[data-filter]").forEach(control=>control.addEve
  render();
 }));
 document.querySelectorAll("button[data-tab]").forEach(control=>control.addEventListener("click",()=>openModule(control.dataset.tab)));
+document.querySelectorAll("[data-home-tab]").forEach(control=>control.addEventListener("click",()=>{document.querySelectorAll("[data-home-tab]").forEach(x=>x.classList.toggle("active",x===control));showPage("dashboard",document.querySelector('nav [data-page="dashboard"]'));}));
+document.querySelector("[data-tools-more]")?.addEventListener("click",()=>document.querySelector(".quick-tools")?.scrollIntoView({behavior:"smooth",block:"center"}));
 document.querySelectorAll("nav button[data-page]").forEach(control=>control.addEventListener("click",()=>showPage(control.dataset.page,control)));
 $("#back").addEventListener("click",()=>showPage("dashboard",document.querySelector('nav [data-page="dashboard"]')));
 document.addEventListener("input",event=>{if(event.target.id==="search")render();if(event.target.id==="watchSearch")renderWatchlist();});
