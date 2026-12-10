@@ -202,7 +202,7 @@ async function importIntradayCsv(file){
 }
 
 const MARKET_SCAN_URL="https://raw.githubusercontent.com/tushardhande51-byte/Nse-new-scanner-/td-stock-scanner-v1/td-stock-scanner/data/market-scan-latest.json";
-function loadSavedMarketScan(){try{const x=JSON.parse(localStorage.getItem("tdss_market_scan_v1")||"null");return x&&x.schema_version===1?x:null;}catch(e){return null;}}
+function loadSavedMarketScan(){try{const x=JSON.parse(localStorage.getItem("tdss_market_scan_v1")||"null");return x&&x.schema_version===1&&Array.isArray(x.stocks)?x:null;}catch(e){return null;}}
 function marketStatusText(){if(!marketData)return "First automated market-wide report is not published yet. The scanner will show results after its first successful run.";const n=marketData.universe_counts||{};return "Updated "+new Date(marketData.generated_at).toLocaleString()+" • Cash "+(n.cash_scanned??"—")+" scanned • Eligible "+(n.cash_eligible??"—")+" • "+(marketData.market_data_source||"Source unavailable");}
 const TREND_SHORTLIST_URL="https://raw.githubusercontent.com/tushardhande51-byte/Nse-new-scanner-/td-stock-scanner-v1/td-stock-scanner/data/trend-shortlist-latest.json";
 function renderMarketModule(){
