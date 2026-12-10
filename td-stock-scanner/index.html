@@ -266,12 +266,46 @@ async function loadData(){try{const r=await fetch('./data/latest.json',{cache:'n
 
 
 function renderHomeSections(){
- const recent=document.getElementById("recentStocks"),home=document.getElementById("homeWatchlist"),signals=document.getElementById("homeSignals");
- const saved=(watchlist||[]).slice(-8).reverse();
- if(recent)recent.innerHTML=saved.length?saved.map(x=>'<button class="recent-stock" data-open-watch="'+esc(x.symbol)+'"><span class="recent-logo">'+esc(String(x.symbol||"TD").slice(0,3))+'</span><b>'+esc(x.symbol)+'</b><small>Saved</small></button>').join(""):'<div class="recent-empty">Stocks you add to Watchlist will appear here.</div>';
- if(home)home.innerHTML=saved.length?saved.slice(0,5).map(x=>'<div class="signal-row"><div><b>'+esc(x.symbol)+'</b><small>'+esc(x.company||"Saved stock")+'</small></div><div class="signal-side">Saved</div></div>').join(""):'<div class="recent-empty">Your saved stocks will appear here.</div>';
- const eligible=(dataset.stocks||[]).filter(x=>x.eligible).slice(0,6);
- if(signals)signals.innerHTML=eligible.length?eligible.map(x=>{const dir=String(x.direction||x.trend||x.status||"").toUpperCase();const down=dir.includes("DOWN");const price=x.close!=null?"₹"+Number(x.close).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}):"—";return '<article class="feature-card"><div class="feature-logo">'+esc(String(x.symbol||"TD").slice(0,2))+'</div><div class="feature-name">'+esc(x.company||x.symbol)+'</div><div class="feature-price">'+price+'</div><div class="feature-change '+(down?"down":"up")+'">'+esc(dir.includes("UP")?"UP TREND":dir.includes("DOWN")?"DOWN TREND":"ELIGIBLE")+" · "+(x.score??"—")+"/6</div></article>';}).join(""):'<div class="recent-empty">No verified eligible stocks in the current report. No sample prices or market changes are displayed.</div>';
+ const recent=document.getElementById("recentStocks");
+ const home=document.getElementById("homeWatchlist");
+ const signals=document.getElementById("homeSignals");
+ const saved=Array.isArray(watchlist)?watchlist.slice(-8).reverse():[];
+ if(recent){
+  recent.textContent="";
+  if(!saved.length){const empty=document.createElement("div");empty.className="recent-empty";empty.textContent="Stocks you add to Watchlist will appear here.";recent.appendChild(empty);}
+  saved.forEach(function(stock){
+   const item=document.createElement("div");item.className="recent-stock";
+   const logo=document.createElement("span");logo.className="recent-logo";logo.textContent=String(stock.symbol||"TD").slice(0,3);
+   const name=document.createElement("b");name.textContent=stock.symbol||"";
+   const meta=document.createElement("small");meta.textContent="Saved";
+   item.append(logo,name,meta);recent.appendChild(item);
+  });
+ }
+ if(home){
+  home.textContent="";
+  if(!saved.length){const empty=document.createElement("div");empty.className="recent-empty";empty.textContent="Your saved stocks will appear here.";home.appendChild(empty);}
+  saved.slice(0,5).forEach(function(stock){
+   const row=document.createElement("div");row.className="signal-row";
+   const left=document.createElement("div");const name=document.createElement("b");name.textContent=stock.symbol||"";
+   const detail=document.createElement("small");detail.textContent=stock.company||"Saved stock";left.append(name,detail);
+   const state=document.createElement("div");state.className="signal-side";state.textContent="Saved";row.append(left,state);home.appendChild(row);
+  });
+ }
+ if(signals){
+  signals.textContent="";
+  const eligible=(dataset.stocks||[]).filter(function(stock){return stock.eligible;}).slice(0,6);
+  if(!eligible.length){const empty=document.createElement("div");empty.className="recent-empty";empty.textContent="No verified eligible stocks in the current report. No sample prices or market changes are displayed.";signals.appendChild(empty);}
+  eligible.forEach(function(stock){
+   const card=document.createElement("article");card.className="feature-card";
+   const logo=document.createElement("div");logo.className="feature-logo";logo.textContent=String(stock.symbol||"TD").slice(0,2);
+   const name=document.createElement("div");name.className="feature-name";name.textContent=stock.company||stock.symbol||"";
+   const price=document.createElement("div");price.className="feature-price";price.textContent=stock.close==null?"—":"₹"+Number(stock.close).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+   const direction=String(stock.direction||stock.trend||stock.status||"ELIGIBLE").toUpperCase();
+   const change=document.createElement("div");change.className="feature-change "+(direction.includes("DOWN")?"down":"up");
+   change.textContent=(direction.includes("UP")?"UP TREND":direction.includes("DOWN")?"DOWN TREND":"ELIGIBLE")+" · "+(stock.score==null?"—":stock.score)+"/6";
+   card.append(logo,name,price,change);signals.appendChild(card);
+  });
+ }
 }
 
 document.addEventListener("click",event=>{
