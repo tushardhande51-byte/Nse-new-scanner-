@@ -382,6 +382,67 @@ nav button.active{color:var(--td-accent)!important}
  .quick-tools button{min-height:100px;padding:12px}
 }
 
+
+/* Stitch screenshot match: navy / cyan dashboard and positional cards */
+:root{color-scheme:dark;--bg:#071321;--panel:#101f34;--panel2:#14243b;--line:#263b57;--muted:#9aacc3;--text:#edf5ff;--green:#4bd48b;--red:#f07883;--blue:#16c8e8;--td-accent:#12c9e8}
+html,body{background:#071321!important;color:#edf5ff!important}
+body{background:radial-gradient(ellipse at 48% -18%,#112b49 0,transparent 48%),#071321!important;padding-bottom:88px}
+header.app-header{max-width:760px;padding:24px 30px 18px}
+.brand-logo-only .logo-image{width:68px;height:68px;object-fit:contain;border:1px solid #1e607c;border-radius:18px;background:#10253a;padding:8px;filter:none;box-shadow:0 0 0 1px #12364c}
+.market-tape{max-width:760px;padding:0 30px 18px;margin:0 auto 24px;gap:14px;border:0;background:transparent}
+.tape-item{min-height:118px;padding:15px 18px;border:1px solid #263c59!important;border-radius:20px;background:linear-gradient(145deg,#142640,#0f1d31)!important;box-shadow:0 8px 24px #020b1838}
+.tape-item:first-child{border-right:1px solid #263c59}
+.tape-item b{font-size:14px;color:#a9bbd1}.tape-item>strong{font-size:25px;color:#edf5ff;margin-top:8px}
+.tape-item .index-change{font-size:13px!important;font-weight:750;margin-top:4px!important}
+main{max-width:760px;padding:0 30px}
+.td-terminal-heading{margin:18px 6px 18px;display:flex;justify-content:space-between;align-items:center}
+.td-terminal-heading h2{font-size:15px;font-weight:750;letter-spacing:.35px;color:#a8bbd2}
+.td-terminal-heading span{font-family:ui-monospace,monospace;color:#19c9e8;font-size:16px;font-weight:750}
+.td-terminal-grid{display:grid!important;grid-template-columns:1fr!important;gap:20px!important}
+.td-terminal-grid button{position:relative;display:grid!important;grid-template-columns:82px minmax(0,1fr) 42px;grid-template-rows:auto auto;align-items:center;column-gap:20px;min-height:156px;padding:22px 24px!important;border:1px solid #2a405e!important;border-radius:25px!important;background:linear-gradient(145deg,#14253d,#101d31)!important;box-shadow:0 8px 22px #020b1833!important;text-align:left!important;color:#edf5ff!important}
+.td-terminal-grid button>span{grid-row:1/3;width:82px;height:82px;display:grid;place-items:center;border:1px solid #087b9a;border-radius:21px;background:#063d55;color:#13c9e8!important;font-size:34px!important;margin:0!important}
+.td-terminal-grid button b{grid-column:2;grid-row:1;font-size:22px;line-height:1.25;font-weight:760}
+.td-terminal-grid button small{grid-column:2;grid-row:2;color:#9aacc3;font-size:16px;line-height:1.45;font-weight:450}
+.td-terminal-grid button i{grid-column:3;grid-row:1/3;width:54px;height:54px;display:grid;place-items:center;border-radius:50%;background:#1c3554;color:#9ab5d4;font-size:30px;font-style:normal}
+.td-terminal-grid button:active{transform:scale(.99);border-color:#13c9e8!important}
+nav{background:#081321f5!important;border-top:1px solid #263b57!important;box-shadow:0 -8px 26px #02091466}
+nav button{color:#94a9c2!important}nav button.active{color:#18c9e8!important}
+.td-positional-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 22px;border-bottom:1px solid #263b57;margin-bottom:20px}
+.td-positional-head b{display:block;font-size:22px;font-weight:780}
+.td-positional-head small{display:block;color:#9aacc3;font-size:13px;margin-top:5px;line-height:1.4}
+.td-live-pill{white-space:nowrap;color:#91aac6;background:#142640;border:1px solid #263b57;border-radius:30px;padding:9px 13px;font-size:11px}
+.td-positional-filters{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 15px}
+.td-positional-filters .chip{background:#14243b;border-color:#263b57;color:#9aacc3}
+.td-positional-filters .chip.active{background:#12c9e8;border-color:#12c9e8;color:#05202c}
+.td-filter-note{font-size:11px;color:#17c7e6;font-weight:700}
+.td-positional-status{margin:8px 0 10px!important}
+.td-run-scan{margin-bottom:12px}
+#liveScanResults .result{padding:22px 20px;border-radius:22px;background:linear-gradient(145deg,#14243b,#101d31)!important;border:1px solid #2a405e!important;box-shadow:0 7px 22px #020b1833!important;margin-bottom:20px}
+#liveScanResults .result-top{align-items:flex-start;padding-bottom:16px;border-bottom:1px solid #263b57}
+#liveScanResults .symbol{font-size:22px;font-weight:780}
+#liveScanResults .company{font-size:14px;color:#9aacc3;margin-top:6px}
+#liveScanResults .pill{background:#123b39;color:#50d9a0;border:0;font-size:11px;padding:7px 10px}
+#liveScanResults .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 12px;margin-top:17px}
+#liveScanResults .metrics span{font-size:12px;color:#9aacc3}
+#liveScanResults .metrics b{font-size:16px;color:#edf5ff;margin-top:5px}
+#liveScanResults .check-list{border-color:#263b57}
+@media(max-width:420px){
+ header.app-header{padding:18px 28px 15px}.brand-logo-only .logo-image{width:62px;height:62px}
+ .market-tape{padding:0 28px 16px;gap:12px}.tape-item{min-height:108px;padding:12px 13px}.tape-item>strong{font-size:21px}
+ main{padding:0 28px}
+ .td-terminal-heading{margin:16px 5px 16px}
+ .td-terminal-grid{gap:18px!important}
+ .td-terminal-grid button{grid-template-columns:66px minmax(0,1fr) 38px;column-gap:14px;min-height:138px;padding:18px!important;border-radius:23px!important}
+ .td-terminal-grid button>span{width:66px;height:66px;font-size:29px!important;border-radius:18px}
+ .td-terminal-grid button b{font-size:19px}
+ .td-terminal-grid button small{font-size:14px}
+ .td-terminal-grid button i{width:46px;height:46px;font-size:27px}
+ .td-positional-head b{font-size:19px}
+ #liveScanResults .result{padding:18px 15px;border-radius:19px}
+ #liveScanResults .symbol{font-size:20px}
+ #liveScanResults .metrics{gap:13px 8px}
+ #liveScanResults .metrics b{font-size:14px}
+}
 </style><style>
 .td-stock-popup{position:fixed;inset:0;z-index:9998;background:#000b;display:grid;place-items:center;padding:20px}.td-stock-popup-card{width:min(100%,340px);background:#111c2a;border:1px solid #34465b;border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:12px;position:relative;color:#f4fbff}.td-stock-popup-card small{color:#9aa9b8;font-size:10px;letter-spacing:1px}.td-stock-popup-card>b{font-size:24px}.td-stock-popup-card span{font-size:12px;font-weight:800}.td-stock-popup-card .up{color:#00d68f}.td-stock-popup-card .down{color:#ff6577}.td-stock-popup-card>button:last-child{border:0;border-radius:12px;background:#42d9d0;color:#041014;font-weight:800;padding:14px}.td-popup-close{position:absolute;right:12px;top:10px;border:0;background:transparent;color:#fff;font-size:20px}.td-chart-modal{position:fixed;inset:0;z-index:9999;background:#000d;display:flex;align-items:flex-end;justify-content:center}.td-chart-modal.hidden{display:none!important}.td-chart-sheet{width:min(100%,760px);background:#0c131d;border:1px solid #2a3b4e;border-radius:20px 20px 0 0;padding:16px 14px max(18px,env(safe-area-inset-bottom));color:#f4fbff}.td-chart-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.td-chart-head b{display:block;font-size:18px}.td-chart-head small{display:block;color:#9aa9b8;font-size:11px;margin-top:4px}.td-chart-head button{background:#1b2735;border:0;border-radius:10px;color:#fff;padding:9px 12px}.td-chart-tools{display:flex;gap:8px;margin-bottom:12px}.td-chart-tools button{flex:1;border:1px solid #2b3a4c;border-radius:9px;background:#141e2b;color:#bdc9d7;padding:9px;font-weight:700}.td-chart-tools button.active{background:#173c3a;border-color:#00a982;color:#6ff0c0}#tdChartCanvas{width:100%;height:330px;min-height:260px}.td-chart-status{font-size:11px;color:#9aa9b8;padding-top:10px}
 </style>
@@ -404,48 +465,13 @@ nav button.active{color:var(--td-accent)!important}
   <div class="tape-item"><div class="tape-top"><b>SENSEX</b><span class="index-tag">INDEX</span></div><strong id="sensexValue">—</strong><span id="sensexTape" class="index-change neutral">Market feed not connected</span></div>
 </div>
 <main>
-  <div class="market-tabs">
-    <button class="active" data-home-tab="explore">Explore</button>
-    <button data-tab="watchlist">Watchlist</button>
-    <button data-tab="positional">Positional</button>
-    <button data-tab="market">Market Scanner</button>
-  </div>
-  <div class="status market-status"><span class="dot"></span><span id="updated">Connecting scanner data…</span></div>
   <section id="dashboard">
-    <div class="home-section">
-      <div class="section-head"><h2>Recently viewed</h2><button class="text-link" data-tab="watchlist">See all ›</button></div>
-      <div id="recentStocks" class="recent-row"><div class="recent-empty">Your recently saved stocks will appear here.</div></div>
-    </div>
-    <div class="home-section">
-      <div class="section-head"><h2>Top TD Stocks</h2><button class="text-link" data-tab="market">See more ›</button></div>
-      <div id="homeSignals" class="featured-grid"><div class="recent-empty">Verified scanner results will appear here when available.</div></div>
-    </div>
-    <section class="home-section" id="tdStockLiveIntraday" style="margin-top:16px">
-      <div class="section-head"><h2>TD Stock Live Intraday</h2><span class="live-label"><i></i> AUTO</span></div>
-      <p class="muted">NSE 100 shortlist • FYERS live quotes • 10:00 AM opening trend verification. Keep the app open and FYERS connected for automatic checks.</p>
-      <div id="homeMarketLiveStatus" class="muted" style="margin:10px 0">Loading NSE 100 shortlist…</div><div id="homeMarketLiveResults"></div>
-      <div class="section-head" style="margin-top:14px"><h3>10:00 AM • Live Trend Verification</h3></div>
-      <div id="homeOpeningTrendStatus" class="muted" style="margin:10px 0">Automatic verification starts at/after 10:00 AM when FYERS is connected.</div><div id="homeOpeningTrendResults"></div>
-    </section>
-    <div class="home-section">
-      <div class="section-head"><h2>My Screeners</h2></div>
-      <div class="quick-tools">
-        <button data-tab="market"><span>▦</span>Market Scanner</button>
-        <button data-tab="positional"><span>↗</span>Positional Scanner</button>
-        <button data-tab="fundamental"><span>◫</span>Fundamental Scanner</button>
-        <button data-tab="watchlist"><span>☆</span>Watchlist</button>
-      </div>
-    </div>
-    <div class="home-section">
-      <div class="section-head"><h2>My Watchlist</h2><button class="text-link" data-tab="watchlist">See more ›</button></div>
-      <div id="homeWatchlist" class="signal-list"><div class="recent-empty">Your saved stocks will appear here.</div></div>
-    </div>
-    <div class="home-section report-tools">
-      <div class="section-head"><h2>Import EOD report</h2><span class="muted" id="resultCountOld">0 results</span></div>
-      <div class="panel"><p class="muted">Import a verified CSV scan report. It will be saved on this device.</p><input id="csvImport" type="file" accept=".csv,text/csv" class="search"></div>
-      <div class="filters"><button class="chip active" data-filter="all">All</button><button class="chip" data-filter="eligible">Eligible</button><button class="chip" data-filter="high">High liquidity</button></div>
-      <input id="search" class="search" placeholder="Search symbol or company…" autocomplete="off">
-      <div id="results"></div>
+    <div class="section-head td-terminal-heading"><h2>SCANNER TERMINAL</h2><span>4 Modules</span></div>
+    <div class="quick-tools td-terminal-grid">
+      <button data-tab="positional"><span>▥</span><b>Positional Scanner</b><small>Multi-day trend structures &amp; delivery setups</small><i>›</i></button>
+      <button data-tab="market"><span>◎</span><b>Market Scanner</b><small>Broad-market momentum &amp; volume screeners</small><i>›</i></button>
+      <button data-tab="watchlist"><span>♧</span><b>Watchlist</b><small>Tracked equities, alerts &amp; custom baskets</small><i>›</i></button>
+      <button data-tab="fundamental"><span>♜</span><b>Fundamental Scanner</b><small>Earnings quality, ROE &amp; valuation filters</small><i>›</i></button>
     </div>
   </section>
   <section id="module" class="hidden"><div class="section-head"><h2 id="moduleTitle">Scanner</h2><button class="chip" id="back">← Dashboard</button></div><div class="panel" id="moduleBody"></div></section>
@@ -824,9 +850,9 @@ function renderEodStrategy(kind){
 }
 
 function renderLiveStrategy(mode){
- const title=mode==="positional"?"Positional • 5–20 trading days":"Swing / EOD • completed candle trend";
- const desc=mode==="positional"?"Weekly and Daily bullish trends are mandatory; six checks, 50 daily candles and 2 weekly candles are required.":"Monthly, Weekly and Daily bullish alignment plus 20-session liquidity.";
- $("#moduleBody").innerHTML='<b>'+title+'</b><p class="muted">'+desc+' Live data is fetched from FYERS for up to 5 Watchlist stocks.</p><button class="chip active" id="runFyersScan">Run live '+(mode==="positional"?"positional":"swing/EOD")+' scan</button><div id="liveScanStatus" class="muted" style="margin-top:10px">Connect FYERS and add stocks to Watchlist first.</div><div id="liveScanResults" style="margin-top:12px"></div>';
+ const title=mode==="positional"?"Positional Scanner":"Swing / EOD • completed candle trend";
+ const desc=mode==="positional"?"NSE · Daily & Weekly · 5–20 trading days. Weekly and Daily bullish trends are mandatory; six checks are evaluated using completed FYERS candles.":"Monthly, Weekly and Daily bullish alignment plus 20-session liquidity.";
+ $("#moduleBody").innerHTML='<div class="td-positional-head"><div><b>'+title+'</b><small>'+desc+'</small></div><span class="td-live-pill">● LIVE</span></div><div class="td-positional-filters"><span class="chip active">All Setups</span><span class="td-filter-note">FYERS completed candles</span></div><div id="liveScanStatus" class="muted td-positional-status">Connect FYERS and add stocks to Watchlist first.</div><button class="chip active td-run-scan" id="runFyersScan">Run live '+(mode==="positional"?"positional":"swing/EOD")+' scan</button><div id="liveScanResults" style="margin-top:12px"></div>';
 }
 function saveLiveScanResult(mode,result){
  try{const all=JSON.parse(localStorage.getItem("tdss_live_scan_results_v1")||"{}");all[mode]=result;localStorage.setItem("tdss_live_scan_results_v1",JSON.stringify(all));return true;}catch(e){console.warn("Could not save live scan result",e);return false;}
