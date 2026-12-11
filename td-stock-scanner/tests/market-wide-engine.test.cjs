@@ -56,3 +56,14 @@ test("market phase follows India market timings",()=>{
  assert.equal(M.marketPhase(at("10:01")),"LIVE_MONITOR");
  assert.equal(M.marketPhase(at("15:30")),"CLOSED");
 });
+
+test("opening 15-minute trend verification matches UP and DOWN against previous close",()=>{
+ const up=["09:15","09:30","09:45"].map((time,i)=>candle(time,100+i,103+i,99+i,101+i));
+ const down=["09:15","09:30","09:45"].map((time,i)=>candle(time,100-i,101-i,96-i,98-i));
+ const mixed=[candle("09:15",100,103,99,101),candle("09:30",101,102,98,99),candle("09:45",99,103,98,102)];
+ assert.equal(M.evaluateOpeningTrend("UP",100,up).status,"MATCH");
+ assert.equal(M.evaluateOpeningTrend("DOWN",100,down).status,"MATCH");
+ assert.equal(M.evaluateOpeningTrend("UP",100,down).status,"DIRECTION_MISMATCH");
+ assert.equal(M.evaluateOpeningTrend("UP",100,mixed).status,"NO_CONFIRMATION");
+ assert.equal(M.evaluateOpeningTrend("UP",100,up.slice(0,2)).status,"DATA_UNAVAILABLE");
+});
