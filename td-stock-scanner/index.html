@@ -372,6 +372,13 @@ nav button.active{color:#42d9d0!important}
       <div class="section-head"><h2>Top TD Stocks</h2><button class="text-link" data-tab="market">See more ›</button></div>
       <div id="homeSignals" class="featured-grid"><div class="recent-empty">Verified scanner results will appear here when available.</div></div>
     </div>
+    <section class="home-section" id="tdStockLiveIntraday" style="margin-top:16px">
+      <div class="section-head"><h2>TD Stock Live Intraday</h2><span class="live-label"><i></i> AUTO</span></div>
+      <p class="muted">NSE 100 shortlist • FYERS live quotes • 10:00 AM opening trend verification. Keep the app open and FYERS connected for automatic checks.</p>
+      <div id="homeMarketLiveStatus" class="muted" style="margin:10px 0">Loading NSE 100 shortlist…</div><div id="homeMarketLiveResults"></div>
+      <div class="section-head" style="margin-top:14px"><h3>10:00 AM • Live Trend Verification</h3></div>
+      <div id="homeOpeningTrendStatus" class="muted" style="margin:10px 0">Automatic verification starts at/after 10:00 AM when FYERS is connected.</div><div id="homeOpeningTrendResults"></div>
+    </section>
     <div class="home-section">
       <div class="section-head"><h2>Products and tools</h2><button class="text-link" data-tools-more>See more⌄</button></div>
       <div class="quick-tools">
@@ -680,7 +687,7 @@ function loadOpeningTrendResult(){
  try{const x=JSON.parse(localStorage.getItem("tdss_opening_trend_v1")||"null");return x&&x.session_date===marketIstDate()&&Array.isArray(x.rows)?x:null;}catch(e){return null;}
 }
 function renderOpeningTrendResult(){
- const status=$("#openingTrendStatus"),out=$("#openingTrendResults");
+ const status=$("#homeOpeningTrendStatus")||$("#openingTrendStatus"),out=$("#homeOpeningTrendResults")||$("#openingTrendResults");
  if(!status||!out)return;
  const result=marketOpeningResult||loadOpeningTrendResult();
  if(!result){
@@ -696,7 +703,7 @@ function renderOpeningTrendResult(){
 }
 async function runOpeningTrendVerification(autoRun=false){
  if(marketOpeningBusy)return;
- const status=$("#openingTrendStatus");
+ const status=$("#homeOpeningTrendStatus")||$("#openingTrendStatus");
  if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){if(status)status.textContent="100-stock shortlist abhi load nahi hui. Refresh karke dobara try karein.";return;}
  if(marketIstTime()<"10:00"){if(status)status.textContent="10:00 AM se pehle 09:15/09:30/09:45 ki teenon completed candles available nahi hongi.";return;}
  if(!localStorage.getItem("tdss_fyers_app_session_v1")){if(status)status.innerHTML='100 stocks verify karne ke liye pehle <button class="chip" id="connectFyers">Connect FYERS</button> karein.';return;}
@@ -713,7 +720,7 @@ async function runOpeningTrendVerification(autoRun=false){
  finally{marketOpeningBusy=false;if(button){button.disabled=false;button.textContent="Verify 100 stocks now";}}
 }
 function maybeAutoRunOpeningTrend(){
- if(page!=="market"||document.visibilityState!=="visible"||marketOpeningBusy||marketOpeningAutoAttempted)return;
+ if(!["dashboard","market"].includes(page)||document.visibilityState!=="visible"||marketOpeningBusy||marketOpeningAutoAttempted)return;
  if(marketIstTime()<"10:00"||!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length)return;
  if(!localStorage.getItem("tdss_fyers_app_session_v1"))return;
  if(loadOpeningTrendResult()){marketOpeningResult=loadOpeningTrendResult();renderOpeningTrendResult();marketOpeningAutoAttempted=true;return;}
@@ -727,14 +734,16 @@ async function fetchMarketScan(){
   const next=await r.json();
   if(next.schema_version!==1||!Array.isArray(next.stocks))throw Error("Trend shortlist format is invalid");
   marketData=next;try{localStorage.setItem("tdss_market_scan_v1",JSON.stringify(next));}catch(e){}
-  if(page==="market"){renderMarketModule();refreshMarketLiveQuotes();maybeAutoRunOpeningTrend();}
+  if(page==="market"){renderMarketModule();refreshMarketLiveQuotes();}else{renderHomeMarketLive();refreshMarketLiveQuotes();}maybeAutoRunOpeningTrend();
  }catch(e){if(!marketData)marketData=loadSavedMarketScan();if(page==="market")renderMarketModule();}
  finally{marketRefreshBusy=false;}
 }
-function renderMarketLiveSnapshot(){const status=$("#marketLiveStatus"),out=$("#marketLiveResults");if(!status||!out||!marketLiveSnapshot)return;const r=marketLiveSnapshot;status.textContent="FYERS live quote snapshot • "+r.received_count+"/"+r.requested_count+" quotes • updated "+new Date(r.updated_at).toLocaleTimeString()+" • refresh every 60 seconds";const cards=r.rows.filter(x=>x.quote).map(x=>{const q=x.quote,color=x.direction==="UP"?"var(--green)":x.direction==="DOWN"?"var(--red)":"var(--muted)";return '<article class="result"><div class="result-top"><b>'+esc(x.symbol)+'</b><span class="pill" style="color:'+color+';background:transparent;border:1px solid '+color+'">'+esc(x.direction)+'</span></div><div class="metrics"><span>Live LTP<b>₹'+Number(q.lp).toFixed(2)+'</b></span><span>Change<b>'+(Number.isFinite(Number(q.chp))?Number(q.chp).toFixed(2)+"%":"—")+'</b></span><span>Previous close<b>₹'+Number(x.previous_close).toFixed(2)+'</b></span></div></article>';}).join("");out.innerHTML="<div class=\"stats\"><div class=\"stat\"><span>Live UP</span><strong>"+r.up_count+"</strong></div><div class=\"stat\"><span>Live DOWN</span><strong>"+r.down_count+"</strong></div><div class=\"stat\"><span>Quote errors</span><strong>"+r.error_count+"</strong></div></div>"+(cards||"<div class=\"empty\">No live quotes received. Check FYERS connection.</div>");renderTrendFolders();}
+function renderMarketLiveSnapshot(){const status=page==="dashboard"?$("#homeMarketLiveStatus"):$("#marketLiveStatus"),out=page==="dashboard"?$("#homeMarketLiveResults"):$("#marketLiveResults");if(!status||!out||!marketLiveSnapshot)return;const r=marketLiveSnapshot;status.textContent="FYERS live quote snapshot • "+r.received_count+"/"+r.requested_count+" quotes • updated "+new Date(r.updated_at).toLocaleTimeString()+" • refresh every 60 seconds";const cards=r.rows.filter(x=>x.quote).map(x=>{const q=x.quote,color=x.direction==="UP"?"var(--green)":x.direction==="DOWN"?"var(--red)":"var(--muted)";return '<article class="result"><div class="result-top"><b>'+esc(x.symbol)+'</b><span class="pill" style="color:'+color+';background:transparent;border:1px solid '+color+'">'+esc(x.direction)+'</span></div><div class="metrics"><span>Live LTP<b>₹'+Number(q.lp).toFixed(2)+'</b></span><span>Change<b>'+(Number.isFinite(Number(q.chp))?Number(q.chp).toFixed(2)+"%":"—")+'</b></span><span>Previous close<b>₹'+Number(x.previous_close).toFixed(2)+'</b></span></div></article>';}).join("");out.innerHTML="<div class=\"stats\"><div class=\"stat\"><span>Live UP</span><strong>"+r.up_count+"</strong></div><div class=\"stat\"><span>Live DOWN</span><strong>"+r.down_count+"</strong></div><div class=\"stat\"><span>Quote errors</span><strong>"+r.error_count+"</strong></div></div>"+(cards||"<div class=\"empty\">No live quotes received. Check FYERS connection.</div>");renderTrendFolders();}
 async function refreshMarketLiveQuotes(){if(marketLiveBusy||page!=="market"||document.visibilityState!=="visible")return;const status=$("#marketLiveStatus");if(!status)return;const stocks=marketData&&Array.isArray(marketData.stocks)?marketData.stocks.slice(0,100):[];if(!stocks.length){status.textContent="100-stock shortlist not loaded; live monitor waiting.";return;}if(!/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"")){status.textContent="NO_LIVE_FEED • Connect FYERS to start 60-second live monitoring.";return;}marketLiveBusy=true;status.textContent="Fetching live quotes for "+stocks.length+" stocks…";try{const quotes=await window.TDLiveScanner.quoteMany(stocks),bySymbol=new Map(quotes.map(x=>[x.symbol,x]));const rows=stocks.map(item=>{const symbol=String(item.symbol||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,""),hit=bySymbol.get(symbol),q=hit&&hit.quote,previous=Number(item.close),ltp=q?Number(q.lp):NaN,direction=Number.isFinite(ltp)&&Number.isFinite(previous)?(ltp>previous?"UP":ltp<previous?"DOWN":"FLAT"):"NO_DATA";return {symbol,company:item.company||symbol,previous_close:previous,direction,quote:q,error:hit&&hit.error||null};});marketLiveSnapshot={updated_at:new Date().toISOString(),requested_count:stocks.length,received_count:rows.filter(x=>x.quote).length,error_count:rows.filter(x=>!x.quote).length,up_count:rows.filter(x=>x.direction==="UP").length,down_count:rows.filter(x=>x.direction==="DOWN").length,rows};renderMarketLiveSnapshot();}catch(error){status.textContent="NO_LIVE_FEED • "+(error.message||"FYERS quote request failed");}finally{marketLiveBusy=false;}}
 function stopMarketAutoRefresh(){if(marketRefreshTimer){clearInterval(marketRefreshTimer);marketRefreshTimer=null;}if(marketOpeningTimer){clearInterval(marketOpeningTimer);marketOpeningTimer=null;}if(marketLiveTimer){clearInterval(marketLiveTimer);marketLiveTimer=null;}}
-function startMarketAutoRefresh(){stopMarketAutoRefresh();marketRefreshTimer=setInterval(()=>{if(page==="market"&&document.visibilityState==="visible")fetchMarketScan();},300000);marketOpeningTimer=setInterval(maybeAutoRunOpeningTrend,15000);refreshMarketLiveQuotes();marketLiveTimer=setInterval(refreshMarketLiveQuotes,60000);maybeAutoRunOpeningTrend();}
+function startMarketAutoRefresh(){stopMarketAutoRefresh();marketRefreshTimer=setInterval(()=>{if(["dashboard","market"].includes(page)&&document.visibilityState==="visible")fetchMarketScan();},300000);marketOpeningTimer=setInterval(maybeAutoRunOpeningTrend,15000);refreshMarketLiveQuotes();marketLiveTimer=setInterval(()=>{if(["dashboard","market"].includes(page))refreshMarketLiveQuotes();},60000);maybeAutoRunOpeningTrend();}
+function renderHomeMarketLive(){renderMarketLiveSnapshot();renderOpeningTrendResult();}
+function startHomeMarketLive(){if(!marketData)fetchMarketScan();startMarketAutoRefresh();}
 function renderEodStrategy(kind){
  const body=$("#moduleBody"),stocks=dataset.stocks||[];
  const positional=kind==="positional";
@@ -871,7 +880,7 @@ async function importFundamentals(file){
 // Direct event binding for reliable Android WebView button handling.
 function showPage(p,control){
  if(p==="dashboard"){
-  page="dashboard";$("#module").classList.add("hidden");$("#dashboard").classList.remove("hidden");
+  page="dashboard";$("#module").classList.add("hidden");$("#dashboard").classList.remove("hidden");startHomeMarketLive();
  }else{openModule(p);}
  document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x===control));
 }
@@ -989,6 +998,7 @@ syncThemeColor();window.matchMedia?.("(prefers-color-scheme: light)").addEventLi
 
 loadData();
 startIndexAutoRefresh();
+startHomeMarketLive();
 </script></body></html>
 
 /* Index cards follow live market direction */
