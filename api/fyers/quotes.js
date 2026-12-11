@@ -13,7 +13,7 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
   const symbols = String(req.query.symbols || "").split(",").map(s => s.trim()).filter(Boolean);
-  if (!symbols.length || symbols.length > 50 || symbols.some(s => !/^(NSE|BSE):[A-Z0-9&_-]+-EQ$/.test(s))) {
+  if (!symbols.length || symbols.length > 50 || symbols.some(s => !/^(NSE|BSE):[A-Z0-9&_-]+-(?:EQ|INDEX)$/.test(s))) {
     return res.status(400).json({ error: "Provide 1-50 valid equity symbols, e.g. NSE:SBIN-EQ" });
   }
   const appId = process.env.FYERS_APP_ID;
