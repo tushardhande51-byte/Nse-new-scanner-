@@ -143,5 +143,42 @@
   const rows=await pool(selected,2,item=>scanOne(item,mode));
   return {rows,scanned:selected.length,omitted:Math.max(0,watchlist.length-selected.length),updated_at:new Date().toISOString()};
  }
- root.TDLiveScanner=Object.freeze({scan,quote,history});
+ async function scanOpeningTrend(shortlist,onProgress){
+  if(!Array.isArray(shortlist)||!shortlist.length)throw new Error("100-stock trend shortlist is not loaded yet.");
+  if(!localStorage.getItem("tdss_fyers_app_session_v1"))throw new Error("Connect FYERS first to verify the 100 stocks.");
+  const now=new Date();
+  if(timeString(now)<"10:00")throw new Error("10:00 AM se pehle opening trend verify nahi ho sakta. 10:00 ke baad try karein.");
+  const selected=shortlist.slice(0,100),today=dateString(now),out=new Array(selected.length);
+  let next=0,done=0;
+  async function worker(){
+   while(true){
+    const index=next++;
+    if(index>=selected.length)return;
+    const item=selected[index]||{},symbol=String(item.symbol||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");
+    try{
+     const candles=await history(symbol,"15",7);
+     const opening=candles.filter(c=>c.date===today&&["09:15","09:30","09:45"].includes(c.time));
+     const evaluation=root.TDMarketWideEngine.evaluateOpeningTrend(item.direction,Number(item.close),opening);
+     out[index]={symbol,company:item.company||symbol,...evaluation,checked_at:new Date().toISOString()};
+    }catch(error){
+     out[index]={symbol,company:item.company||symbol,candidate_direction:String(item.direction||"").toUpperCase(),observed_direction:"DATA UNAVAILABLE",status:"DATA_ERROR",eligible:false,error:error.message||String(error)};
+    }
+    done++;
+    if(typeof onProgress==="function")onProgress(done,selected.length,out[index]);
+   }
+  }
+  await Promise.all(Array.from({length:Math.min(3,selected.length)},worker));
+  const rows=out.filter(Boolean);
+  return {
+   session_date:today,updated_at:new Date().toISOString(),source:"FYERS completed 15-minute historical candles",
+   shortlist_count:selected.length,checked_count:rows.length,
+   matched_up_count:rows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="UP").length,
+   matched_down_count:rows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="DOWN").length,
+   mismatch_count:rows.filter(x=>x.status==="DIRECTION_MISMATCH").length,
+   no_confirmation_count:rows.filter(x=>x.status==="NO_CONFIRMATION").length,
+   data_error_count:rows.filter(x=>x.status==="DATA_ERROR"||x.status==="DATA_UNAVAILABLE").length,
+   rows
+  };
+ }
+ root.TDLiveScanner=Object.freeze({scan,quote,history,scanOpeningTrend});
 })(typeof window!=="undefined"?window:globalThis);
