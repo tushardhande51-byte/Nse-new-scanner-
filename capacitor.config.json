@@ -1,6 +1,6 @@
 {
   "appId": "com.td.stockscanner",
-  "appName": "TD Stock Scanner",
+  "appName": "TD Stock Screener",
   "webDir": "www",
   "server": {
     "androidScheme": "https"
