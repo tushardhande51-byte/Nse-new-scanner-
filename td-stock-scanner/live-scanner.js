@@ -175,6 +175,8 @@
   if(timeString(now)<"10:01")throw new Error("10:01 AM se pehle full verification nahi ho sakta. 10:01 ke baad try karein.");
   const selected=shortlist.slice(0,100),today=dateString(now),out=new Array(selected.length);
   let next=0,done=0;
+  let quoteRows=[];try{quoteRows=await quoteMany(selected);}catch(e){}
+  const quoteMap=new Map(quoteRows.filter(x=>x&&x.quote).map(x=>[x.symbol,x.quote]));
   async function verify(item){
    const symbol=String(item.symbol||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");
    if(!/^[A-Z0-9&._-]{1,32}$/.test(symbol))throw new Error("Invalid NSE symbol");
@@ -186,7 +188,7 @@
    const lastDaily=daily.at(-1),marketClosed=timeString(now)>="15:30";
    const previous=lastDaily&&lastDaily.date===today&&marketClosed?(daily.at(-2)?.close??null):(lastDaily?.close??null);
    const rvol=intradayRvol(intraday,daily,now);
-   let q={};try{q=await quote(symbol);}catch(e){}
+   const q=quoteMap.get(symbol)||{};
    const dayMove=finite(Number(q.chp))?Number(q.chp):(finite(Number(q.lp))&&finite(previous)&&previous>0?(Number(q.lp)-previous)/previous*100:null);
    const direction=String(item.direction||"").toUpperCase();
    const six=root.TDScannerEngine.evaluateSixOfSix({
