@@ -58,6 +58,46 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Apply TD launcher icon to Android
+        run: |
+          python3 -m pip install --quiet pillow cairosvg
+          python3 - <<'PY'
+          import os
+          import cairosvg
+          from PIL import Image
+          from io import BytesIO
+
+          svg = 'td-stock-scanner/icon.svg'
+          png = cairosvg.svg2png(url=svg, output_width=512, output_height=512)
+          source = Image.open(BytesIO(png)).convert('RGBA')
+          res = 'android/app/src/main/res'
+          sizes = {'mdpi':48, 'hdpi':72, 'xhdpi':96, 'xxhdpi':144, 'xxxhdpi':192}
+          for density, size in sizes.items():
+              folder = os.path.join(res, f'mipmap-{density}')
+              os.makedirs(folder, exist_ok=True)
+              icon = source.resize((size,size), Image.Resampling.LANCZOS)
+              icon.save(os.path.join(folder,'ic_launcher.png'), optimize=True)
+              icon.save(os.path.join(folder,'ic_launcher_round.png'), optimize=True)
+
+          # Android 8+ adaptive launcher icon; the app label comes from appName.
+          foreground = os.path.join(res,'drawable-nodpi','td_launcher_foreground.png')
+          os.makedirs(os.path.dirname(foreground), exist_ok=True)
+          source.resize((432,432), Image.Resampling.LANCZOS).save(foreground, optimize=True)
+          values = os.path.join(res,'values')
+          os.makedirs(values, exist_ok=True)
+          with open(os.path.join(values,'td_launcher_colors.xml'),'w',encoding='utf-8') as f:
+              f.write('<resources><color name="td_launcher_background">#09162b</color></resources>')
+          adaptive = '''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/td_launcher_background"/>
+            <foreground android:drawable="@drawable/td_launcher_foreground"/>
+          </adaptive-icon>'''
+          anydpi = os.path.join(res,'mipmap-anydpi-v26')
+          os.makedirs(anydpi, exist_ok=True)
+          for name in ('ic_launcher.xml','ic_launcher_round.xml'):
+              with open(os.path.join(anydpi,name),'w',encoding='utf-8') as f:
+                  f.write(adaptive)
+          PY
+
       - name: Configure FYERS Android deep link
         run: |
           mkdir -p android/app/src/main/java/com/td/stockscanner
@@ -105,7 +145,7 @@ jobs:
           path = "android/app/src/main/AndroidManifest.xml"
           with open(path, encoding="utf-8") as f:
               xml = f.read()
-          match = re.search(r"<activity\b[^>]*>", xml)
+          match = re.search(r"<activity\\b[^>]*>", xml)
           if not match:
               raise SystemExit("MainActivity declaration not found in AndroidManifest.xml")
           tag = match.group(0)
