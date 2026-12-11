@@ -172,30 +172,58 @@
   if(!Array.isArray(shortlist)||!shortlist.length)throw new Error("100-stock trend shortlist is not loaded yet.");
   if(!localStorage.getItem("tdss_fyers_app_session_v1"))throw new Error("Connect FYERS first to verify the 100 stocks.");
   const now=new Date();
-  if(timeString(now)<"10:00")throw new Error("10:00 AM se pehle opening trend verify nahi ho sakta. 10:00 ke baad try karein.");
+  if(timeString(now)<"10:01")throw new Error("10:01 AM se pehle full verification nahi ho sakta. 10:01 ke baad try karein.");
   const selected=shortlist.slice(0,100),today=dateString(now),out=new Array(selected.length);
   let next=0,done=0;
+  async function verify(item){
+   const symbol=String(item.symbol||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");
+   if(!/^[A-Z0-9&._-]{1,32}$/.test(symbol))throw new Error("Invalid NSE symbol");
+   const resolutions=[["D",366],["1W",366],["1M",366],["60",100],["15",35],["5",2]];
+   const loaded={};
+   await Promise.all(resolutions.map(async entry=>{loaded[entry[0]]=await history(symbol,entry[0],entry[1]);}));
+   const daily=loaded.D||[],intraday=loaded["15"]||[],today15=sameDay(intraday,today);
+   const opening=today15.filter(c=>["09:15","09:30","09:45"].includes(c.time));
+   const lastDaily=daily.at(-1),marketClosed=timeString(now)>="15:30";
+   const previous=lastDaily&&lastDaily.date===today&&marketClosed?(daily.at(-2)?.close??null):(lastDaily?.close??null);
+   const rvol=intradayRvol(intraday,daily,now);
+   let q={};try{q=await quote(symbol);}catch(e){}
+   const dayMove=finite(Number(q.chp))?Number(q.chp):(finite(Number(q.lp))&&finite(previous)&&previous>0?(Number(q.lp)-previous)/previous*100:null);
+   const direction=String(item.direction||"").toUpperCase();
+   const six=root.TDScannerEngine.evaluateSixOfSix({
+    timeframes:{monthly:loaded["1M"]||[],weekly:loaded["1W"]||[],daily,hourly:loaded["60"]||[]},
+    opening15m:opening,latest15m:today15,dailyCandles:daily,previousSessionClose:previous,
+    sessionRvol:rvol.session,latest15mRvol:rvol.latest,dayMovePct:dayMove
+   },direction);
+   const fiveRows=sameDay(loaded["5"]||[],today);
+   const breakout=root.TDScannerEngine.evaluateBreakout(fiveRows);
+   const breakoutPass=direction==="UP"?breakout.status==="BULLISH_CONFIRMED":direction==="DOWN"?breakout.status==="BEARISH_CONFIRMED":false;
+   const eligible=six.eligible&&breakoutPass;
+   const reasons=[...six.reasons];
+   if(!breakoutPass)reasons.push("5-minute breakout confirmation did not pass in the shortlisted direction");
+   return {symbol,company:item.company||symbol,candidate_direction:direction,
+    observed_direction:eligible?direction:(breakoutPass?direction:"NOT CONFIRMED"),
+    status:eligible?"MATCH":breakout.status==="INSUFFICIENT_DATA"?"DATA_UNAVAILABLE":"NO_CONFIRMATION",
+    eligible,score:six.score,checks:six.checks,liquidity:six.liquidity,volume_checks:six.volume_checks,
+    breakout,reasons,previous_close:previous,opening_closes:opening.map(c=>c.close),
+    live_price:finite(Number(q.lp))?Number(q.lp):null,day_move_pct:dayMove,
+    checked_at:new Date().toISOString()};
+  }
   async function worker(){
    while(true){
     const index=next++;
     if(index>=selected.length)return;
     const item=selected[index]||{},symbol=String(item.symbol||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");
-    try{
-     const candles=await history(symbol,"15",7);
-     const opening=candles.filter(c=>c.date===today&&["09:15","09:30","09:45"].includes(c.time));
-     const evaluation=root.TDMarketWideEngine.evaluateOpeningTrend(item.direction,Number(item.close),opening);
-     out[index]={symbol,company:item.company||symbol,...evaluation,checked_at:new Date().toISOString()};
-    }catch(error){
-     out[index]={symbol,company:item.company||symbol,candidate_direction:String(item.direction||"").toUpperCase(),observed_direction:"DATA UNAVAILABLE",status:"DATA_ERROR",eligible:false,error:error.message||String(error)};
-    }
+    try{out[index]=await verify(item);}
+    catch(error){out[index]={symbol,company:item.company||symbol,candidate_direction:String(item.direction||"").toUpperCase(),observed_direction:"DATA UNAVAILABLE",status:"DATA_ERROR",eligible:false,error:error.message||String(error)};}
     done++;
     if(typeof onProgress==="function")onProgress(done,selected.length,out[index]);
    }
   }
-  await Promise.all(Array.from({length:Math.min(1,selected.length)},worker));
+  await Promise.all(Array.from({length:Math.min(2,selected.length)},worker));
   const rows=out.filter(Boolean);
   return {
-   session_date:today,updated_at:new Date().toISOString(),source:"FYERS completed 15-minute historical candles",
+   session_date:today,updated_at:new Date().toISOString(),
+   source:"FYERS completed 6/6 timeframe, 15-minute volume and 5-minute breakout verification",
    shortlist_count:selected.length,checked_count:rows.length,
    matched_up_count:rows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="UP").length,
    matched_down_count:rows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="DOWN").length,
