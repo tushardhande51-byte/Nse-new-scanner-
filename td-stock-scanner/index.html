@@ -363,15 +363,6 @@ nav button.active{color:#42d9d0!important}
       <div id="recentStocks" class="recent-row"><div class="recent-empty">Your recently saved stocks will appear here.</div></div>
     </div>
     <div class="home-section">
-      <div class="section-head"><h2>TD Market Overview</h2><span class="live-label"><i></i> SCANNER</span></div>
-      <div class="market-summary">
-        <div><span>Stocks scanned</span><b id="scanned">—</b></div>
-        <div><span>Eligible</span><b id="eligible">—</b></div>
-        <div><span>Top score</span><b id="topscore">—</b></div>
-      </div>
-      <div class="market-explain">Monthly + Weekly + Daily alignment · UP and DOWN · ₹2Cr minimum average turnover · Maximum 100 stocks</div>
-    </div>
-    <div class="home-section">
       <div class="section-head"><h2>Top TD Stocks</h2><button class="text-link" data-tab="market">See more ›</button></div>
       <div id="homeSignals" class="featured-grid"><div class="recent-empty">Verified scanner results will appear here when available.</div></div>
     </div>
@@ -499,7 +490,7 @@ document.addEventListener("click",event=>{
  const recent=event.target.closest("[data-open-watch]");if(recent){openModule("watchlist");return;}
 });
 
-function render(){const stocks=dataset.stocks||[];$('#scanned').textContent=dataset.scanned_count??'—';$('#eligible').textContent=stocks.filter(x=>x.eligible).length;$('#topscore').textContent=stocks.length?Math.max(...stocks.map(x=>x.score||0))+'/6':'—';const q=$('#search').value.toLowerCase();const rows=stocks.filter(x=>(filter==='all'||(filter==='eligible'?x.eligible: x.liquidity==='HIGH'))&&((x.symbol||'').toLowerCase().includes(q)||(x.company||'').toLowerCase().includes(q)));$('#resultCountOld').textContent=rows.length+' results';$('#results').innerHTML=rows.length?rows.map(x=>{const saved=watchlist.some(w=>w.symbol===String(x.symbol||'').toUpperCase());return '<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||'')+'</div></div><span class="pill '+(dataset.demo?'demo':'')+'">'+(dataset.demo?'DEMO':(x.eligible?'ELIGIBLE':'WATCH'))+'</span></div><div class="metrics"><span>Score<b>'+(x.score??'—')+'/6</b></span><span>Close<b>'+(x.close!=null?'₹'+Number(x.close).toFixed(2):'—')+'</b></span><span>Liquidity<b>'+esc(x.liquidity||'—')+'</b></span></div><button class="chip watch-btn" data-watch-add="'+esc(x.symbol)+'" '+(saved?'disabled':'')+'>'+(saved?'✓ Added to Watchlist':'+ Add to Watchlist')+'</button></article>';}).join(''):'<div class="empty"><b>No verified scanner results yet</b>When the backend publishes a validated scan, eligible NSE stocks will appear here. This empty state avoids showing invented market signals.</div>';renderHomeSections();decorateStockCards($("#results"));}
+function render(){const stocks=dataset.stocks||[];const q=$('#search').value.toLowerCase();const rows=stocks.filter(x=>(filter==='all'||(filter==='eligible'?x.eligible: x.liquidity==='HIGH'))&&((x.symbol||'').toLowerCase().includes(q)||(x.company||'').toLowerCase().includes(q)));$('#resultCountOld').textContent=rows.length+' results';$('#results').innerHTML=rows.length?rows.map(x=>{const saved=watchlist.some(w=>w.symbol===String(x.symbol||'').toUpperCase());return '<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||'')+'</div></div><span class="pill '+(dataset.demo?'demo':'')+'">'+(dataset.demo?'DEMO':(x.eligible?'ELIGIBLE':'WATCH'))+'</span></div><div class="metrics"><span>Score<b>'+(x.score??'—')+'/6</b></span><span>Close<b>'+(x.close!=null?'₹'+Number(x.close).toFixed(2):'—')+'</b></span><span>Liquidity<b>'+esc(x.liquidity||'—')+'</b></span></div><button class="chip watch-btn" data-watch-add="'+esc(x.symbol)+'" '+(saved?'disabled':'')+'>'+(saved?'✓ Added to Watchlist':'+ Add to Watchlist')+'</button></article>';}).join(''):'<div class="empty"><b>No verified scanner results yet</b>When the backend publishes a validated scan, eligible NSE stocks will appear here. This empty state avoids showing invented market signals.</div>';renderHomeSections();decorateStockCards($("#results"));}
 
 function loadWatchlist(){try{const saved=JSON.parse(localStorage.getItem("tdss_watchlist_v1")||"[]");return Array.isArray(saved)?saved.filter(x=>x&&x.symbol).slice(0,500):[];}catch(e){return [];}}
 function saveWatchlist(){try{localStorage.setItem("tdss_watchlist_v1",JSON.stringify(watchlist));return true;}catch(e){alert("Watchlist save failed. Check device storage space/settings.");return false;}}
