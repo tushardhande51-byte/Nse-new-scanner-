@@ -145,7 +145,7 @@ jobs:
           path = "android/app/src/main/AndroidManifest.xml"
           with open(path, encoding="utf-8") as f:
               xml = f.read()
-          match = re.search(r"<activity\\b[^>]*>", xml)
+          match = re.search(r"<activity\b[^>]*>", xml)
           if not match:
               raise SystemExit("MainActivity declaration not found in AndroidManifest.xml")
           tag = match.group(0)
