@@ -47,6 +47,21 @@
    score:six.score,checks:six.checks,liquidity:six.liquidity,volume_checks:six.volume_checks,
    breakout,reasons};
  }
+ function evaluateOpeningTrend(candidateDirection,previousClose,candles){
+  const candidate=String(candidateDirection||"").trim().toUpperCase();
+  const expected=["09:15","09:30","09:45"];
+  const close=Number(previousClose);
+  if(!["UP","DOWN"].includes(candidate)||!finite(close)||close<=0)
+   return {candidate_direction:candidate,observed_direction:"DATA UNAVAILABLE",status:"DATA_UNAVAILABLE",eligible:false,previous_close:finite(close)?close:null,opening_closes:[],missing_times:expected};
+  const rows=Array.isArray(candles)?candles:[];
+  const byTime=new Map(rows.filter(x=>x&&expected.includes(String(x.time))).map(x=>[String(x.time),x]));
+  const missing=expected.filter(t=>!byTime.has(t)||!finite(Number(byTime.get(t).close))||byTime.get(t).completed===false);
+  if(missing.length)return {candidate_direction:candidate,observed_direction:"DATA UNAVAILABLE",status:"DATA_UNAVAILABLE",eligible:false,previous_close:close,opening_closes:[],missing_times:missing};
+  const closes=expected.map(t=>Number(byTime.get(t).close));
+  const observed=closes.every(x=>x>close)?"UP":closes.every(x=>x<close)?"DOWN":"MIXED";
+  const status=observed==="MIXED"?"NO_CONFIRMATION":observed===candidate?"MATCH":"DIRECTION_MISMATCH";
+  return {candidate_direction:candidate,observed_direction:observed,status,eligible:status==="MATCH",previous_close:close,opening_closes:closes,missing_times:[]};
+ }
  function istClock(date){
   return new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}).format(date||new Date());
  }
@@ -66,5 +81,5 @@
   const hh=String(Math.floor(target/60)).padStart(2,"0"),mm=String(target%60).padStart(2,"0");
   return hh+":"+mm;
  }
- root.TDMarketWideEngine=Object.freeze({prefilterRows,evaluateLiveCandidate,marketPhase,nextFiveMinuteCheck,cleanSymbol});
+ root.TDMarketWideEngine=Object.freeze({prefilterRows,evaluateLiveCandidate,evaluateOpeningTrend,marketPhase,nextFiveMinuteCheck,cleanSymbol});
 })(typeof window!=="undefined"?window:globalThis);
