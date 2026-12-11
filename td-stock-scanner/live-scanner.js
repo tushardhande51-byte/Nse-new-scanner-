@@ -25,15 +25,39 @@
   if(!/^[a-f0-9]{64}$/.test(token))throw new Error("FYERS app session missing. Connect FYERS again.");
   return {"X-TD-Fyers-Session":token};
  }
- async function fetchJson(url,timeoutMs=25000){
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
-  try{
-   const r=await fetch(url,{headers:authHeaders(),cache:"no-store",signal:controller.signal});
-   const data=await r.json();
-   if(!r.ok)throw new Error(data.error||"FYERS request failed ("+r.status+")");
-   return data;
-  }catch(e){if(e.name==="AbortError")throw new Error("FYERS candle request timed out");throw e;}
-  finally{clearTimeout(timer);}
+ let fyersRequestQueue=Promise.resolve(),lastFyersRequestAt=0;
+ const REQUEST_GAP_MS=450;
+ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ async function fetchJsonNow(url,timeoutMs){
+  let lastError=null;
+  for(let attempt=0;attempt<4;attempt++){
+   const pause=Math.max(0,REQUEST_GAP_MS-(Date.now()-lastFyersRequestAt));
+   if(pause)await wait(pause);
+   lastFyersRequestAt=Date.now();
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+   try{
+    const r=await fetch(url,{headers:authHeaders(),cache:"no-store",signal:controller.signal});
+    let data={};try{data=await r.json();}catch(e){}
+    if(r.status===429){
+     const retryHeader=Number(r.headers&&r.headers.get("Retry-After"));
+     const backoff=Number.isFinite(retryHeader)&&retryHeader>0?Math.min(15000,retryHeader*1000):Math.min(12000,1200*Math.pow(2,attempt));
+     if(attempt===3)throw new Error("FYERS rate limit (429). Requests ko slow kiya gaya hai; 30-60 seconds baad retry karein.");
+     await wait(backoff);
+     continue;
+    }
+    if(!r.ok)throw new Error(data.error||"FYERS request failed ("+r.status+")");
+    return data;
+   }catch(e){
+    if(e.name==="AbortError")throw new Error("FYERS candle request timed out");
+    lastError=e;throw e;
+   }finally{clearTimeout(timer);}
+  }
+  throw lastError||new Error("FYERS request failed");
+ }
+ function fetchJson(url,timeoutMs=25000){
+  const task=fyersRequestQueue.then(()=>fetchJsonNow(url,timeoutMs),()=>fetchJsonNow(url,timeoutMs));
+  fyersRequestQueue=task.catch(()=>{});
+  return task;
  }
  async function history(symbol,resolution,days){
   const to=new Date(),from=new Date(to.getTime()-days*86400000);
@@ -168,7 +192,7 @@
     if(typeof onProgress==="function")onProgress(done,selected.length,out[index]);
    }
   }
-  await Promise.all(Array.from({length:Math.min(3,selected.length)},worker));
+  await Promise.all(Array.from({length:Math.min(1,selected.length)},worker));
   const rows=out.filter(Boolean);
   return {
    session_date:today,updated_at:new Date().toISOString(),source:"FYERS completed 15-minute historical candles",
