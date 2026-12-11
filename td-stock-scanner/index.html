@@ -830,7 +830,7 @@ async function runOpeningTrendVerification(autoRun=false){
  finally{marketOpeningBusy=false;if(button){button.disabled=false;button.textContent="Verify 100 stocks now";}}
 }
 function maybeAutoRunOpeningTrend(){
- if(!["dashboard","market"].includes(page)||document.visibilityState!=="visible"||marketOpeningBusy||marketOpeningAutoAttempted)return;
+ if(marketOpeningBusy||marketOpeningAutoAttempted)return;
  if(marketIstTime()<"10:01"||!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length)return;
  if(!/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))return;
  const saved=loadOpeningTrendResult();
@@ -1033,7 +1033,9 @@ window.handleFyersHandoff=async function(code){
   if(!response.ok||!data.ok||! /^[a-f0-9]{64}$/.test(String(data.session||"")))throw new Error(data.error||"Secure FYERS connection failed");
   localStorage.setItem("tdss_fyers_app_session_v1",data.session);
   startTDBackgroundScan();
-  alert("FYERS connected. Background monitoring started.");
+  fetchMarketScan();
+  startMarketAutoRefresh();
+  alert("FYERS connected. Background monitoring started. 100-stock verification will auto-run after 10:01 AM when the shortlist is ready.");
   if(page==="watchlist")refreshWatchlistQuotes();
   return true;
  }catch(error){alert("FYERS app connection: "+(error.message||"Please connect again."));return false;}
