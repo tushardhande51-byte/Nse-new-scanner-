@@ -43,14 +43,18 @@
     return c.close > reference ? "ABOVE" : c.close < reference ? "BELOW" : "EQUAL";
   }
 
-  function evaluateSixOfSix(input) {
+  function evaluateSixOfSix(input, requestedDirection) {
+    const direction = String(requestedDirection || (input && input.direction) || "UP").trim().toUpperCase();
+    if (direction !== "UP" && direction !== "DOWN") throw new Error("Direction must be UP or DOWN");
+    const expectedTrend = direction === "UP" ? "BULLISH" : "BEARISH";
+    const expectedSide = direction === "UP" ? "ABOVE" : "BELOW";
     const reasons = [];
     const tf = input && input.timeframes ? input.timeframes : {};
     const names = ["monthly", "weekly", "daily", "hourly"];
     const checks = {};
     for (const name of names) {
       const t = trendDirection(tf[name]);
-      checks[name] = t.direction === "BULLISH";
+      checks[name] = t.direction === expectedTrend;
       if (t.candles_used < 2) reasons.push(name + ": insufficient completed candles");
     }
 
@@ -59,12 +63,13 @@
     const opening = completed(input && input.opening15m).filter(validCandle).sort((a,b) => String(a.time).localeCompare(String(b.time)));
     const openingSides = opening.map(c => sideOfClose(c, prevClose));
     const openingTimes = opening.map(c => c.time);
-    checks.opening_15m = opening.length === 3 && openingExpected.every((t,i) => openingTimes[i] === t) && openingSides.every(x => x === "ABOVE");
-    if (!checks.opening_15m) reasons.push("Opening confirmation requires completed 09:15, 09:30 and 09:45 candles, all closing above previous session close");
+    checks.opening_15m = opening.length === 3 && openingExpected.every((t,i) => openingTimes[i] === t) && openingSides.every(x => x === expectedSide);
+    if (!checks.opening_15m) reasons.push("Opening confirmation requires completed 09:15, 09:30 and 09:45 candles, all closing " + (direction === "UP" ? "above" : "below") + " previous session close");
 
     const latest = completed(input && input.latest15m).filter(validCandle);
-    checks.latest_15m = latest.length > 0 && latest.every(c => c.close > prevClose);
+    checks.latest_15m = latest.length > 0 && finite(prevClose) && latest.every(c => direction === "UP" ? c.close > prevClose : c.close < prevClose);
     if (!latest.length) reasons.push("Latest completed 15-minute candle data missing");
+    else if (!checks.latest_15m) reasons.push("Latest completed 15-minute closes are not all " + (direction === "UP" ? "above" : "below") + " previous session close");
 
     const score = Object.values(checks).filter(Boolean).length;
     const liq = liquidityFromDaily(input && input.dailyCandles);
@@ -83,7 +88,7 @@
 
     const eligible = score === 6 && liq.tier !== "UNKNOWN" && liq.tier !== "LOW" &&
       volumePass && latestVolumePass && movePass && reasons.length === 0;
-    return { score, checks, eligible, liquidity: liq, opening_sides: openingSides,
+    return { direction, score, checks, eligible, liquidity: liq, opening_sides: openingSides,
       volume_checks: { session_rvol: sessionRvol ?? null, session_pass: volumePass,
         latest_15m_rvol: latestRvol ?? null, latest_15m_pass: latestVolumePass,
         day_move_pct: dayMovePct ?? null, move_pass: movePass }, reasons };
