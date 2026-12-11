@@ -425,7 +425,7 @@ async function refreshIndexQuotes(){
    if(!q||!Number.isFinite(Number(q.lp))){if(st)st.textContent="Index quote unavailable";return;}
    if(v)v.textContent="₹"+Number(q.lp).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
    const pct=Number(q.chp),chg=Number(q.ch);
-   if(st){st.textContent=(Number.isFinite(pct)?(pct>0?"+":"")+pct.toFixed(2)+"%":(Number.isFinite(chg)?(chg>0?"+":"")+chg.toFixed(2):"Change unavailable"))+" • FYERS live snapshot";st.className="index-change "+(pct>0?"positive":pct<0?"negative":"neutral");}
+   if(st){st.textContent=(Number.isFinite(pct)?(pct>0?"+":"")+pct.toFixed(2)+"%":(Number.isFinite(chg)?(chg>0?"+":"")+chg.toFixed(2):"Change unavailable"))+" • FYERS live snapshot";st.className="index-change "+(pct>0?"up":pct<0?"down":"neutral");const card=st.closest(".tape-item");if(card)card.classList.toggle("index-up",pct>0),card.classList.toggle("index-down",pct<0),card.classList.toggle("index-neutral",!Number.isFinite(pct)||pct===0);if(v)v.style.color=pct>0?"var(--green)":pct<0?"var(--red)":"var(--text)";}
   };
   paint("nifty","niftyValue","niftyTape");paint("sensex","sensexValue","sensexTape");
  }catch(error){
@@ -926,3 +926,12 @@ syncThemeColor();window.matchMedia?.("(prefers-color-scheme: light)").addEventLi
 loadData();
 startIndexAutoRefresh();
 </script></body></html>
+
+/* Index cards follow live market direction */
+.market-tape .tape-item.index-up{border-color:#22c55e88;background:linear-gradient(145deg,#10291d,#111a18)}
+.market-tape .tape-item.index-down{border-color:#ef444488;background:linear-gradient(145deg,#301719,#1d1416)}
+.market-tape .tape-item.index-neutral{border-color:var(--line)}
+.market-tape .tape-item.index-up>strong{color:#22c55e!important}
+.market-tape .tape-item.index-down>strong{color:#ef4444!important}
+.market-tape .tape-item.index-up .index-change{color:#22c55e!important}
+.market-tape .tape-item.index-down .index-change{color:#ef4444!important}
