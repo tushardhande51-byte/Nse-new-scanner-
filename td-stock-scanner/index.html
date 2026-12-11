@@ -353,8 +353,8 @@ nav button.active{color:#42d9d0!important}
   <div class="market-tabs">
     <button class="active" data-home-tab="explore">Explore</button>
     <button data-tab="watchlist">Watchlist</button>
-    <button data-tab="positional">Positions</button>
-    <button data-tab="intraday">Scanners</button>
+    <button data-tab="positional">Positional</button>
+    <button data-tab="market">Market Scanner</button>
   </div>
   <div class="status market-status"><span class="dot"></span><span id="updated">Connecting scanner data…</span></div>
   <section id="dashboard">
@@ -383,12 +383,12 @@ nav button.active{color:#42d9d0!important}
       <div id="homeOpeningTrendStatus" class="muted" style="margin:10px 0">Automatic verification starts at/after 10:00 AM when FYERS is connected.</div><div id="homeOpeningTrendResults"></div>
     </section>
     <div class="home-section">
-      <div class="section-head"><h2>Products and tools</h2><button class="text-link" data-tools-more>See more⌄</button></div>
+      <div class="section-head"><h2>My Screeners</h2></div>
       <div class="quick-tools">
-        <button data-tab="market"><span>▦</span>NSE Market</button><button data-tab="fundamental"><span>◫</span>Fundamental</button>
-        <button data-tab="positional"><span>↗</span>Positional</button><button data-tab="swing"><span>◷</span>Swing / EOD</button>
-        <button data-tab="intraday"><span>ϟ</span>Intraday 6/6</button><button data-tab="breakout"><span>⇧</span>Breakout</button>
-        <button data-tab="mtf"><span>₹</span>MTF Planner</button><button data-tab="stockdetail"><span>⌕</span>Stock Details</button>
+        <button data-tab="market"><span>▦</span>Market Scanner</button>
+        <button data-tab="positional"><span>↗</span>Positional Scanner</button>
+        <button data-tab="fundamental"><span>◫</span>Fundamental Scanner</button>
+        <button data-tab="watchlist"><span>☆</span>Watchlist</button>
       </div>
     </div>
     <div class="home-section">
@@ -406,7 +406,7 @@ nav button.active{color:#42d9d0!important}
   <section id="module" class="hidden"><div class="section-head"><h2 id="moduleTitle">Scanner</h2><button class="chip" id="back">← Dashboard</button></div><div class="panel" id="moduleBody"></div></section>
 </main>
 <footer>For screening and educational research only. Market data may be delayed or incomplete. Verify data independently. No orders are placed.</footer>
-<nav><button class="active" data-page="dashboard"><i>⌂</i>Home</button><button data-page="trend"><i>⌁</i>Scanner</button><button data-page="watchlist"><i>☆</i>Watchlist</button><button data-page="about"><i>ⓘ</i>Profile</button></nav>
+<nav><button class="active" data-page="dashboard"><i>⌂</i>Home</button><button data-page="market"><i>▦</i>Market</button><button data-page="watchlist"><i>☆</i>Watchlist</button><button data-page="about"><i>ⓘ</i>Profile</button></nav>
 <script src="./scanner-engine.js"></script><script src="./market-wide-engine.js"></script><script src="./live-scanner.js"></script><script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script><script src="./stock-chart.js"></script>
 
 <script>
