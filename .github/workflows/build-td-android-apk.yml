@@ -163,6 +163,85 @@ jobs:
               f.write(xml)
           PY
 
+      - name: Add automatic FYERS background service
+        run: |
+          mkdir -p android/app/src/main/java/com/td/stockscanner
+          cat > android/app/src/main/java/com/td/stockscanner/TDBackgroundService.java <<'JAVA'
+          package com.td.stockscanner;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.Service;
+          import android.content.Intent;
+          import android.os.Build;
+          import android.os.IBinder;
+          import android.os.PowerManager;
+          public class TDBackgroundService extends Service {
+              private static final String CHANNEL = "td_scanner_background";
+              private PowerManager.WakeLock wakeLock;
+              @Override public void onCreate() {
+                  super.onCreate();
+                  NotificationManager manager = getSystemService(NotificationManager.class);
+                  if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(new NotificationChannel(CHANNEL, "TD Scanner background", NotificationManager.IMPORTANCE_LOW));
+                  Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
+                  Notification notification = builder.setContentTitle("TD Stock Scanner").setContentText("FYERS connected • Background monitoring active").setSmallIcon(android.R.drawable.ic_menu_compass).setOngoing(true).build();
+                  if (Build.VERSION.SDK_INT >= 29) startForeground(7301, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+                  else startForeground(7301, notification);
+                  PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+                  wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "TDStockScanner:BackgroundScan");
+                  wakeLock.setReferenceCounted(false);
+                  wakeLock.acquire();
+              }
+              @Override public int onStartCommand(Intent intent, int flags, int startId) { return START_STICKY; }
+              @Override public void onDestroy() { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); super.onDestroy(); }
+              @Override public IBinder onBind(Intent intent) { return null; }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/td/stockscanner/TDBackgroundPlugin.java <<'JAVA'
+          package com.td.stockscanner;
+          import android.content.Intent;
+          import android.os.Build;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          @CapacitorPlugin(name = "TDBackgroundScan")
+          public class TDBackgroundPlugin extends Plugin {
+              @PluginMethod public void start(PluginCall call) {
+                  Intent intent = new Intent(getContext(), TDBackgroundService.class);
+                  if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(intent);
+                  else getContext().startService(intent);
+                  call.resolve();
+              }
+              @PluginMethod public void stop(PluginCall call) {
+                  getContext().stopService(new Intent(getContext(), TDBackgroundService.class));
+                  call.resolve();
+              }
+          }
+          JAVA
+          python3 - <<'PY'
+          p='android/app/src/main/java/com/td/stockscanner/MainActivity.java'
+          s=open(p,encoding='utf-8').read()
+          s=s.replace('import com.getcapacitor.BridgeActivity;', 'import com.getcapacitor.BridgeActivity;\n          import com.td.stockscanner.TDBackgroundPlugin;')
+          s=s.replace('public class MainActivity extends BridgeActivity {', 'public class MainActivity extends BridgeActivity {\n              @Override\n              public void onCreate(Bundle savedInstanceState) {\n                  registerPlugin(TDBackgroundPlugin.class);\n                  super.onCreate(savedInstanceState);\n                  dispatchFyersHandoff(getIntent());\n              }')
+          duplicate='''              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  dispatchFyersHandoff(getIntent());
+              }
+
+          '''
+          s=s.replace(duplicate,'',1)
+          open(p,'w',encoding='utf-8').write(s)
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p,encoding='utf-8').read()
+          if 'android.permission.FOREGROUND_SERVICE' not in s:
+              s=s.replace('<application', '<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <application',1)
+          if 'TDBackgroundService' not in s:
+              s=s.replace('</application>', '<service android:name="com.td.stockscanner.TDBackgroundService" android:exported="false" android:foregroundServiceType="dataSync" />\n    </application>',1)
+          open(p,'w',encoding='utf-8').write(s)
+          PY
+
       - name: Sync web assets
         run: npx cap sync android
 
