@@ -707,7 +707,7 @@ async function runOpeningTrendVerification(autoRun=false){
  if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){if(status)status.textContent="100-stock shortlist abhi load nahi hui. Refresh karke dobara try karein.";return;}
  if(marketIstTime()<"10:00"){if(status)status.textContent="10:00 AM se pehle 09:15/09:30/09:45 ki teenon completed candles available nahi hongi.";return;}
  if(!localStorage.getItem("tdss_fyers_app_session_v1")){if(status)status.innerHTML='100 stocks verify karne ke liye pehle <button class="chip" id="connectFyers">Connect FYERS</button> karein.';return;}
- if(autoRun&&loadOpeningTrendResult())return;
+ if(autoRun){const saved=loadOpeningTrendResult();if(saved&&saved.auto_run===true){marketOpeningResult=saved;marketOpeningAutoAttempted=true;renderOpeningTrendResult();return;}}
  marketOpeningBusy=true;marketOpeningAutoAttempted=true;
  const button=$("#runOpeningTrend");if(button){button.disabled=true;button.textContent="Verifying…";}
  if(status)status.textContent="FYERS se 100 stocks ke 15-minute candles check ho rahe hain: 0/"+Math.min(100,marketData.stocks.length);
