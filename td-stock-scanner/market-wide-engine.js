@@ -7,9 +7,11 @@
  "use strict";
  const finite=v=>typeof v==="number"&&Number.isFinite(v);
  const cleanSymbol=v=>String(v||"").trim().toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");
- function directionPass(value){
+ function trendSide(value){
   const s=String(value??"").trim().toUpperCase();
-  return ["UP","BULLISH","PASS","TRUE","1"].includes(s);
+  if(["UP","BULLISH"].includes(s))return "UP";
+  if(["DOWN","BEARISH"].includes(s))return "DOWN";
+  return null;
  }
  function prefilterRows(rows,limit=100){
   if(!Array.isArray(rows))throw new TypeError("Universe rows must be an array");
@@ -20,12 +22,13 @@
    if(!/^[A-Z0-9&._-]{1,32}$/.test(symbol)){rejected.invalid++;continue;}
    if(seen.has(symbol)){rejected.duplicate++;continue;} seen.add(symbol);
    const trend=row.trends||row;
-   const threePass=["monthly","weekly","daily"].every(k=>directionPass(trend[k]));
+   const sides=["monthly","weekly","daily"].map(k=>trendSide(trend[k]));
+   const threePass=!!sides[0]&&sides.every(side=>side===sides[0]);
    if(!threePass){rejected.trend++;continue;}
    const turnoverCr=finite(row.avg_traded_value_cr)?row.avg_traded_value_cr:
     (finite(row.avg_traded_value)?row.avg_traded_value/1e7:null);
    if(!finite(turnoverCr)||turnoverCr<2){rejected.liquidity++;continue;}
-   eligible.push({...row,symbol,avg_traded_value_cr:turnoverCr,precheck:"3/3 PASS"});
+   eligible.push({...row,symbol,direction:row.direction||sides[0],avg_traded_value_cr:turnoverCr,precheck:"3/3 PASS"});
   }
   eligible.sort((a,b)=>b.avg_traded_value_cr-a.avg_traded_value_cr||a.symbol.localeCompare(b.symbol));
   const selected=eligible.slice(0,limit).map((row,i)=>({...row,rank:i+1}));
@@ -35,15 +38,17 @@
  function evaluateLiveCandidate(input){
   const data=input||{};
   const trend=data.trends||{};
-  const threePass=["monthly","weekly","daily"].every(k=>directionPass(trend[k]));
-  if(!threePass)return {symbol:cleanSymbol(data.symbol),eligible:false,stage:"PREFILTER_FAIL",reasons:["Monthly, Weekly and Daily must all pass"]};
+  const sides=["monthly","weekly","daily"].map(k=>trendSide(trend[k]));
+  const direction=trendSide(data.direction)||sides[0];
+  const threePass=!!direction&&sides.every(side=>side===direction);
+  if(!threePass)return {symbol:cleanSymbol(data.symbol),direction:direction||"UNKNOWN",eligible:false,stage:"PREFILTER_FAIL",reasons:["Monthly, Weekly and Daily must all pass in the same direction"]};
   if(!root.TDScannerEngine)throw new Error("TD calculation engine is not loaded");
-  const six=root.TDScannerEngine.evaluateSixOfSix(data.intraday||{});
+  const six=root.TDScannerEngine.evaluateSixOfSix(data.intraday||{},direction);
   const breakout=root.TDScannerEngine.evaluateBreakout(data.breakoutCandles||[]);
-  const breakoutPass=breakout.status==="BULLISH_CONFIRMED";
+  const breakoutPass=direction==="UP"?breakout.status==="BULLISH_CONFIRMED":breakout.status==="BEARISH_CONFIRMED";
   const reasons=[...six.reasons];
-  if(!breakoutPass)reasons.push("5-minute breakout needs a completed bullish close above 09:15-09:55 range");
-  return {symbol:cleanSymbol(data.symbol),eligible:six.eligible&&breakoutPass,stage:six.eligible&&breakoutPass?"FULL_PASS":"INTRADAY_CHECK",
+  if(!breakoutPass)reasons.push("5-minute breakout needs a completed "+(direction==="UP"?"bullish close above":"bearish close below")+" 09:15-09:55 range");
+  return {symbol:cleanSymbol(data.symbol),direction,eligible:six.eligible&&breakoutPass,stage:six.eligible&&breakoutPass?"FULL_PASS":"INTRADAY_CHECK",
    score:six.score,checks:six.checks,liquidity:six.liquidity,volume_checks:six.volume_checks,
    breakout,reasons};
  }
