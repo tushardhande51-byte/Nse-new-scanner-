@@ -400,6 +400,41 @@ nav button.active{color:#42d9d0!important}
 <script src="./scanner-engine.js"></script><script src="./market-wide-engine.js"></script><script src="./live-scanner.js"></script>
 <script>
 const $=s=>document.querySelector(s);let dataset={};let filter='all';let page='dashboard';let fundamentalRows=[];let watchlist=loadWatchlist();let liveQuotes={};let quoteRefreshTimer=null;let quoteRefreshBusy=false;let lastQuoteRefreshAt=0;let marketData=null;let marketCategory="cash";let marketRefreshTimer=null;let marketRefreshBusy=false;
+let indexQuotes={},indexRefreshBusy=false,indexRefreshTimer=null;
+async function refreshIndexQuotes(){
+ if(indexRefreshBusy||document.visibilityState!=="visible")return;
+ indexRefreshBusy=true;
+ const appSession=localStorage.getItem("tdss_fyers_app_session_v1")||"";
+ const status=$("#niftyTape"),sensexStatus=$("#sensexTape");
+ if(!/^[a-f0-9]{64}$/.test(appSession)){
+  if(status)status.textContent="Connect FYERS to view live data";
+  if(sensexStatus)sensexStatus.textContent="Connect FYERS to view live data";
+  indexRefreshBusy=false;return;
+ }
+ try{
+  const symbols=["NSE:NIFTY50-INDEX","BSE:SENSEX-INDEX"];
+  const response=await fetch("https://td-stock-scanner.vercel.app/api/fyers/quotes?symbols="+encodeURIComponent(symbols.join(",")),{headers:{"X-TD-Fyers-Session":appSession},cache:"no-store"});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"FYERS index quote request failed");
+  if(!Array.isArray(data.d))throw new Error("No index quotes returned by FYERS");
+  const next={};
+  for(const item of data.d){const raw=String(item.n||item.v?.symbol||"").toUpperCase();if(item.v){if(raw.includes("NIFTY50"))next.nifty=item.v;if(raw.includes("SENSEX"))next.sensex=item.v;}}
+  indexQuotes=next;
+  const paint=(key,valueId,statusId)=>{
+   const q=indexQuotes[key],v=$("#"+valueId),st=$("#"+statusId);
+   if(!q||!Number.isFinite(Number(q.lp))){if(st)st.textContent="Index quote unavailable";return;}
+   if(v)v.textContent="₹"+Number(q.lp).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+   const pct=Number(q.chp),chg=Number(q.ch);
+   if(st){st.textContent=(Number.isFinite(pct)?(pct>0?"+":"")+pct.toFixed(2)+"%":(Number.isFinite(chg)?(chg>0?"+":"")+chg.toFixed(2):"Change unavailable"))+" • FYERS live snapshot";st.className="index-change "+(pct>0?"positive":pct<0?"negative":"neutral");}
+  };
+  paint("nifty","niftyValue","niftyTape");paint("sensex","sensexValue","sensexTape");
+ }catch(error){
+  const message=error.message||"Live index data unavailable";
+  if(status)status.textContent=message;if(sensexStatus)sensexStatus.textContent=message;
+ }finally{indexRefreshBusy=false;}
+}
+function startIndexAutoRefresh(){if(indexRefreshTimer)clearInterval(indexRefreshTimer);refreshIndexQuotes();indexRefreshTimer=setInterval(refreshIndexQuotes,30000);}
+
 function loadSavedReport(){try{const saved=JSON.parse(localStorage.getItem('tdss_eod_report_v1')||'null');return saved&&Array.isArray(saved.stocks)?saved:null;}catch(e){return null;}}
 function saveImportedReport(){try{localStorage.setItem('tdss_eod_report_v1',JSON.stringify(dataset));return true;}catch(e){alert('EOD report save failed. Device storage may be full.');return false;}}
 async function loadData(){try{const r=await fetch('./data/latest.json',{cache:'no-store'});if(!r.ok)throw Error('not found');dataset=await r.json();if(!(dataset.stocks||[]).length){const saved=loadSavedReport();if(saved){dataset=saved;dataset.data_status='IMPORTED EOD CSV • SAVED ON THIS PHONE';}}$('#updated').textContent='Last update: '+(dataset.updated_at||'Not available')+' • '+(dataset.data_status||'status unavailable');}catch(e){const saved=loadSavedReport();dataset=saved||{demo:true,stocks:[],scanned_count:0,updated_at:null};$('#updated').textContent=saved?'Saved EOD report restored from this phone':'Data status: no scanner feed connected';}render();}
@@ -804,7 +839,7 @@ window.handleFyersHandoff=async function(code){
 document.addEventListener("click",async event=>{if(!event.target.closest("#connectFyers"))return;const url="https://td-stock-scanner.vercel.app/api/fyers/login";try{const browser=window.Capacitor?.Plugins?.Browser;if(browser?.open){await browser.open({url});}else{const opened=window.open(url,"_blank","noopener,noreferrer");if(!opened)location.href=url;}}catch(error){const opened=window.open(url,"_blank","noopener,noreferrer");if(!opened)location.href=url;}});
 
 document.addEventListener("click",async event=>{if(event.target.closest("#refreshLiveQuotes"))refreshWatchlistQuotes();if(event.target.closest("#exportWatchlist"))exportWatchlist();if(event.target.closest("#runFyersScan"))runLiveModuleScan(page);if(event.target.closest("#useLiveMtfPrice")){const status=$("#mtfLiveStatus");try{if(!watchlist.length)throw new Error("Watchlist mein pehle stock add karo.");const q=await window.TDLiveScanner.quote(watchlist[0].symbol);const price=Number(q.lp);if(!Number.isFinite(price)||price<=0)throw new Error("Live LTP unavailable.");$("#mtfEntry").value=price.toFixed(2);if(status)status.textContent=watchlist[0].symbol+" live LTP ₹"+price.toFixed(2)+" filled as entry price."; }catch(e){if(status)status.textContent=e.message||"Live price unavailable.";}}if(event.target.closest("#detailLiveButton")){const out=$("#detailLiveResult"),symbol=$("#detailSearch")?.value.trim();try{if(!symbol)throw new Error("NSE symbol enter karo.");if(out)out.textContent="Fetching live quote…";const q=await window.TDLiveScanner.quote(symbol);if(out)out.innerHTML='<article class="result"><div class="result-top"><b>'+esc(symbol.toUpperCase())+' • FYERS live snapshot</b><span class="pill">LIVE</span></div><div class="metrics"><span>LTP<b>₹'+Number(q.lp).toFixed(2)+'</b></span><span>Change<b>'+(q.chp??"—")+'%</b></span><span>Volume<b>'+(q.volume??q.vol_traded_today??"—")+'</b></span><span>Open<b>'+(q.open_price??q.open??"—")+'</b></span><span>High<b>'+(q.high_price??q.high??"—")+'</b></span><span>Low<b>'+(q.low_price??q.low??"—")+'</b></span></div></article>';}catch(e){if(out)out.textContent="Quote error: "+(e.message||"Unavailable");}}});
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&page==="watchlist"&&watchlist.length&&Date.now()-lastQuoteRefreshAt>45000)refreshWatchlistQuotes({silent:true});});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){refreshIndexQuotes();if(page==="watchlist"&&watchlist.length&&Date.now()-lastQuoteRefreshAt>45000)refreshWatchlistQuotes({silent:true});}});
 document.addEventListener("click",event=>{
  if(event.target.closest("#downloadBreakoutTemplate"))downloadCsvTemplate("td_breakout_5m_template.csv",["symbol","time","open","high","low","close","volume","completed"]);
  if(event.target.closest("#downloadIntradayTemplate"))downloadCsvTemplate("td_intraday_6of6_template.csv",["symbol","timeframe","time","open","high","low","close","volume","completed","previous_session_close","session_rvol","latest_15m_rvol","day_move_pct"]);
@@ -889,4 +924,5 @@ const syncThemeColor=()=>{const light=window.matchMedia&&window.matchMedia("(pre
 syncThemeColor();window.matchMedia?.("(prefers-color-scheme: light)").addEventListener?.("change",syncThemeColor);
 
 loadData();
+startIndexAutoRefresh();
 </script></body></html>
