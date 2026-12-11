@@ -1,4 +1,4 @@
-const CACHE='td-stock-scanner-v10';
+const CACHE='td-stock-scanner-v11';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./data/latest.json','./scanner-engine.js','./market-wide-engine.js','./live-scanner.js'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));
