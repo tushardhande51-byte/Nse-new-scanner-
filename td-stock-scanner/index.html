@@ -708,7 +708,7 @@ async function runOpeningTrendVerification(autoRun=false){
  if(marketIstTime()<"10:00"){if(status)status.textContent="10:00 AM se pehle 09:15/09:30/09:45 ki teenon completed candles available nahi hongi.";return;}
  if(!localStorage.getItem("tdss_fyers_app_session_v1")){if(status)status.innerHTML='100 stocks verify karne ke liye pehle <button class="chip" id="connectFyers">Connect FYERS</button> karein.';return;}
  if(autoRun){const saved=loadOpeningTrendResult();if(saved&&saved.auto_run===true){marketOpeningResult=saved;marketOpeningAutoAttempted=true;renderOpeningTrendResult();return;}}
- marketOpeningBusy=true;marketOpeningAutoAttempted=true;
+ marketOpeningBusy=true;if(autoRun)marketOpeningAutoAttempted=true;
  const button=$("#runOpeningTrend");if(button){button.disabled=true;button.textContent="Verifying…";}
  if(status)status.textContent="FYERS se 100 stocks ke 15-minute candles check ho rahe hain: 0/"+Math.min(100,marketData.stocks.length);
  try{
@@ -717,8 +717,8 @@ async function runOpeningTrendVerification(autoRun=false){
   marketOpeningResult=result;
   try{localStorage.setItem("tdss_opening_trend_v1",JSON.stringify(result));}catch(e){}
   renderOpeningTrendResult();
- }catch(error){if(status)status.textContent=error.message||"Opening trend verification failed. Please retry.";}
- finally{marketOpeningBusy=false;if(autoRun&&!marketOpeningResult)marketOpeningAutoAttempted=false;if(button){button.disabled=false;button.textContent="Verify 100 stocks now";}}
+ }catch(error){if(autoRun)marketOpeningAutoAttempted=false;if(status)status.textContent=error.message||"Opening trend verification failed. Please retry.";}
+ finally{marketOpeningBusy=false;if(button){button.disabled=false;button.textContent="Verify 100 stocks now";}}
 }
 function maybeAutoRunOpeningTrend(){
  if(!["dashboard","market"].includes(page)||document.visibilityState!=="visible"||marketOpeningBusy||marketOpeningAutoAttempted)return;
