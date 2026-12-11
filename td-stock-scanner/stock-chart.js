@@ -5,7 +5,7 @@ let chart=null,series=null,activeSymbol="",activeTf="15";
 function ensureModal(){
  let m=$("#tdChartModal");if(m)return m;
  m=document.createElement("div");m.id="tdChartModal";m.className="td-chart-modal hidden";
- m.innerHTML='<div class="td-chart-sheet"><div class="td-chart-head"><div><b id="tdChartSymbol">Stock Chart</b><small id="tdChartMeta">FYERS completed candles</small></div><button id="tdChartClose" aria-label="Close chart">✕</button></div><div class="td-chart-tools"><button data-chart-tf="5">5m</button><button class="active" data-chart-tf="15">15m</button><button data-chart-tf="60">1H</button><button data-chart-tf="D">1D</button></div><div id="tdChartCanvas"></div><div id="tdChartStatus" class="td-chart-status">Select a timeframe to load candles.</div></div>';
+ m.innerHTML='<div class="td-chart-sheet"><div class="td-chart-head"><div><b id="tdChartSymbol">Stock Chart</b><small id="tdChartMeta">FYERS completed candles</small></div><button id="tdChartClose" aria-label="Close chart">✕</button></div><div class="td-chart-tools"><button data-chart-tf="5">5m</button><button class="active" data-chart-tf="15">15m</button><button data-chart-tf="60">1H</button><button data-chart-tf="D">Day</button><button data-chart-tf="1W">Week</button><button data-chart-tf="1M">Month</button></div><div id="tdChartCanvas"></div><div id="tdChartStatus" class="td-chart-status">Select a timeframe to load candles.</div></div>';
  document.body.appendChild(m);
  m.addEventListener("click",e=>{if(e.target===m||e.target.closest("#tdChartClose"))closeChart();const tf=e.target.closest("[data-chart-tf]");if(tf){activeTf=tf.dataset.chartTf;m.querySelectorAll("[data-chart-tf]").forEach(b=>b.classList.toggle("active",b===tf));loadChart();}});
  return m;
@@ -33,13 +33,13 @@ async function loadChart(){
  status.textContent="Loading "+activeTf+" candles for "+activeSymbol+"…";
  if(chart){try{chart.remove();}catch(e){}chart=null;series=null;}
  try{
-  const days=activeTf==="5"?3:activeTf==="15"?10:activeTf==="60"?60:365;
+  const days=activeTf==="5"?3:activeTf==="15"?10:activeTf==="60"?60:activeTf==="D"?365:activeTf==="1W"?1825:3650;
   const candles=await window.TDLiveScanner.history(activeSymbol,activeTf,days);
-  const rows=candles.filter(c=>c.completed&&Number.isFinite(c.open)&&Number.isFinite(c.high)&&Number.isFinite(c.low)&&Number.isFinite(c.close)).map(c=>({time:Math.floor(new Date(c.date+"T"+c.time+":00+05:30").getTime()/1000),open:c.open,high:c.high,low:c.low,close:c.close}));
+  const rows=candles.filter(c=>c.completed&&Number.isFinite(c.open)&&Number.isFinite(c.high)&&Number.isFinite(c.low)&&Number.isFinite(c.close)).map(c=>({time:Math.floor(new Date(c.date+"T"+(c.time||"00:00")+":00+05:30").getTime()/1000),open:c.open,high:c.high,low:c.low,close:c.close})).filter(c=>Number.isFinite(c.time)).sort((a,b)=>a.time-b.time);
   if(!rows.length){status.textContent="No completed "+activeTf+" candles returned by FYERS.";return;}
   if(!window.LightweightCharts){status.textContent="Free chart library did not load. Check internet connection.";return;}
   const L=window.LightweightCharts;
-  chart=L.createChart(host,{width:host.clientWidth||320,height:330,layout:{background:{color:"#10151e"},textColor:"#d7e0ea"},grid:{vertLines:{color:"#202b38"},horzLines:{color:"#202b38"}},rightPriceScale:{borderColor:"#344252"},timeScale:{borderColor:"#344252",timeVisible:activeTf!=="D",secondsVisible:false}});
+  chart=L.createChart(host,{width:host.clientWidth||320,height:330,layout:{background:{color:"#10151e"},textColor:"#d7e0ea"},grid:{vertLines:{color:"#202b38"},horzLines:{color:"#202b38"}},rightPriceScale:{borderColor:"#344252"},timeScale:{borderColor:"#344252",timeVisible:activeTf==="5"||activeTf==="15"||activeTf==="60",secondsVisible:false}});
   if(L.CandlestickSeries)series=chart.addSeries(L.CandlestickSeries,{upColor:"#00d68f",downColor:"#ff6577",borderUpColor:"#00d68f",borderDownColor:"#ff6577",wickUpColor:"#00d68f",wickDownColor:"#ff6577"});
   else series=chart.addCandlestickSeries({upColor:"#00d68f",downColor:"#ff6577",borderUpColor:"#00d68f",borderDownColor:"#ff6577",wickUpColor:"#00d68f",wickDownColor:"#ff6577"});
   series.setData(rows);chart.timeScale().fitContent();
