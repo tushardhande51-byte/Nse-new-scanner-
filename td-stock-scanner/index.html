@@ -400,7 +400,7 @@ nav button.active{color:#42d9d0!important}
 <script src="./scanner-engine.js"></script><script src="./market-wide-engine.js"></script><script src="./live-scanner.js"></script>
 <script>
 const $=s=>document.querySelector(s);let dataset={};let filter='all';let page='dashboard';let fundamentalRows=[];let watchlist=loadWatchlist();let liveQuotes={};let quoteRefreshTimer=null;let quoteRefreshBusy=false;let lastQuoteRefreshAt=0;let marketData=null;let marketCategory="cash";let marketRefreshTimer=null;let marketRefreshBusy=false;
-let indexQuotes={},indexRefreshBusy=false,indexRefreshTimer=null;
+let indexQuotes={},indexRefreshBusy=false,indexRefreshTimer=null;let marketOpeningResult=null,marketOpeningBusy=false,marketOpeningAutoAttempted=false,marketOpeningTimer=null;
 async function refreshIndexQuotes(){
  if(indexRefreshBusy||document.visibilityState!=="visible")return;
  indexRefreshBusy=true;
@@ -655,7 +655,58 @@ function renderMarketModule(){
  '<div class="metrics"><span>UP stocks<b>'+(counts.up_count??"—")+'</b></span><span>DOWN stocks<b>'+(counts.down_count??"—")+'</b></span><span>Last completed session<b>'+(counts.last_completed_session||"—")+'</b></span></div>'+
  '<div class="muted" style="margin:8px 0">'+(counts.generated_at?"Report updated "+new Date(counts.generated_at).toLocaleString()+" • "+esc(counts.market_data_source||"Data source unavailable"):"No verified previous-day report published yet. Run the GitHub Action once to create the first shortlist.")+'</div>'+
  (rows.length?rows.map(x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.rank)+'. '+esc(x.symbol)+'</div><div class="company">'+esc(x.company||"")+'</div></div><span class="pill">'+esc(x.direction||"—")+' • 3/3 PASS</span></div><div class="metrics"><span>Monthly<b>'+esc(x.monthly||"—")+'</b></span><span>Weekly<b>'+esc(x.weekly||"—")+'</b></span><span>Daily<b>'+esc(x.daily||"—")+'</b></span><span>Last close<b>₹'+fmt(x.close)+'</b></span><span>20D avg turnover<b>₹'+fmt(x.avg_traded_value_cr)+' Cr</b></span></div></article>').join(""):'<div class="empty"><b>'+(marketData?"No stock passed the 3/3 + liquidity rules":"Previous-day report not available yet")+'</b>'+(marketData?"The scanner found fewer than 1 qualifying stock. It will not invent 100 results.":"The report file is not published yet. This screen will show the actual count after the first successful run.")+'</div>')+
- '<p class="muted">This is the pre-market shortlist only. It does not run the 10:01 intraday filters or 5-minute rechecks. Market data uses Yahoo Finance daily candles (unofficial); verify independently. No orders are placed.</p>';
+ '<section class="home-section" style="margin-top:16px"><b>10:00 AM • Live Trend Verification</b><p class="muted">The app checks the 09:15, 09:30 and 09:45 completed 15-minute FYERS candles against the previous session close for each shortlisted stock. UP candidates must stay above the previous close in all three candles; DOWN candidates must stay below it.</p><button class="chip active" id="runOpeningTrend">Verify 100 stocks now</button><div id="openingTrendStatus" class="muted" style="margin:10px 0">Automatic verification starts at/after 10:00 AM while this screen is open and FYERS is connected.</div><div id="openingTrendResults"></div></section>'+
+ '<p class="muted">This is a previous-session shortlist followed by a separate 10:00 opening-trend check. FYERS historical data is used for verification; missing candles are never treated as a pass. No orders are placed.</p>';
+ renderOpeningTrendResult();
+}
+function marketIstDate(){
+ return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+}
+function marketIstTime(){
+ return new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
+}
+function loadOpeningTrendResult(){
+ try{const x=JSON.parse(localStorage.getItem("tdss_opening_trend_v1")||"null");return x&&x.session_date===marketIstDate()&&Array.isArray(x.rows)?x:null;}catch(e){return null;}
+}
+function renderOpeningTrendResult(){
+ const status=$("#openingTrendStatus"),out=$("#openingTrendResults");
+ if(!status||!out)return;
+ const result=marketOpeningResult||loadOpeningTrendResult();
+ if(!result){
+  status.textContent=marketIstTime()<"10:00"?"Opening candles complete hone ke baad 10:00 AM par verification start hoga.":"FYERS connected ho aur app open ho to verification automatically start hoga. Aap button se manually bhi chala sakte hain.";
+  out.innerHTML="";
+  return;
+ }
+ marketOpeningResult=result;
+ status.textContent="Verified "+result.checked_count+"/"+result.shortlist_count+" stocks • "+new Date(result.updated_at).toLocaleString()+" • "+result.source;
+ const matched=result.rows.filter(x=>x.status==="MATCH");
+ const cards=matched.map(x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||"")+'</div></div><span class="pill">'+esc(x.candidate_direction)+' • VERIFIED</span></div><div class="metrics"><span>09:15 close<b>₹'+(x.opening_closes?.[0]?.toFixed(2)??"—")+'</b></span><span>09:30 close<b>₹'+(x.opening_closes?.[1]?.toFixed(2)??"—")+'</b></span><span>09:45 close<b>₹'+(x.opening_closes?.[2]?.toFixed(2)??"—")+'</b></span><span>Previous close<b>₹'+(Number(x.previous_close).toFixed(2))+'</b></span></div></article>').join("");
+ out.innerHTML='<div class="stats"><div class="stat"><span>Verified UP</span><strong>'+result.matched_up_count+'</strong></div><div class="stat"><span>Verified DOWN</span><strong>'+result.matched_down_count+'</strong></div><div class="stat"><span>Direction mismatch</span><strong>'+result.mismatch_count+'</strong></div></div><div class="metrics"><span>No clear confirmation<b>'+result.no_confirmation_count+'</b></span><span>Data unavailable / errors<b>'+result.data_error_count+'</b></span></div>'+(cards||'<div class="empty"><b>No stock confirmed yet</b>See the counts above. Mixed candles and missing data are not marked as verified.</div>');
+}
+async function runOpeningTrendVerification(autoRun=false){
+ if(marketOpeningBusy)return;
+ const status=$("#openingTrendStatus");
+ if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){if(status)status.textContent="100-stock shortlist abhi load nahi hui. Refresh karke dobara try karein.";return;}
+ if(marketIstTime()<"10:00"){if(status)status.textContent="10:00 AM se pehle 09:15/09:30/09:45 ki teenon completed candles available nahi hongi.";return;}
+ if(!localStorage.getItem("tdss_fyers_app_session_v1")){if(status)status.innerHTML='100 stocks verify karne ke liye pehle <button class="chip" id="connectFyers">Connect FYERS</button> karein.';return;}
+ if(autoRun&&loadOpeningTrendResult())return;
+ marketOpeningBusy=true;marketOpeningAutoAttempted=true;
+ const button=$("#runOpeningTrend");if(button){button.disabled=true;button.textContent="Verifying…";}
+ if(status)status.textContent="FYERS se 100 stocks ke 15-minute candles check ho rahe hain: 0/"+Math.min(100,marketData.stocks.length);
+ try{
+  const result=await window.TDLiveScanner.scanOpeningTrend(marketData.stocks,(done,total)=>{if(status)status.textContent="Trend verification in progress: "+done+"/"+total+" stocks checked…";});
+  marketOpeningResult=result;
+  try{localStorage.setItem("tdss_opening_trend_v1",JSON.stringify(result));}catch(e){}
+  renderOpeningTrendResult();
+ }catch(error){if(status)status.textContent=error.message||"Opening trend verification failed. Please retry.";}
+ finally{marketOpeningBusy=false;if(button){button.disabled=false;button.textContent="Verify 100 stocks now";}}
+}
+function maybeAutoRunOpeningTrend(){
+ if(page!=="market"||document.visibilityState!=="visible"||marketOpeningBusy||marketOpeningAutoAttempted)return;
+ if(marketIstTime()<"10:00"||!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length)return;
+ if(!localStorage.getItem("tdss_fyers_app_session_v1"))return;
+ if(loadOpeningTrendResult()){marketOpeningResult=loadOpeningTrendResult();renderOpeningTrendResult();marketOpeningAutoAttempted=true;return;}
+ runOpeningTrendVerification(true);
 }
 async function fetchMarketScan(){
  if(marketRefreshBusy)return;marketRefreshBusy=true;
@@ -665,12 +716,12 @@ async function fetchMarketScan(){
   const next=await r.json();
   if(next.schema_version!==1||!Array.isArray(next.stocks))throw Error("Trend shortlist format is invalid");
   marketData=next;try{localStorage.setItem("tdss_market_scan_v1",JSON.stringify(next));}catch(e){}
-  if(page==="market")renderMarketModule();
+  if(page==="market"){renderMarketModule();maybeAutoRunOpeningTrend();}
  }catch(e){if(!marketData)marketData=loadSavedMarketScan();if(page==="market")renderMarketModule();}
  finally{marketRefreshBusy=false;}
 }
-function stopMarketAutoRefresh(){if(marketRefreshTimer){clearInterval(marketRefreshTimer);marketRefreshTimer=null;}}
-function startMarketAutoRefresh(){stopMarketAutoRefresh();marketRefreshTimer=setInterval(()=>{if(page==="market"&&document.visibilityState==="visible")fetchMarketScan();},300000);}
+function stopMarketAutoRefresh(){if(marketRefreshTimer){clearInterval(marketRefreshTimer);marketRefreshTimer=null;}if(marketOpeningTimer){clearInterval(marketOpeningTimer);marketOpeningTimer=null;}}
+function startMarketAutoRefresh(){stopMarketAutoRefresh();marketRefreshTimer=setInterval(()=>{if(page==="market"&&document.visibilityState==="visible")fetchMarketScan();},300000);marketOpeningTimer=setInterval(maybeAutoRunOpeningTrend,15000);maybeAutoRunOpeningTrend();}
 function renderEodStrategy(kind){
  const body=$("#moduleBody"),stocks=dataset.stocks||[];
  const positional=kind==="positional";
@@ -838,8 +889,8 @@ window.handleFyersHandoff=async function(code){
 };
 document.addEventListener("click",async event=>{if(!event.target.closest("#connectFyers"))return;const url="https://td-stock-scanner.vercel.app/api/fyers/login";try{const browser=window.Capacitor?.Plugins?.Browser;if(browser?.open){await browser.open({url});}else{const opened=window.open(url,"_blank","noopener,noreferrer");if(!opened)location.href=url;}}catch(error){const opened=window.open(url,"_blank","noopener,noreferrer");if(!opened)location.href=url;}});
 
-document.addEventListener("click",async event=>{if(event.target.closest("#refreshLiveQuotes"))refreshWatchlistQuotes();if(event.target.closest("#exportWatchlist"))exportWatchlist();if(event.target.closest("#runFyersScan"))runLiveModuleScan(page);if(event.target.closest("#useLiveMtfPrice")){const status=$("#mtfLiveStatus");try{if(!watchlist.length)throw new Error("Watchlist mein pehle stock add karo.");const q=await window.TDLiveScanner.quote(watchlist[0].symbol);const price=Number(q.lp);if(!Number.isFinite(price)||price<=0)throw new Error("Live LTP unavailable.");$("#mtfEntry").value=price.toFixed(2);if(status)status.textContent=watchlist[0].symbol+" live LTP ₹"+price.toFixed(2)+" filled as entry price."; }catch(e){if(status)status.textContent=e.message||"Live price unavailable.";}}if(event.target.closest("#detailLiveButton")){const out=$("#detailLiveResult"),symbol=$("#detailSearch")?.value.trim();try{if(!symbol)throw new Error("NSE symbol enter karo.");if(out)out.textContent="Fetching live quote…";const q=await window.TDLiveScanner.quote(symbol);if(out)out.innerHTML='<article class="result"><div class="result-top"><b>'+esc(symbol.toUpperCase())+' • FYERS live snapshot</b><span class="pill">LIVE</span></div><div class="metrics"><span>LTP<b>₹'+Number(q.lp).toFixed(2)+'</b></span><span>Change<b>'+(q.chp??"—")+'%</b></span><span>Volume<b>'+(q.volume??q.vol_traded_today??"—")+'</b></span><span>Open<b>'+(q.open_price??q.open??"—")+'</b></span><span>High<b>'+(q.high_price??q.high??"—")+'</b></span><span>Low<b>'+(q.low_price??q.low??"—")+'</b></span></div></article>';}catch(e){if(out)out.textContent="Quote error: "+(e.message||"Unavailable");}}});
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){refreshIndexQuotes();if(page==="watchlist"&&watchlist.length&&Date.now()-lastQuoteRefreshAt>45000)refreshWatchlistQuotes({silent:true});}});
+document.addEventListener("click",async event=>{if(event.target.closest("#runOpeningTrend")){runOpeningTrendVerification(false);return;}if(event.target.closest("#refreshLiveQuotes"))refreshWatchlistQuotes();if(event.target.closest("#exportWatchlist"))exportWatchlist();if(event.target.closest("#runFyersScan"))runLiveModuleScan(page);if(event.target.closest("#useLiveMtfPrice")){const status=$("#mtfLiveStatus");try{if(!watchlist.length)throw new Error("Watchlist mein pehle stock add karo.");const q=await window.TDLiveScanner.quote(watchlist[0].symbol);const price=Number(q.lp);if(!Number.isFinite(price)||price<=0)throw new Error("Live LTP unavailable.");$("#mtfEntry").value=price.toFixed(2);if(status)status.textContent=watchlist[0].symbol+" live LTP ₹"+price.toFixed(2)+" filled as entry price."; }catch(e){if(status)status.textContent=e.message||"Live price unavailable.";}}if(event.target.closest("#detailLiveButton")){const out=$("#detailLiveResult"),symbol=$("#detailSearch")?.value.trim();try{if(!symbol)throw new Error("NSE symbol enter karo.");if(out)out.textContent="Fetching live quote…";const q=await window.TDLiveScanner.quote(symbol);if(out)out.innerHTML='<article class="result"><div class="result-top"><b>'+esc(symbol.toUpperCase())+' • FYERS live snapshot</b><span class="pill">LIVE</span></div><div class="metrics"><span>LTP<b>₹'+Number(q.lp).toFixed(2)+'</b></span><span>Change<b>'+(q.chp??"—")+'%</b></span><span>Volume<b>'+(q.volume??q.vol_traded_today??"—")+'</b></span><span>Open<b>'+(q.open_price??q.open??"—")+'</b></span><span>High<b>'+(q.high_price??q.high??"—")+'</b></span><span>Low<b>'+(q.low_price??q.low??"—")+'</b></span></div></article>';}catch(e){if(out)out.textContent="Quote error: "+(e.message||"Unavailable");}}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){maybeAutoRunOpeningTrend();refreshIndexQuotes();if(page==="watchlist"&&watchlist.length&&Date.now()-lastQuoteRefreshAt>45000)refreshWatchlistQuotes({silent:true});}});
 document.addEventListener("click",event=>{
  if(event.target.closest("#downloadBreakoutTemplate"))downloadCsvTemplate("td_breakout_5m_template.csv",["symbol","time","open","high","low","close","volume","completed"]);
  if(event.target.closest("#downloadIntradayTemplate"))downloadCsvTemplate("td_intraday_6of6_template.csv",["symbol","timeframe","time","open","high","low","close","volume","completed","previous_session_close","session_rvol","latest_15m_rvol","day_move_pct"]);
