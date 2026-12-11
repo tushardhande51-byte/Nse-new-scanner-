@@ -454,6 +454,23 @@ nav button{color:#94a9c2!important}nav button.active{color:#18c9e8!important}
 .market-tape .tape-item.index-down .index-change{color:#ef4444!important}
 </style><style>
 .td-stock-popup{position:fixed;inset:0;z-index:9998;background:#000b;display:grid;place-items:center;padding:20px}.td-stock-popup-card{width:min(100%,340px);background:#111c2a;border:1px solid #34465b;border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:12px;position:relative;color:#f4fbff}.td-stock-popup-card small{color:#9aa9b8;font-size:10px;letter-spacing:1px}.td-stock-popup-card>b{font-size:24px}.td-stock-popup-card span{font-size:12px;font-weight:800}.td-stock-popup-card .up{color:#00d68f}.td-stock-popup-card .down{color:#ff6577}.td-stock-popup-card>button:last-child{border:0;border-radius:12px;background:#42d9d0;color:#041014;font-weight:800;padding:14px}.td-popup-close{position:absolute;right:12px;top:10px;border:0;background:transparent;color:#fff;font-size:20px}.td-chart-modal{position:fixed;inset:0;z-index:9999;background:#000d;display:flex;align-items:flex-end;justify-content:center}.td-chart-modal.hidden{display:none!important}.td-chart-sheet{width:min(100%,760px);background:#0c131d;border:1px solid #2a3b4e;border-radius:20px 20px 0 0;padding:16px 14px max(18px,env(safe-area-inset-bottom));color:#f4fbff}.td-chart-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.td-chart-head b{display:block;font-size:18px}.td-chart-head small{display:block;color:#9aa9b8;font-size:11px;margin-top:4px}.td-chart-head button{background:#1b2735;border:0;border-radius:10px;color:#fff;padding:9px 12px}.td-chart-tools{display:flex;gap:8px;margin-bottom:12px}.td-chart-tools button{flex:1;border:1px solid #2b3a4c;border-radius:9px;background:#141e2b;color:#bdc9d7;padding:9px;font-weight:700}.td-chart-tools button.active{background:#173c3a;border-color:#00a982;color:#6ff0c0}#tdChartCanvas{width:100%;height:330px;min-height:260px}.td-chart-status{font-size:11px;color:#9aa9b8;padding-top:10px}
+
+/* Intraday verified stock cards — match the Stitch positional card layout */
+.td-intraday-stock-card{padding:20px!important;border-radius:22px!important;background:linear-gradient(145deg,#14243b,#101d31)!important;border:1px solid #2a405e!important;box-shadow:0 7px 22px #020b1833!important;margin-bottom:18px!important}
+.td-intraday-stock-card .result-top{align-items:flex-start;padding-bottom:15px;border-bottom:1px solid #263b57;gap:10px}
+.td-intraday-stock-card .symbol{font-size:21px!important;font-weight:780}
+.td-intraday-stock-card .company{font-size:13px!important;margin-top:6px}
+.td-setup-tag{display:inline-block;vertical-align:middle;margin-left:5px;padding:5px 8px;border-radius:8px;background:#183b5a;color:#b9dcf4;font-size:10px;font-weight:650;white-space:nowrap}
+.td-intraday-price{text-align:right;white-space:nowrap}
+.td-intraday-price strong{display:block;font-size:19px;font-weight:780;font-variant-numeric:tabular-nums}
+.td-intraday-price span{display:inline-block;margin-top:6px;padding:4px 7px;border-radius:7px;background:#123b32;font-size:12px;font-weight:750}
+.td-intraday-card-meta{display:flex;justify-content:space-between;gap:8px;padding:12px 0 0;font-size:10px;font-weight:750;color:#9aacc3}
+.td-intraday-stock-card .metrics{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px;margin-top:12px}
+.td-intraday-stock-card .metrics span{font-size:11px;color:#9aacc3}
+.td-intraday-stock-card .metrics b{font-size:14px;color:#edf5ff;margin-top:4px}
+.td-intraday-card-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #263b57;margin-top:14px;padding-top:10px;color:#9aacc3;font-size:10px}
+@media(max-width:390px){.td-intraday-stock-card{padding:16px!important}.td-intraday-stock-card .symbol{font-size:18px!important}.td-intraday-price strong{font-size:16px}.td-intraday-stock-card .metrics{gap:12px 7px}}
+
 </style>
 </head>
 <body>
@@ -753,8 +770,19 @@ function renderTrendFolders(){
  const matched=result&&Array.isArray(result.rows)?result.rows.filter(x=>x.status==="MATCH"):[];
  const up=matched.filter(x=>String(x.candidate_direction||"").toUpperCase()==="UP").sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0));
  const down=matched.filter(x=>String(x.candidate_direction||"").toUpperCase()==="DOWN").sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0));
- const card=x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||"")+'</div></div><span class="pill" style="color:'+(String(x.candidate_direction).toUpperCase()==="UP"?"var(--green)":"var(--red)")+';background:transparent;border:1px solid '+(String(x.candidate_direction).toUpperCase()==="UP"?"var(--green)":"var(--red)")+'">'+esc(x.candidate_direction)+' • VERIFIED</span></div><div class="metrics"><span>09:15 close<b>₹'+(x.opening_closes?.[0]?.toFixed(2)??"—")+'</b></span><span>09:30 close<b>₹'+(x.opening_closes?.[1]?.toFixed(2)??"—")+'</b></span><span>09:45 close<b>₹'+(x.opening_closes?.[2]?.toFixed(2)??"—")+'</b></span><span>Previous close<b>₹'+(Number.isFinite(Number(x.previous_close))?Number(x.previous_close).toFixed(2):"—")+'</b></span></div></article>';
- const section=(label,rows,all,direction)=>'<section class="home-section"><div class="section-head"><h2>'+label+' • '+rows.length+'</h2>'+(rows.length>10?'<button class="text-link" data-market-more="'+direction+'">'+(all?'Show Less':'See More')+'</button>':'')+'</div>'+(rows.length?(all?rows:rows.slice(0,10)).map(card).join(""):'<div class="empty"><b>No confirmed '+label+' stocks</b>Three-candle verification has not confirmed any stocks in this direction.</div>')+'</section>';
+ const card=x=>{
+  const isUp=String(x.candidate_direction).toUpperCase()==="UP",tone=isUp?"var(--green)":"var(--red)";
+  const price=Number.isFinite(Number(x.live_price))&&x.live_price!==null?"₹"+Number(x.live_price).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}):"—";
+  const change=Number.isFinite(Number(x.day_move_pct))&&x.day_move_pct!==null?Number(x.day_move_pct).toFixed(2)+"%":"—";
+  const opens=Array.isArray(x.opening_closes)?x.opening_closes:[];
+  const points=opens.length>=2?opens.map((v,i)=>((i*34)+5)+","+Math.max(5,26-(Number(v)-Math.min(...opens))/(Math.max(...opens)-Math.min(...opens)||1)*20)).join(" "):"5,18 39,18 73,18";
+  const volume=x.volume_checks||{},liq=x.liquidity||{},checks=x.checks||{},breakout=x.breakout||{};
+  return '<article class="result td-intraday-stock-card"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+' <span class="td-setup-tag">6/6 + 5m Breakout</span></div><div class="company">'+esc(x.company||"")+'</div></div><div class="td-intraday-price"><strong>'+price+'</strong><span style="color:'+tone+'">'+(change==="—"?"":(Number(x.day_move_pct)>=0?"+":""))+change+'</span></div></div>'+
+   '<div class="td-intraday-card-meta"><span style="color:'+tone+'">'+(isUp?"UP TREND VERIFIED":"DOWN TREND VERIFIED")+'</span><span>Score '+esc(x.score)+'/6</span></div>'+
+   '<div class="metrics"><span>09:15 close<b>'+(opens[0]!=null?"₹"+Number(opens[0]).toFixed(2):"—")+'</b></span><span>09:30 close<b>'+(opens[1]!=null?"₹"+Number(opens[1]).toFixed(2):"—")+'</b></span><span>09:45 close<b>'+(opens[2]!=null?"₹"+Number(opens[2]).toFixed(2):"—")+'</b></span><span>Liquidity<b>'+esc(liq.tier||"—")+'</b></span><span>Session RVOL<b>'+(volume.session_rvol??"—")+'</b></span><span>15m RVOL<b>'+(volume.latest_15m_rvol??"—")+'</b></span></div>'+
+   '<div class="td-intraday-card-foot"><span>5m breakout: '+esc(breakout.status||"CONFIRMED")+'</span><svg viewBox="0 0 78 32" width="78" height="32" aria-label="Opening candle close trend"><polyline points="'+points+'" fill="none" stroke="'+tone+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div></article>';
+ };
+ const section=(label,rows,all,direction)=>'<section class="home-section"><div class="section-head"><h2>'+label+' • '+rows.length+'</h2>'+(rows.length>10?'<button class="text-link" data-market-more="'+direction+'">'+(all?'Show Less':'See More')+'</button>':'')+'</div>'+(rows.length?(all?rows:rows.slice(0,10)).map(card).join(""):'<div class="empty"><b>No confirmed '+label+' stocks</b>Full 6/6 and 5-minute breakout filters have not confirmed any stocks in this direction.</div>')+'</section>';
  host.innerHTML=section('🟢 TOP UP TREND',up,marketShowAllUp,'UP')+section('🔴 TOP DOWN TREND',down,marketShowAllDown,'DOWN');
  decorateStockCards(host);
 }
