@@ -39,11 +39,11 @@ async function loadChart(){
   if(!rows.length){status.textContent="No completed "+activeTf+" candles returned by FYERS.";return;}
   if(!window.LightweightCharts){status.textContent="Free chart library did not load. Check internet connection.";return;}
   const L=window.LightweightCharts;
-  chart=L.createChart(host,{width:host.clientWidth||320,height:330,layout:{background:{color:"#10151e"},textColor:"#d7e0ea"},grid:{vertLines:{color:"#202b38"},horzLines:{color:"#202b38"}},rightPriceScale:{borderColor:"#344252"},timeScale:{borderColor:"#344252",timeVisible:activeTf==="5"||activeTf==="15"||activeTf==="60",secondsVisible:false}});
+  chart=L.createChart(host,{width:host.clientWidth||320,height:host.clientHeight||Math.round(window.innerHeight*.68),layout:{background:{color:"#10151e"},textColor:"#d7e0ea"},grid:{vertLines:{color:"#202b38"},horzLines:{color:"#202b38"}},rightPriceScale:{borderColor:"#344252"},timeScale:{borderColor:"#344252",timeVisible:activeTf==="5"||activeTf==="15"||activeTf==="60",secondsVisible:false}});
   if(L.CandlestickSeries)series=chart.addSeries(L.CandlestickSeries,{upColor:"#00d68f",downColor:"#ff6577",borderUpColor:"#00d68f",borderDownColor:"#ff6577",wickUpColor:"#00d68f",wickDownColor:"#ff6577"});
   else series=chart.addCandlestickSeries({upColor:"#00d68f",downColor:"#ff6577",borderUpColor:"#00d68f",borderDownColor:"#ff6577",wickUpColor:"#00d68f",wickDownColor:"#ff6577"});
   series.setData(rows);chart.timeScale().fitContent();
-  if(typeof ResizeObserver!=="undefined"){const ro=new ResizeObserver(()=>{if(chart)chart.applyOptions({width:host.clientWidth||320});});ro.observe(host);mResizeObserver=ro;}
+  if(typeof ResizeObserver!=="undefined"){const ro=new ResizeObserver(()=>{if(chart)chart.applyOptions({width:host.clientWidth||320,height:host.clientHeight||Math.round(window.innerHeight*.68)});});ro.observe(host);mResizeObserver=ro;}
   status.textContent=rows.length+" completed candles • FYERS • "+new Date().toLocaleTimeString();
  }catch(e){status.textContent="Chart load failed: "+(e.message||"FYERS candle request failed");}
 }
