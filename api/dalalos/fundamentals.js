@@ -70,46 +70,34 @@ module.exports = async function handler(req, res) {
     const periods = Array.isArray(financialData.periods) ? financialData.periods : [];
     const holdings = Array.isArray(holdingData.periods) ? holdingData.periods : [];
     const latestHolding = holdings[0] || null;
-    const latestPeriod = periods[0] || null;
+    const companyType = String(financialData.company_type || (subject && subject.company_type) || "").toLowerCase();
+    const isFinancialCompany = /bank|nbfc|insur|financial institution/.test(companyType);
 
     const finite = value => typeof value === "number" && Number.isFinite(value) ? value : null;
-    const cagr = (newer, older, years) => {
-      if (!(Number.isFinite(newer) && Number.isFinite(older)) || newer <= 0 || older <= 0) return null;
-      return (Math.pow(newer / older, 1 / years) - 1) * 100;
-    };
-    const income = p => p && p.income || {};
+    const growthPct = item => item && finite(item.cagr_3y) !== null ? item.cagr_3y * 100 : null;
     const cashFlow = p => p && p.cash_flow || {};
-    const revenueNow = finite(income(periods[0]).revenue_from_operations ?? income(periods[0]).revenue);
-    const revenueOld = finite(income(periods[3]).revenue_from_operations ?? income(periods[3]).revenue);
-    const profitNow = finite(income(periods[0]).net_income_owners ?? income(periods[0]).net_income);
-    const profitOld = finite(income(periods[3]).net_income_owners ?? income(periods[3]).net_income);
-    const epsNow = finite(income(periods[0]).eps_adjusted ?? income(periods[0]).eps);
-    const epsOld = finite(income(periods[3]).eps_adjusted ?? income(periods[3]).eps);
-    const yearSpan = periods.length >= 4 && periods[0].period_end && periods[3].period_end
-      ? new Date(periods[0].period_end + "T00:00:00Z").getUTCFullYear() - new Date(periods[3].period_end + "T00:00:00Z").getUTCFullYear()
-      : null;
-    const hasThreeYearWindow = yearSpan === 3;
-    const pledgeDisclosed = latestHolding && latestHolding.pledge_disclosed !== false &&
-      latestHolding.detail && latestHolding.detail.pledged_pct !== null && latestHolding.detail.pledged_pct !== undefined;
-
+    const pledge = latestHolding && latestHolding.detail ? finite(latestHolding.detail.pledged_pct) : null;
     const values = {
-      sales_growth_3y: hasThreeYearWindow ? cagr(revenueNow, revenueOld, 3) : null,
-      profit_growth_3y: hasThreeYearWindow ? cagr(profitNow, profitOld, 3) : null,
-      eps_growth_3y: hasThreeYearWindow ? cagr(epsNow, epsOld, 3) : null,
-      roce: subject ? finite(subject.roce) === null ? null : subject.roce * 100 : null,
-      roe: subject ? finite(subject.roe) === null ? null : subject.roe * 100 : null,
-      debt_to_equity: subject ? finite(subject.debt_to_equity) : null,
-      operating_margin: latestPeriod && latestPeriod.ratios && finite(latestPeriod.ratios.operating_margin) !== null
-        ? latestPeriod.ratios.operating_margin * 100 : null,
+      sales_growth_3y: growthPct(financialData.growth && financialData.growth.revenue),
+      profit_growth_3y: growthPct(financialData.growth && financialData.growth.net_income),
+      eps_growth_3y: growthPct(financialData.growth && financialData.growth.eps),
+      roce: !isFinancialCompany && subject ? (finite(subject.roce) === null ? null : subject.roce * 100) : null,
+      roe: subject ? (finite(subject.roe) === null ? null : subject.roe * 100) : null,
+      debt_to_equity: !isFinancialCompany && subject ? finite(subject.debt_to_equity) : null,
+      operating_margin: !isFinancialCompany && periods[0] && periods[0].ratios
+        ? (finite(periods[0].ratios.operating_margin) === null ? null : periods[0].ratios.operating_margin * 100) : null,
       fcf_year1: periods.length >= 1 ? finite(cashFlow(periods[0]).free_cash_flow) : null,
       fcf_year2: periods.length >= 2 ? finite(cashFlow(periods[1]).free_cash_flow) : null,
       fcf_year3: periods.length >= 3 ? finite(cashFlow(periods[2]).free_cash_flow) : null,
       promoter_holding: latestHolding ? finite(latestHolding.promoter_pct) : null,
-      pledge: pledgeDisclosed ? finite(latestHolding.detail.pledged_pct) : null,
+      pledge,
       pe: subject ? finite(subject.pe) : null,
       industry_pe: finite(peerMedian.pe),
       peg: null
     };
+    const notApplicable = isFinancialCompany
+      ? ["roce", "debt_to_equity", "operating_margin", "positive_fcf_3y"]
+      : [];
 
     const missing = Object.keys(values).filter(key => values[key] === null);
     const dataDates = {
