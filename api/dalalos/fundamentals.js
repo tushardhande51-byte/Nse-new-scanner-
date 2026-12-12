@@ -73,12 +73,12 @@ module.exports = async function handler(req, res) {
     const companyType = String(financialData.company_type || (subject && subject.company_type) || "").toLowerCase();
     const isFinancialCompany = /bank|nbfc|insur|financial institution/.test(companyType);
 
-    const finite = value => typeof value === "number" && Number.isFinite(value) ? value : null;
+    const finite = value => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value)) ? Number(value) : null;
     const growthPct = item => item && finite(item.cagr_3y) !== null ? item.cagr_3y * 100 : null;
     const cashFlow = p => p && p.cash_flow || {};
     const pledge = latestHolding && latestHolding.detail ? finite(latestHolding.detail.pledged_pct) : null;
     const values = {
-      sales_growth_3y: growthPct(financialData.growth && financialData.growth.revenue),
+      sales_growth_3y: growthPct((financialData.growth && (financialData.growth.revenue_from_operations || financialData.growth.revenue)) || null),
       profit_growth_3y: growthPct(financialData.growth && financialData.growth.net_income),
       eps_growth_3y: growthPct(financialData.growth && financialData.growth.eps),
       roce: !isFinancialCompany && subject ? (finite(subject.roce) === null ? null : subject.roce * 100) : null,
@@ -101,9 +101,9 @@ module.exports = async function handler(req, res) {
 
     const missing = Object.keys(values).filter(key => values[key] === null);
     const dataDates = {
-      financials: financialEnvelope && financialEnvelope.as_of || null,
-      shareholding: holdingEnvelope && holdingEnvelope.as_of || null,
-      peer_ratios: peerEnvelope && peerEnvelope.as_of || null
+      financials: financialEnvelope && (financialEnvelope.as_of || (periods[0] && periods[0].period_end)) || null,
+      shareholding: holdingEnvelope && (holdingEnvelope.as_of || (latestHolding && latestHolding.period_end)) || null,
+      peer_ratios: peerEnvelope && (peerEnvelope.as_of || (subject && subject.as_of)) || null
     };
     const asOf = Object.values(dataDates).filter(Boolean).sort().pop() || null;
     const cachedAt = [financialEnvelope, holdingEnvelope, peerEnvelope].filter(Boolean).map(x => x.cached_at).filter(Boolean).sort().pop() || null;
