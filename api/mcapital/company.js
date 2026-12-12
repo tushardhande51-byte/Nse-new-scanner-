@@ -73,11 +73,36 @@ module.exports = async function handler(req, res) {
         try { parsed = JSON.parse(item.text); break; } catch (_) {}
       }
     }
+    // MCP shareholding omits pledged percentage; the company page publishes it.
+    // Read that exact displayed value; never infer zero from missing data.
+    const structured = result.structuredContent || parsed || {};
+    let pledge = null;
+    const companyPage = structured.company && structured.company.page;
+    if (companyPage && /^https:\/\/mcapital\.in\/company\//i.test(companyPage)) {
+      try {
+        const pageResponse = await fetch(companyPage, { headers: { Accept: "text/html" }, cache: "no-store" });
+        if (pageResponse.ok) {
+          const html = await pageResponse.text();
+          const pageText = html
+            .replace(/<script[\s\S]*?<\/script>/gi, " ")
+            .replace(/<style[\s\S]*?<\/style>/gi, " ")
+            .replace(/<[^>]+>/g, " ")
+            .replace(/&nbsp;|&#160;/gi, " ")
+            .replace(/&amp;/gi, "&")
+            .replace(/\s+/g, " ");
+          const match = pageText.match(/Promoter\s+shares\s+pledged\s*([0-9]+(?:\.[0-9]+)?)\s*%/i);
+          if (match) pledge = { percentage: Number(match[1]), source: "MCapital company page", period: structured.shareholding && structured.shareholding.period || null };
+        }
+      } catch (_) {
+        // Keep pledge unavailable if the company page cannot be read.
+      }
+    }
     res.setHeader("Cache-Control", "no-store");
     return res.status(200).json({
       status: result.isError ? "error" : "success",
       provider: "MCapital",
       symbol,
+      pledge,
       structuredContent: result.structuredContent || null,
       data: parsed || result.structuredContent || content,
       raw_content: parsed || result.structuredContent ? undefined : content
