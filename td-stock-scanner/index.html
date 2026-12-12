@@ -1036,7 +1036,7 @@ async function fetchDalalOSFundamental(symbol){
  const key=String(symbol||"").trim().toUpperCase();if(!key||fundamentalLoading.has(key))return;
  fundamentalLoading.add(key);fundamentalStatus.set(key,"Loading DalalOS data…");renderFundamentalQueue();
  try{
-  const response=await fetch("/api/dalalos/fundamentals?symbol="+encodeURIComponent(key),{cache:"no-store"});
+  const response=await fetch("https://td-stock-scanner.vercel.app/api/dalalos/fundamentals?symbol="+encodeURIComponent(key),{cache:"no-store"});
   const data=await response.json();
   if(!response.ok||data.status!=="success")throw new Error(data.error||data.reason_code||"DalalOS data unavailable");
   let row=fundamentalRows.find(x=>String(x.symbol).toUpperCase()===key);
