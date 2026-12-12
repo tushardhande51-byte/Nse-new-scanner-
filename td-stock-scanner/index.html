@@ -1047,10 +1047,15 @@ async function fetchMCapitalFundamental(symbol){
   const f=d.fundamentals,annual=Array.isArray(f.annual)?f.annual:[],latest=annual[annual.length-1]||{};
   const summary=d.summary||{},growth=f.growth||{},holding=f.shareholding||{};
   const finite=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
+  const annualEps=annual.map(x=>finite(x.eps??x.EPS??x.epsBasic??x.epsDiluted)).filter(v=>v!==null);
+  const eps3y=annualEps.length>=4?annualEps.slice(-4):[];
+  const epsGrowth3y=eps3y.length===4&&eps3y[0]>0&&eps3y[3]>0?((Math.pow(eps3y[3]/eps3y[0],1/3)-1)*100):null;
+  const holdingLatest=holding.latest||{};
+  const pledgeValue=holdingLatest.pledgedPct??holdingLatest.pledged_pct??holdingLatest.promoterPledgePct??holdingLatest.promoter_pledge_pct??holdingLatest.pledgePct??holdingLatest.pledge_pct??holding.pledgedPct??holding.pledged_pct;
   const rowData={
    sales_growth_3y:finite(growth.salesCagr3y),
    profit_growth_3y:finite(growth.profitCagr3y),
-   eps_growth_3y:null,
+   eps_growth_3y:finite(epsGrowth3y),
    roce:finite(summary.roce??summary.ROCE??latest.roce??latest.ROCE??f.roce),
    roe:finite(growth.roeLatest!==undefined?growth.roeLatest:summary.roe??latest.roe??latest.ROE),
    debt_to_equity:finite(summary.debt_to_equity??summary.debtToEquity??latest.debt_to_equity??latest.debtToEquity??latest.debtEquity??f.debtToEquity),
@@ -1059,7 +1064,7 @@ async function fetchMCapitalFundamental(symbol){
    fcf_year2:finite(annual[annual.length-2]?.fcfCr),
    fcf_year3:finite(annual[annual.length-3]?.fcfCr),
    promoter_holding:finite(holding.latest?.promoters!==undefined?holding.latest.promoters:holding.promoterPct),
-   pledge:null,
+   pledge:finite(pledgeValue),
    pe:finite(summary.valuation?.pe?.current),
    industry_pe:finite(summary.vsIndustry?.pe?.median),
    peg:null
