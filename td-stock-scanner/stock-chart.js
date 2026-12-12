@@ -50,7 +50,7 @@ async function loadChart(){
 let mResizeObserver=null;
 document.addEventListener("click",e=>{
  if(e.target.closest("button,a,input,[data-stock-chat],[data-watch-add],[data-watch-remove]"))return;
- const card=e.target.closest("#trendFolderRows article.result, #homeMarketLiveResults article.result, #marketLiveResults article.result, #homeOpeningTrendResults article.result, #openingTrendResults article.result");
+ const card=e.target.closest("#trendFolderRows article.result, #homeMarketLiveResults article.result, #marketLiveResults article.result, #homeOpeningTrendResults article.result, #openingTrendResults article.result, .td-watch-row");
  if(!card)return;
  const symbol=(card.querySelector(".symbol")||card.querySelector(".result-top b"))?.textContent?.trim();if(!symbol)return;
  const badge=card.querySelector(".pill")?.textContent?.toUpperCase()||"TREND";
