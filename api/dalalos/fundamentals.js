@@ -129,14 +129,16 @@ module.exports = async function handler(req, res) {
       company: subject && subject.name || financialData.name || symbol,
       values,
       company_type: companyType || null,
-      not_applicable: notApplicable,\n      not_meaningful: notMeaningful,
+      not_applicable: notApplicable,
+      not_meaningful: notMeaningful,
       data_dates: dataDates,
       missing,
       as_of: asOf,
       cached_at: cachedAt,
       stale,
       source: "DalalOS",
-      partial_errors: failures.map(x => x.reason && x.reason.reason_code || "provider_error"),\n      endpoint_errors: endpointErrors
+      partial_errors: failures.map(x => x.reason && x.reason.reason_code || "provider_error"),
+      endpoint_errors: endpointErrors
     });
   } catch (_) {
     return res.status(502).json({ error: "Unable to retrieve DalalOS fundamental data." });
