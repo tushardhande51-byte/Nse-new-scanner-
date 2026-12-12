@@ -120,4 +120,5 @@ document.addEventListener("click",e=>{
  popup(symbol,direction);
 });
 window.addEventListener("resize",()=>{if(chart){const host=$("#tdChartCanvas");if(host)chart.applyOptions({width:host.clientWidth||320});}});
+window.TDStockChart={openChart,popup};
 })();
