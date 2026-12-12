@@ -14,6 +14,7 @@ function closeChart(){const m=$("#tdChartModal");if(m)m.classList.add("hidden");
 function fmt(v,d=2){const n=Number(v);return Number.isFinite(n)&&n>0?n.toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d}):"—";}
 function detailValue(q,keys){for(const k of keys){const n=Number(q?.[k]);if(Number.isFinite(n)&&n>0)return n;}return null;}
 async function popup(symbol){
+ const put=(id,value)=>{const el=$("#"+id);if(el)el.textContent=value==null?"—":String(value);};
  const old=$("#tdStockPopup");if(old)old.remove();
  const key=String(symbol||"").trim().toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");if(!key)return;
  const p=document.createElement("section");p.id="tdStockPopup";p.className="td-stock-popup td-stock-detail-screen";
@@ -36,15 +37,19 @@ async function popup(symbol){
  try{
   if(!window.TDLiveScanner||typeof window.TDLiveScanner.quote!=="function")throw Error("FYERS quote service unavailable. Connect FYERS again.");
   const q=await window.TDLiveScanner.quote(key);
-  const ltp=detailValue(q,["lp","ltp","last_price"]),prev=detailValue(q,["prev_close_price","prev_close","prevClose"]),chg=Number(q.chp??q.change_percent??(ltp&&prev?(ltp-prev)/prev*100:NaN));
-  const low=detailValue(q,["low_price","low"]),high=detailValue(q,["high_price","high"]);
+  const ltp=detailValue(q,["lp","ltp","last_price","lastPrice"]),prev=detailValue(q,["prev_close_price","prev_close","prevClose","previous_close"]);
+  const rawChange=q.chp??q.change_percent??q.changePercent??(ltp&&prev?(ltp-prev)/prev*100:NaN);
+  const chg=Number(rawChange);
+  const low=detailValue(q,["low_price","low","day_low"]),high=detailValue(q,["high_price","high","day_high"]);
+  const open=detailValue(q,["open_price","open","day_open"]),volume=detailValue(q,["volume","vol_traded_today","volume_traded"]),avg=detailValue(q,["avg_trade_price","atp","average_trade_price"]);
   put("tdDetailLtp",ltp?"₹"+fmt(ltp):"—");put("tdDetailChange",Number.isFinite(chg)?((chg>0?"+":"")+chg.toFixed(2)+"%"):"—");
-  put("tdDetailOpen",fmt(detailValue(q,["open_price","open"])));put("tdDetailPrev",fmt(prev));put("tdDetailLow",fmt(low));put("tdDetailHigh",fmt(high));
-  put("tdDetailVolume",fmt(detailValue(q,["volume","vol_traded_today"]),0));put("tdDetailAvg",fmt(detailValue(q,["avg_trade_price","atp"])));
-  const marker=$("#tdDetailRangeMarker");if(marker&&low&&high&&ltp)marker.style.left=Math.max(0,Math.min(100,(ltp-low)/(high-low)*100))+"%";
+  put("tdDetailOpen",fmt(open));put("tdDetailPrev",fmt(prev));put("tdDetailLow",fmt(low));put("tdDetailHigh",fmt(high));
+  put("tdDetailVolume",fmt(volume,0));put("tdDetailAvg",fmt(avg));
+  if(!ltp)throw new Error("FYERS quote received, but last traded price is missing. Refresh quote or reconnect FYERS.");
+  const marker=$("#tdDetailRangeMarker");if(marker&&low&&high&&ltp&&high>low)marker.style.left=Math.max(0,Math.min(100,(ltp-low)/(high-low)*100))+"%";
   const change=$("#tdDetailChange");if(change&&Number.isFinite(chg))change.style.color=chg>=0?"#168c55":"#d34d59";
   put("tdDetailStatus","FYERS quote snapshot • "+new Date().toLocaleTimeString());
- }catch(err){put("tdDetailStatus","Quote unavailable: "+(err.message||"Connect FYERS and try again."));}
+ }catch(err){put("tdDetailLtp","—");put("tdDetailChange","Quote unavailable");put("tdDetailStatus","Quote unavailable: "+(err.message||"Connect FYERS and try again.")+" • Close and reopen this stock after reconnecting.");}
 }
 function esc(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function openChart(symbol,direction){
