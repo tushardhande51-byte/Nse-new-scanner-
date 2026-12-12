@@ -238,13 +238,49 @@
 
  function savePositionalResult(result){try{localStorage.setItem("tdss_positional_fyers_v1",JSON.stringify(result));return true;}catch(e){return false;}}
  function loadPositionalResult(){try{const v=JSON.parse(localStorage.getItem("tdss_positional_fyers_v1")||"null");return v&&Array.isArray(v.rows)?v:null;}catch(e){return null;}}
+ let positionalScanPromise=null;
+ const POSITIONAL_CHECKPOINT_KEY="tdss_positional_fyers_checkpoint_v2";
+ function readPositionalCheckpoint(){
+  try{const v=JSON.parse(localStorage.getItem(POSITIONAL_CHECKPOINT_KEY)||"null");return v&&Array.isArray(v.rows)?v:null;}catch(e){return null;}
+ }
+ function writePositionalCheckpoint(v){
+  try{localStorage.setItem(POSITIONAL_CHECKPOINT_KEY,JSON.stringify(v));return true;}catch(e){return false;}
+ }
  async function scanPositionalUniverse(universe,onProgress){
-  if(!Array.isArray(universe)||!universe.length)throw new Error("NSE shortlist load nahi hui. Internet check karke refresh karein.");
-  if(!/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))throw new Error("Connect FYERS first.");
-  const selected=universe.slice(0,100),rows=new Array(selected.length);let next=0,done=0;
-  async function worker(){while(true){const i=next++;if(i>=selected.length)return;try{rows[i]=await scanOne(selected[i],"positional");}catch(e){rows[i]={symbol:selected[i].symbol,company:selected[i].company,error:e.message||String(e),eligible:false,score:0,checks:{},missing_inputs:[e.message||String(e)]};}done++;if(typeof onProgress==="function")onProgress(done,selected.length,rows[i]);}}
-  await Promise.all(Array.from({length:2},worker));
-  return {source:"FYERS completed Daily + Weekly historical candles",updated_at:new Date().toISOString(),shortlist_count:selected.length,scanned:rows.length,data_errors:rows.filter(x=>!!x.error).length,rows};
+  if(positionalScanPromise)return positionalScanPromise;
+  positionalScanPromise=(async()=>{
+   if(!Array.isArray(universe)||!universe.length)throw new Error("NSE shortlist load nahi hui. Internet check karke refresh karein.");
+   if(!/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))throw new Error("Connect FYERS first.");
+   const selected=universe.slice(0,100),key=selected.map(x=>String(x.symbol||"").toUpperCase()).join(",");
+   let checkpoint=readPositionalCheckpoint();
+   if(!checkpoint||checkpoint.universe_key!==key||checkpoint.status==="complete"){
+    checkpoint={source:"FYERS completed Daily + Weekly historical candles",universe_key:key,updated_at:new Date().toISOString(),shortlist_count:selected.length,scanned:0,data_errors:0,status:"running",rows:new Array(selected.length).fill(null)};
+   }else{checkpoint.status="running";}
+   const rows=checkpoint.rows.slice(0,selected.length);
+   let done=rows.filter(Boolean).length,next=0;
+   writePositionalCheckpoint({...checkpoint,rows,scanned:done,status:"running",updated_at:new Date().toISOString()});
+   if(typeof onProgress==="function")onProgress(done,selected.length,null);
+   async function worker(){
+    while(true){
+     const i=next++;
+     if(i>=selected.length)return;
+     if(rows[i])continue;
+     try{rows[i]=await scanOne(selected[i],"positional");}
+     catch(e){rows[i]={symbol:selected[i].symbol,company:selected[i].company,error:e.message||String(e),eligible:false,score:0,checks:{},missing_inputs:[e.message||String(e)]};}
+     done++;
+     const partial={source:"FYERS completed Daily + Weekly historical candles",universe_key:key,updated_at:new Date().toISOString(),shortlist_count:selected.length,scanned:done,data_errors:rows.filter(x=>x&&x.error).length,status:"running",rows};
+     writePositionalCheckpoint(partial);
+     try{localStorage.setItem("tdss_positional_fyers_v1",JSON.stringify(partial));}catch(e){}
+     if(typeof onProgress==="function")onProgress(done,selected.length,rows[i]);
+    }
+   }
+   await Promise.all(Array.from({length:2},worker));
+   const result={source:"FYERS completed Daily + Weekly historical candles",updated_at:new Date().toISOString(),shortlist_count:selected.length,scanned:rows.filter(Boolean).length,data_errors:rows.filter(x=>x&&x.error).length,status:"complete",rows};
+   writePositionalCheckpoint({...result,universe_key:key});
+   savePositionalResult(result);
+   return result;
+  })();
+  try{return await positionalScanPromise;}finally{positionalScanPromise=null;}
  }
  root.TDLiveScanner=Object.freeze({scan,quote,quoteMany,history,scanOpeningTrend,scanPositionalUniverse,savePositionalResult,loadPositionalResult});
 })(typeof window!=="undefined"?window:globalThis);
