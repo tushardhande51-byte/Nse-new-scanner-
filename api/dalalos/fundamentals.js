@@ -61,15 +61,20 @@ module.exports = async function handler(req, res) {
     const holdingEnvelope = holdingResult.status === "fulfilled" ? holdingResult.value : null;
     const peerData = peerEnvelope && peerEnvelope.data || {};
     const financialData = financialEnvelope && financialEnvelope.data || {};
-    const holdingData = holdingEnvelope && holdingEnvelope.data || {};
+    const holdingPayload = holdingEnvelope && holdingEnvelope.data || {};
+    const holdingData = holdingPayload.data && typeof holdingPayload.data === "object" ? holdingPayload.data : holdingPayload;
 
     const peerRows = Array.isArray(peerData.peers) ? peerData.peers : [];
     const subject = peerRows.find(row => row && (row.is_query || String(row.nse_symbol || "").toUpperCase() === symbol)) || null;
     const peerMedian = peerData.peer_medians_ex_query && Object.keys(peerData.peer_medians_ex_query).length
       ? peerData.peer_medians_ex_query : (peerData.peer_medians || {});
     const periods = Array.isArray(financialData.periods) ? financialData.periods : [];
-    const holdings = Array.isArray(holdingData.periods) ? holdingData.periods : [];
-    const latestHolding = holdings[0] || null;
+    const holdings = Array.isArray(holdingData.periods) ? holdingData.periods : (Array.isArray(holdingData.rows) ? holdingData.rows : []);
+    const latestHolding = holdings[0] || (holdingData.latest ? {
+      period_end: holdingData.latest.promoter_pct && holdingData.latest.promoter_pct.period_end || null,
+      promoter_pct: holdingData.latest.promoter_pct && holdingData.latest.promoter_pct.value,
+      detail: { pledged_pct: holdingData.latest.pledged_pct && holdingData.latest.pledged_pct.value }
+    } : null);
     const companyType = String(financialData.company_type || (subject && subject.company_type) || "").toLowerCase();
     const isFinancialCompany = /bank|nbfc|insur|financial institution/.test(companyType);
 
@@ -115,7 +120,7 @@ module.exports = async function handler(req, res) {
     const missing = Object.keys(values).filter(key => values[key] === null);
     const dataDates = {
       financials: financialEnvelope && (financialEnvelope.as_of || (periods[0] && periods[0].period_end)) || null,
-      shareholding: holdingEnvelope && (holdingEnvelope.as_of || (latestHolding && latestHolding.period_end)) || null,
+      shareholding: holdingEnvelope && (holdingEnvelope.as_of || (latestHolding && latestHolding.period_end) || (holdingData.latest && holdingData.latest.promoter_pct && holdingData.latest.promoter_pct.period_end)) || null,
       peer_ratios: peerEnvelope && (peerEnvelope.as_of || (subject && subject.as_of)) || null
     };
     const asOf = Object.values(dataDates).filter(Boolean).sort().pop() || null;
