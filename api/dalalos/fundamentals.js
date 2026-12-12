@@ -99,6 +99,19 @@ module.exports = async function handler(req, res) {
       ? ["roce", "debt_to_equity", "operating_margin", "positive_fcf_3y"]
       : [];
 
+    const notMeaningful = {};
+    for (const key of ["net_income", "eps"]) {
+      const item = financialData.growth && financialData.growth[key];
+      const reason = item && (item.cagr_3y_not_meaningful_reason || (item.null_reasons && item.null_reasons.cagr_3y));
+      if (reason === "endpoint_non_positive") {
+        notMeaningful[key === "net_income" ? "profit_growth_3y" : "eps_growth_3y"] = "Starting-period value is zero or negative; 3Y CAGR is not mathematically meaningful.";
+      }
+    }
+    const endpointErrors = results.map((result, index) => result.status === "rejected" ? {
+      endpoint: ["peers", "financials", "shareholding"][index],
+      status: Number(result.reason && result.reason.status) || null,
+      reason_code: result.reason && result.reason.reason_code || "provider_error"
+    } : null).filter(Boolean);
     const missing = Object.keys(values).filter(key => values[key] === null);
     const dataDates = {
       financials: financialEnvelope && (financialEnvelope.as_of || (periods[0] && periods[0].period_end)) || null,
@@ -116,14 +129,14 @@ module.exports = async function handler(req, res) {
       company: subject && subject.name || financialData.name || symbol,
       values,
       company_type: companyType || null,
-      not_applicable: notApplicable,
+      not_applicable: notApplicable,\n      not_meaningful: notMeaningful,
       data_dates: dataDates,
       missing,
       as_of: asOf,
       cached_at: cachedAt,
       stale,
       source: "DalalOS",
-      partial_errors: failures.map(x => x.reason && x.reason.reason_code || "provider_error")
+      partial_errors: failures.map(x => x.reason && x.reason.reason_code || "provider_error"),\n      endpoint_errors: endpointErrors
     });
   } catch (_) {
     return res.status(502).json({ error: "Unable to retrieve DalalOS fundamental data." });
