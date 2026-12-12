@@ -1027,7 +1027,7 @@ function renderFundamentalResults(){
  summary.textContent=fundamentalRows.length+" stocks selected • "+qualified.length+" passed all 11 checks • "+(fundamentalRows.length-complete.length)+" incomplete";
  const fieldByCheck={sales_growth_3y:"sales_growth_3y",profit_growth_3y:"profit_growth_3y",eps_growth_3y:"eps_growth_3y",roce:"roce",roe:"roe",debt_to_equity:"debt_to_equity",operating_margin:"operating_margin",positive_fcf_3y:"fcf_year1",promoter_holding:"promoter_holding",pledge:"pledge",valuation:"pe"};
  const sorted=[...fundamentalRows].sort((a,b)=>b.check.passed-a.check.passed||a.symbol.localeCompare(b.symbol));
- out.innerHTML=sorted.length?sorted.map(x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||"")+'</div><div class="muted">'+esc(x.company_type||"")+'</div></div><span class="pill '+(x.check.eligible?'':'demo')+'">'+(x.check.eligible?'11/11 PASS':(x.check.unknown?'INCOMPLETE':'FILTER FAIL'))+'</span></div><div class="metrics"><span>Checks passed<b>'+x.check.passed+'/11</b></span></div><div class="check-list">'+Object.entries(x.check.checks||{}).map(([k,v])=>{const na=(x.check.not_applicable||[]).includes(k);const nm=x.not_meaningful&&x.not_meaningful[k];const missing=v===null&&!na&&!nm;const label=k==="positive_fcf_3y"?"positive fcf 3y":k.replace(/_/g," ");return '<div class="check-row"><span>'+esc(label)+'</span><b class="'+(na||missing||nm?'muted':v?'check-pass':'check-fail')+'">'+(na?'NOT APPLICABLE':nm?'NOT MEANINGFUL':missing?'DATA NOT AVAILABLE':v?'✓ PASS':'✕ FAIL')+'</b></div>';}).join('')+'</div><p class="muted">Source: '+esc(x.source||'DalalOS')+' • FY: '+esc(x.data_dates&&x.data_dates.financials||'N/A')+' • Holding: '+esc(x.data_dates&&x.data_dates.shareholding||'N/A')+' • Ratios: '+esc(x.data_dates&&x.data_dates.peer_ratios||'N/A')+(x.stale?' • STALE':'')+'</p>'+(x.endpoint_errors&&x.endpoint_errors.length?'<p class="muted">DalalOS endpoint error: '+x.endpoint_errors.map(e=>esc(e.endpoint)+': '+esc(e.reason_code)).join(' • ')+'</p>':'')+'</article>').join(''):'<div class="empty"><b>No fundamentals loaded</b>Tap Fundamental on a positional stock to fetch DalalOS data.</div>';
+ out.innerHTML=sorted.length?sorted.map(x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||"")+'</div><div class="muted">'+esc(x.company_type||"")+'</div></div><span class="pill '+(x.check.eligible?'':'demo')+'">'+(x.check.eligible?'11/11 PASS':(x.check.unknown?'INCOMPLETE':'FILTER FAIL'))+'</span></div><div class="metrics"><span>Checks passed<b>'+x.check.passed+'/11</b></span></div><div class="check-list">'+Object.entries(x.check.checks||{}).map(([k,v])=>{const na=(x.check.not_applicable||[]).includes(k);const nm=x.not_meaningful&&x.not_meaningful[k];const missing=v===null&&!na&&!nm;const label=k==="positive_fcf_3y"?"positive fcf 3y":k.replace(/_/g," ");return '<div class="check-row"><span>'+esc(label)+'</span><b class="'+(na||missing||nm?'muted':v?'check-pass':'check-fail')+'">'+(na?'NOT APPLICABLE':nm?'NOT MEANINGFUL':missing?'DATA NOT AVAILABLE':v?'✓ PASS':'✕ FAIL')+'</b></div>';}).join('')+'</div><p class="muted">Source: '+esc(x.source||'MCapital')+' • FY: '+esc(x.data_dates&&x.data_dates.financials||'N/A')+' • Holding: '+esc(x.data_dates&&x.data_dates.shareholding||'N/A')+' • Ratios: '+esc(x.data_dates&&x.data_dates.peer_ratios||'N/A')+(x.stale?' • STALE':'')+'</p>'+(x.endpoint_errors&&x.endpoint_errors.length?'<p class="muted">DalalOS endpoint error: '+x.endpoint_errors.map(e=>esc(e.endpoint)+': '+esc(e.reason_code)).join(' • ')+'</p>':'')+'</article>').join(''):'<div class="empty"><b>No fundamentals loaded</b>Tap Fundamental on a positional stock to fetch MCapital data.</div>';
 }
 function loadFundamentalQueue(){try{const rows=JSON.parse(localStorage.getItem("tdss_fundamental_queue_v1")||"[]");return Array.isArray(rows)?rows.filter(x=>x&&x.symbol):[];}catch(e){return [];}}
 const fundamentalLoading=new Set();
@@ -1037,18 +1037,45 @@ function blankFundamentalRow(symbol,company){
 }
 async function fetchDalalOSFundamental(symbol){
  const key=String(symbol||"").trim().toUpperCase();if(!key||fundamentalLoading.has(key))return;
- fundamentalLoading.add(key);fundamentalStatus.set(key,"Loading DalalOS data…");renderFundamentalQueue();
+ fundamentalLoading.add(key);fundamentalStatus.set(key,"Loading MCapital data…");renderFundamentalQueue();
  try{
-  const response=await fetch("https://td-stock-scanner.vercel.app/api/dalalos/fundamentals?symbol="+encodeURIComponent(key),{cache:"no-store"});
-  const data=await response.json();
-  if(!response.ok||data.status!=="success")throw new Error(data.error||data.reason_code||"DalalOS data unavailable");
+  const response=await fetch("https://td-stock-scanner.vercel.app/api/mcapital/company?symbol="+encodeURIComponent(key),{cache:"no-store"});
+  const envelope=await response.json();
+  if(!response.ok||envelope.status!=="success")throw new Error(envelope.error||"MCapital data unavailable");
+  const d=envelope.structuredContent||envelope.data;
+  if(!d||!d.fundamentals)throw new Error("MCapital fundamentals section missing");
+  const f=d.fundamentals,annual=Array.isArray(f.annual)?f.annual:[],latest=annual[annual.length-1]||{};
+  const summary=d.summary||{},growth=f.growth||{},holding=f.shareholding||{};
+  const finite=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
+  const rowData={
+   sales_growth_3y:finite(growth.salesCagr3y),
+   profit_growth_3y:finite(growth.profitCagr3y),
+   eps_growth_3y:null,
+   roce:finite(summary.roce),
+   roe:finite(growth.roeLatest!==undefined?growth.roeLatest:summary.roe),
+   debt_to_equity:finite(summary.debtToEquity),
+   operating_margin:finite(latest.operatingMargin),
+   fcf_year1:finite(annual[annual.length-1]?.fcfCr),
+   fcf_year2:finite(annual[annual.length-2]?.fcfCr),
+   fcf_year3:finite(annual[annual.length-3]?.fcfCr),
+   promoter_holding:finite(holding.latest?.promoters!==undefined?holding.latest.promoters:holding.promoterPct),
+   pledge:null,
+   pe:finite(summary.valuation?.pe?.current),
+   industry_pe:finite(summary.vsIndustry?.pe?.median),
+   peg:null
+  };
   let row=fundamentalRows.find(x=>String(x.symbol).toUpperCase()===key);
-  if(!row){row=blankFundamentalRow(key,data.company);fundamentalRows.push(row);}
-  Object.assign(row,data.values||{});
-  row.company=data.company||row.company||key;
-  row.as_of=data.as_of||null;row.data_dates=data.data_dates||{};row.company_type=data.company_type||null;row.not_applicable=data.not_applicable||[];row.not_meaningful=data.not_meaningful||{};row.endpoint_errors=data.endpoint_errors||[];row.cached_at=data.cached_at||null;row.stale=!!data.stale;row.source=data.source||"DalalOS";
+  if(!row){row=blankFundamentalRow(key,d.company?.name||key);fundamentalRows.push(row);}
+  Object.assign(row,rowData);
+  row.company=d.company?.name||row.company||key;
+  row.company_type=f.model||"standard";
+  row.source="MCapital";
+  row.data_dates={financials:f.provenance?.latestFiscalYear?.period||latest.period||null,shareholding:holding.latest?.period||holding.period||null,peer_ratios:summary.dataAsOf?.pe?.date||summary.quote?.asOf||null};
+  row.as_of=envelope.data?.meta?.as_of||summary.quote?.asOf||null;
+  row.not_applicable=[];row.not_meaningful={};row.endpoint_errors=[];
+  row.stale=false;row.cached_at=f.provenance?.fetchedAt||null;
   row.check=fundamentalCheck(row);
-  fundamentalStatus.set(key,data.stale?"Loaded • provider data marked stale":"Loaded • "+(data.as_of||"date not supplied"));
+  fundamentalStatus.set(key,"Loaded • MCapital • "+(row.as_of||row.data_dates.financials||"date not supplied"));
  }catch(error){
   fundamentalStatus.set(key,"Error • "+(error.message||"Could not fetch data"));
   let row=fundamentalRows.find(x=>String(x.symbol).toUpperCase()===key);
