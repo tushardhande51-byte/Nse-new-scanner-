@@ -38,7 +38,6 @@ async function popup(symbol){
   const q=await window.TDLiveScanner.quote(key);
   const ltp=detailValue(q,["lp","ltp","last_price"]),prev=detailValue(q,["prev_close_price","prev_close","prevClose"]),chg=Number(q.chp??q.change_percent??(ltp&&prev?(ltp-prev)/prev*100:NaN));
   const low=detailValue(q,["low_price","low"]),high=detailValue(q,["high_price","high"]);
-  const put=(id,v)=>{const el=$("#"+id);if(el)el.textContent=v;};
   put("tdDetailLtp",ltp?"₹"+fmt(ltp):"—");put("tdDetailChange",Number.isFinite(chg)?((chg>0?"+":"")+chg.toFixed(2)+"%"):"—");
   put("tdDetailOpen",fmt(detailValue(q,["open_price","open"])));put("tdDetailPrev",fmt(prev));put("tdDetailLow",fmt(low));put("tdDetailHigh",fmt(high));
   put("tdDetailVolume",fmt(detailValue(q,["volume","vol_traded_today"]),0));put("tdDetailAvg",fmt(detailValue(q,["avg_trade_price","atp"])));
