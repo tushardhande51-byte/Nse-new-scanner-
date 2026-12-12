@@ -1174,5 +1174,6 @@ loadData();
 if(/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))startTDBackgroundScan();
 startIndexAutoRefresh();
 startHomeMarketLive();
+window.addEventListener("popstate",()=>{if(page!=="dashboard"){page="dashboard";$("#module").classList.add("hidden");$("#dashboard").classList.remove("hidden");startHomeMarketLive();}});
 </script></body></html>
 
