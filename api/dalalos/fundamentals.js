@@ -65,7 +65,8 @@ module.exports = async function handler(req, res) {
 
     const peerRows = Array.isArray(peerData.peers) ? peerData.peers : [];
     const subject = peerRows.find(row => row && (row.is_query || String(row.nse_symbol || "").toUpperCase() === symbol)) || null;
-    const peerMedian = peerData.peer_medians_ex_query || peerData.peer_medians || {};
+    const peerMedian = peerData.peer_medians_ex_query && Object.keys(peerData.peer_medians_ex_query).length
+      ? peerData.peer_medians_ex_query : (peerData.peer_medians || {});
     const periods = Array.isArray(financialData.periods) ? financialData.periods : [];
     const holdings = Array.isArray(holdingData.periods) ? holdingData.periods : [];
     const latestHolding = holdings[0] || null;
@@ -84,13 +85,17 @@ module.exports = async function handler(req, res) {
     const profitOld = finite(income(periods[3]).net_income_owners ?? income(periods[3]).net_income);
     const epsNow = finite(income(periods[0]).eps_adjusted ?? income(periods[0]).eps);
     const epsOld = finite(income(periods[3]).eps_adjusted ?? income(periods[3]).eps);
+    const yearSpan = periods.length >= 4 && periods[0].period_end && periods[3].period_end
+      ? new Date(periods[0].period_end + "T00:00:00Z").getUTCFullYear() - new Date(periods[3].period_end + "T00:00:00Z").getUTCFullYear()
+      : null;
+    const hasThreeYearWindow = yearSpan === 3;
     const pledgeDisclosed = latestHolding && latestHolding.pledge_disclosed !== false &&
       latestHolding.detail && latestHolding.detail.pledged_pct !== null && latestHolding.detail.pledged_pct !== undefined;
 
     const values = {
-      sales_growth_3y: periods.length >= 4 ? cagr(revenueNow, revenueOld, 3) : null,
-      profit_growth_3y: periods.length >= 4 ? cagr(profitNow, profitOld, 3) : null,
-      eps_growth_3y: periods.length >= 4 ? cagr(epsNow, epsOld, 3) : null,
+      sales_growth_3y: hasThreeYearWindow ? cagr(revenueNow, revenueOld, 3) : null,
+      profit_growth_3y: hasThreeYearWindow ? cagr(profitNow, profitOld, 3) : null,
+      eps_growth_3y: hasThreeYearWindow ? cagr(epsNow, epsOld, 3) : null,
       roce: subject ? finite(subject.roce) === null ? null : subject.roce * 100 : null,
       roe: subject ? finite(subject.roe) === null ? null : subject.roe * 100 : null,
       debt_to_equity: subject ? finite(subject.debt_to_equity) : null,
@@ -107,7 +112,12 @@ module.exports = async function handler(req, res) {
     };
 
     const missing = Object.keys(values).filter(key => values[key] === null);
-    const asOf = financialEnvelope && financialEnvelope.as_of || holdingEnvelope && holdingEnvelope.as_of || peerEnvelope && peerEnvelope.as_of || null;
+    const dataDates = {
+      financials: financialEnvelope && financialEnvelope.as_of || null,
+      shareholding: holdingEnvelope && holdingEnvelope.as_of || null,
+      peer_ratios: peerEnvelope && peerEnvelope.as_of || null
+    };
+    const asOf = Object.values(dataDates).filter(Boolean).sort().pop() || null;
     const cachedAt = [financialEnvelope, holdingEnvelope, peerEnvelope].filter(Boolean).map(x => x.cached_at).filter(Boolean).sort().pop() || null;
     const stale = [financialEnvelope, holdingEnvelope, peerEnvelope].filter(Boolean).some(x => x.stale === true);
 
