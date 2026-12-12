@@ -137,7 +137,7 @@
   const data=await loadFor(symbol,mode),now=new Date(),daily=data.D||[];
   if(mode==="positional"){
    const result=root.TDScannerEngine.evaluatePositional({dailyCandles:daily,weeklyCandles:data["1W"]||[],atr14:atr14(daily)});
-   return {symbol,company:item.company||symbol,mode,...result,latest_close:daily.at(-1)?.close??null};
+   const close=daily.at(-1)?.close??null;const atr=atr14(daily);const stop=finite(close)&&finite(atr)&&atr>0?close-2*atr:null;return {symbol,company:item.company||symbol,mode,...result,latest_close:close,atr14:atr,stop_loss:stop};
   }
   if(mode==="swing"){
    const result=root.TDScannerEngine.evaluateSwing({timeframes:{daily,weekly:data["1W"]||[],monthly:data["1M"]||[]},dailyCandles:daily});
@@ -235,5 +235,16 @@
    rows
   };
  }
- root.TDLiveScanner=Object.freeze({scan,quote,quoteMany,history,scanOpeningTrend});
+
+ function savePositionalResult(result){try{localStorage.setItem("tdss_positional_fyers_v1",JSON.stringify(result));return true;}catch(e){return false;}}
+ function loadPositionalResult(){try{const v=JSON.parse(localStorage.getItem("tdss_positional_fyers_v1")||"null");return v&&Array.isArray(v.rows)?v:null;}catch(e){return null;}}
+ async function scanPositionalUniverse(universe,onProgress){
+  if(!Array.isArray(universe)||!universe.length)throw new Error("NSE shortlist load nahi hui. Internet check karke refresh karein.");
+  if(!/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))throw new Error("Connect FYERS first.");
+  const selected=universe.slice(0,100),rows=new Array(selected.length);let next=0,done=0;
+  async function worker(){while(true){const i=next++;if(i>=selected.length)return;try{rows[i]=await scanOne(selected[i],"positional");}catch(e){rows[i]={symbol:selected[i].symbol,company:selected[i].company,error:e.message||String(e),eligible:false,score:0,checks:{},missing_inputs:[e.message||String(e)]};}done++;if(typeof onProgress==="function")onProgress(done,selected.length,rows[i]);}}
+  await Promise.all(Array.from({length:2},worker));
+  return {source:"FYERS completed Daily + Weekly historical candles",updated_at:new Date().toISOString(),shortlist_count:selected.length,scanned:rows.length,data_errors:rows.filter(x=>!!x.error).length,rows};
+ }
+ root.TDLiveScanner=Object.freeze({scan,quote,quoteMany,history,scanOpeningTrend,scanPositionalUniverse,savePositionalResult,loadPositionalResult});
 })(typeof window!=="undefined"?window:globalThis);
