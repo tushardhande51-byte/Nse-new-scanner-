@@ -996,14 +996,16 @@ async function runLiveModuleScan(mode){
 }
 
 function fundamentalTemplate(){
+ const queued=loadFundamentalQueue();
  const eligible=(dataset.stocks||[]).filter(x=>x.eligible);
+ const bySymbol=new Map([...eligible,...queued].map(x=>[String(x.symbol).toUpperCase(),x]));
  const heads=["symbol","sales_growth_3y","profit_growth_3y","eps_growth_3y","roce","roe","debt_to_equity","operating_margin","fcf_year1","fcf_year2","fcf_year3","promoter_holding","pledge","pe","industry_pe","peg"];
  const lines=[heads.join(",")];
- eligible.forEach(x=>lines.push([x.symbol,...Array(heads.length-1).fill("")].join(",")));
+ bySymbol.forEach(x=>lines.push([x.symbol,...Array(heads.length-1).fill("")].join(",")));
  return lines.join("\n");
 }
 function downloadFundamentalTemplate(){
- if(!(dataset.stocks||[]).some(x=>x.eligible)){alert("Pehle EOD CSV import karo, phir template download hoga.");return;}
+ if(!(dataset.stocks||[]).some(x=>x.eligible)&&!loadFundamentalQueue().length){alert("Pehle Positional Scanner se Fundamental button dabakar stock add karo.");return;}
  const blob=new Blob([fundamentalTemplate()],{type:"text/csv;charset=utf-8"});
  const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="td_fundamental_template.csv";a.click();URL.revokeObjectURL(url);
 }
@@ -1034,8 +1036,9 @@ function renderFundamentalResults(){
  const summary=$("#fundSummary"),out=$("#fundResults");if(!summary||!out)return;
  const complete=fundamentalRows.filter(x=>!x.check.unknown),qualified=fundamentalRows.filter(x=>x.check.eligible);
  summary.textContent=fundamentalRows.length+" stocks matched • "+qualified.length+" passed all 11 checks • "+(fundamentalRows.length-complete.length)+" incomplete";
+ const fieldByCheck={sales_growth_3y:"sales_growth_3y",profit_growth_3y:"profit_growth_3y",eps_growth_3y:"eps_growth_3y",roce:"roce",roe:"roe",debt_to_equity:"debt_to_equity",operating_margin:"operating_margin",positive_fcf_3y:"fcf_year1",promoter_holding:"promoter_holding",pledge:"pledge",valuation:"pe"};
  const sorted=[...fundamentalRows].sort((a,b)=>b.check.passed-a.check.passed||a.symbol.localeCompare(b.symbol));
- out.innerHTML=sorted.length?sorted.map(x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||"")+'</div></div><span class="pill '+(x.check.eligible?'':'demo')+'">'+(x.check.eligible?'11/11 PASS':(x.check.unknown?'INCOMPLETE':'FILTER FAIL'))+'</span></div><div class="metrics"><span>Checks passed<b>'+x.check.passed+'/11</b></span></div><div class="check-list">'+Object.entries(x.check.checks||{}).map(([k,v])=>'<div class="check-row"><span>'+esc(k.replace(/_/g," "))+'</span><b class="'+(v?'check-pass':'check-fail')+'">'+(v?'✓ PASS':'✕ FAIL')+'</b></div>').join('')+'</div></article>').join(''):'<div class="empty"><b>No fundamentals loaded</b>Download the template and import a completed CSV.</div>';
+ out.innerHTML=sorted.length?sorted.map(x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||"")+'</div></div><span class="pill '+(x.check.eligible?'':'demo')+'">'+(x.check.eligible?'11/11 PASS':(x.check.unknown?'INCOMPLETE':'FILTER FAIL'))+'</span></div><div class="metrics"><span>Checks passed<b>'+x.check.passed+'/11</b></span></div><div class="check-list">'+Object.entries(x.check.checks||{}).map(([k,v])=>{const missing=k==="positive_fcf_3y"?![x.fcf_year1,x.fcf_year2,x.fcf_year3].every(Number.isFinite):k==="valuation"?!(Number.isFinite(x.pe)&&Number.isFinite(x.industry_pe))&&!Number.isFinite(x.peg):!Number.isFinite(x[fieldByCheck[k]]);return '<div class="check-row"><span>'+esc(k.replace(/_/g," "))+'</span><b class="'+(missing?'muted':v?'check-pass':'check-fail')+'">'+(missing?'— INCOMPLETE':v?'✓ PASS':'✕ FAIL')+'</b></div>';}).join('')+'</div></article>').join(''):'<div class="empty"><b>No fundamentals loaded</b>Tap Fundamental on a stock or import a completed CSV.</div>';
 }
 async function importFundamentals(file){
  const rows=parseCSV(await file.text());if(!rows.length)throw Error("CSV is empty.");
@@ -1057,7 +1060,10 @@ function loadFundamentalQueue(){try{const rows=JSON.parse(localStorage.getItem("
 function renderFundamentalQueue(){
  const host=$("#fundQueue");if(!host)return;
  const rows=loadFundamentalQueue();
- host.innerHTML='<b>Selected stocks from Positional Scanner</b><p class="muted">'+(rows.length?rows.map(x=>esc(x.symbol)).join(" · "):"No stock selected yet. Open a positional stock and tap Fundamental.")+'</p><p class="muted">The existing 11 checks run on verified financial figures. Import the TD CSV template with current company metrics; missing values stay INCOMPLETE and are never treated as PASS.</p>';
+ const bySymbol=new Map(fundamentalRows.map(x=>[String(x.symbol).toUpperCase(),x]));
+ rows.forEach(x=>{const key=String(x.symbol).toUpperCase();if(!bySymbol.has(key)){const blank={sales_growth_3y:null,profit_growth_3y:null,eps_growth_3y:null,roce:null,roe:null,debt_to_equity:null,operating_margin:null,fcf_year1:null,fcf_year2:null,fcf_year3:null,promoter_holding:null,pledge:null,pe:null,industry_pe:null,peg:null};const row={...blank,symbol:key,company:x.company||key};row.check=fundamentalCheck(row);fundamentalRows.push(row);bySymbol.set(key,row);}});
+ host.innerHTML='<b>Selected stocks from Positional Scanner</b><p class="muted">'+(rows.length?rows.map(x=>'<span class="pill demo" style="margin:3px">'+esc(x.symbol)+'</span>').join(" "):"No stock selected yet. Open a positional stock and tap Fundamental.")+'</p><p class="muted">Selected stocks now appear in the 11-check analysis below. Missing financial figures are shown as INCOMPLETE. Download the CSV template, fill verified company metrics and import it to calculate PASS/FAIL.</p>';
+ renderFundamentalResults();
 }
 window.addEventListener("td:fundamental",event=>{
  const item=event.detail||{},symbol=String(item.symbol||"").trim().toUpperCase();if(!symbol)return;
