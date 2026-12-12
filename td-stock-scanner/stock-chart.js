@@ -11,12 +11,41 @@ function ensureModal(){
  return m;
 }
 function closeChart(){const m=$("#tdChartModal");if(m)m.classList.add("hidden");if(chart){try{chart.remove();}catch(e){}chart=null;series=null;}}
-function popup(symbol,direction){
+function fmt(v,d=2){const n=Number(v);return Number.isFinite(n)&&n>0?n.toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d}):"—";}
+function detailValue(q,keys){for(const k of keys){const n=Number(q?.[k]);if(Number.isFinite(n)&&n>0)return n;}return null;}
+async function popup(symbol){
  const old=$("#tdStockPopup");if(old)old.remove();
- const p=document.createElement("div");p.id="tdStockPopup";p.className="td-stock-popup";
- p.innerHTML='<div class="td-stock-popup-card"><button class="td-popup-close" aria-label="Close">✕</button><small>TD STOCK LIVE</small><b>'+esc(symbol)+'</b><span class="'+(direction==="DOWN"?"down":"up")+'">'+esc(direction||"TREND")+' TREND</span><button id="tdViewChart">View Candlestick Chart ↗</button></div>';
- document.body.appendChild(p);
- p.addEventListener("click",e=>{if(e.target===p||e.target.closest(".td-popup-close"))p.remove();if(e.target.closest("#tdViewChart")){p.remove();openChart(symbol,direction);}});
+ const key=String(symbol||"").trim().toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");if(!key)return;
+ const p=document.createElement("section");p.id="tdStockPopup";p.className="td-stock-popup td-stock-detail-screen";
+ p.innerHTML='<div class="td-detail-top"><button class="td-detail-back" aria-label="Back">‹</button><div class="td-detail-title"><b>'+esc(key)+'</b><span>NSE</span><div class="td-detail-quote"><strong id="tdDetailLtp">—</strong><span id="tdDetailChange">Loading quote…</span></div></div></div>'+
+ '<div class="td-detail-scroll"><div class="td-detail-order-actions"><button data-detail-action="BUY">BUY</button><button data-detail-action="SELL">SELL</button></div>'+
+ '<div class="td-detail-shortcuts"><button data-detail-chart>▥　View chart</button><button data-detail-action="Option chain">☷　Option chain</button></div>'+
+ '<div class="td-detail-tools"><button data-detail-action="Set alert">♧　Set alert</button><button data-detail-action="Add notes">▤　Add notes</button><button data-detail-action="Create GTT">➤　Create GTT</button></div>'+
+ '<div class="td-depth-head"><span>Bid</span><span>Orders</span><span>Qty</span><span>Offer</span><span>Orders</span><span>Qty</span></div><div class="td-depth-grid" id="tdDetailDepth">'+Array.from({length:5},()=>'<span>—</span><span>—</span><span>—</span><span>—</span><span>—</span><span>—</span>').join("")+'</div>'+
+ '<div class="td-depth-total"><span>Total</span><b>—</b><span>Total</span><b>—</b></div><button class="td-depth-more" data-detail-action="Market depth">Show 20 depth</button>'+
+ '<section class="td-day-range"><h3>Day’s range</h3><div class="td-range-labels"><span>Low <b id="tdDetailLow">—</b></span><span>High <b id="tdDetailHigh">—</b></span></div><div class="td-range-track"><i id="tdDetailRangeMarker"></i></div></section>'+
+ '<div class="td-detail-stats"><div><span>Open</span><b id="tdDetailOpen">—</b></div><div><span>Prev. close</span><b id="tdDetailPrev">—</b></div><div><span>Volume</span><b id="tdDetailVolume">—</b></div><div><span>Avg. trade price</span><b id="tdDetailAvg">—</b></div></div><p class="td-detail-status" id="tdDetailStatus">Fetching FYERS quote…</p></div>';
+ const style=document.createElement("style");style.textContent=`.td-stock-detail-screen{position:fixed!important;inset:0!important;z-index:99998!important;background:#fff!important;color:#252a34!important;display:flex!important;flex-direction:column!important;padding:calc(12px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom)!important;overflow:hidden!important;font-family:Roboto,Arial,sans-serif!important}.td-detail-top{display:flex;align-items:flex-start;gap:18px;padding:8px 22px 18px;border-bottom:1px solid #e7e9ed;flex:0 0 auto}.td-detail-back{border:0;background:none;font-size:38px;line-height:1;color:#626b78;padding:0 4px}.td-detail-title{min-width:0}.td-detail-title>b{font-size:21px;font-weight:600;display:block}.td-detail-title>span{font-size:12px;color:#8b929d}.td-detail-quote{display:flex;align-items:center;gap:10px;margin-top:4px}.td-detail-quote strong{font-size:19px;font-weight:600}.td-detail-quote span{font-size:13px;color:#168c55}.td-detail-scroll{overflow:auto;flex:1;padding:18px 20px 28px}.td-detail-order-actions{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:4px 0 24px}.td-detail-order-actions button{height:58px;border:0;border-radius:6px;color:white;font-size:17px;font-weight:700;background:#4385ed}.td-detail-order-actions button+button{background:#df4d4d}.td-detail-shortcuts,.td-detail-tools{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #e6e8ed;padding:0 0 20px;margin-bottom:20px}.td-detail-shortcuts button,.td-detail-tools button{border:0;background:none;color:#5b8fd4;font-size:14px;padding:4px 0;white-space:nowrap}.td-detail-tools{padding-bottom:22px}.td-depth-head,.td-depth-grid{display:grid;grid-template-columns:1fr .7fr .8fr 1fr .7fr .8fr;gap:5px;text-align:right}.td-depth-head{font-size:11px;color:#9a9da5;margin:0 0 12px}.td-depth-grid{font-size:13px;color:#608ec7;row-gap:12px;min-height:170px;align-content:start}.td-depth-grid span:nth-child(n+4){color:#c65c64}.td-depth-total{display:grid;grid-template-columns:1fr .7fr 1fr .7fr;gap:5px;color:#608ec7;font-size:13px;margin-top:12px}.td-depth-total span:nth-child(3),.td-depth-total b:last-child{color:#c65c64}.td-depth-total b{text-align:right}.td-depth-more{display:block;margin:28px auto 56px;border:0;background:none;color:#608fd0;font-size:14px}.td-day-range{border-top:1px solid #e8e9ed;padding:28px 0 24px}.td-day-range h3{font-size:15px;margin:0 0 28px;font-weight:650}.td-range-labels{display:flex;justify-content:space-between;color:#9297a0;font-size:12px}.td-range-labels b{display:block;color:#333943;font-size:14px;font-weight:500;margin-top:6px}.td-range-track{height:6px;background:#d9e0e8;position:relative;margin:22px 4px 0}.td-range-track:before{content:"";position:absolute;inset:0;background:#49ad68}.td-range-track i{position:absolute;top:-5px;left:50%;width:15px;height:15px;border-radius:50%;background:#8e91a0;border:2px solid white;transform:translateX(-50%)}.td-detail-stats{border-top:1px solid #eceef1;margin:0 -20px}.td-detail-stats>div{display:flex;justify-content:space-between;padding:12px 20px;border-bottom:1px solid #f0f1f3;font-size:13px}.td-detail-stats span{color:#969ba5}.td-detail-stats b{font-weight:500;color:#3b4049}.td-detail-status{font-size:11px;color:#8a9099;padding:12px 0}.td-detail-back:active,.td-detail-shortcuts button:active,.td-detail-tools button:active{opacity:.65}@media(prefers-color-scheme:dark){.td-stock-detail-screen{background:#fff!important;color:#252a34!important}}`;
+ document.head.appendChild(style);document.body.appendChild(p);
+ p.addEventListener("click",e=>{
+  if(e.target.closest(".td-detail-back")){p.remove();return;}
+  if(e.target.closest("[data-detail-chart]")){p.remove();openChart(key,"STOCK");return;}
+  const action=e.target.closest("[data-detail-action]");if(action){const name=action.dataset.detailAction;const status=$("#tdDetailStatus");if(status)status.textContent=name==="BUY"||name==="SELL"?"Order placement is not enabled in TD Stock Scanner.":name+" is not connected yet.";return;}
+  if(e.target===p)p.remove();
+ });
+ try{
+  if(!window.TDLiveScanner||typeof window.TDLiveScanner.quote!=="function")throw Error("FYERS quote service unavailable. Connect FYERS again.");
+  const q=await window.TDLiveScanner.quote(key);
+  const ltp=detailValue(q,["lp","ltp","last_price"]),prev=detailValue(q,["prev_close_price","prev_close","prevClose"]),chg=Number(q.chp??q.change_percent??(ltp&&prev?(ltp-prev)/prev*100:NaN));
+  const low=detailValue(q,["low_price","low"]),high=detailValue(q,["high_price","high"]);
+  const put=(id,v)=>{const el=$("#"+id);if(el)el.textContent=v;};
+  put("tdDetailLtp",ltp?"₹"+fmt(ltp):"—");put("tdDetailChange",Number.isFinite(chg)?((chg>0?"+":"")+chg.toFixed(2)+"%"):"—");
+  put("tdDetailOpen",fmt(detailValue(q,["open_price","open"])));put("tdDetailPrev",fmt(prev));put("tdDetailLow",fmt(low));put("tdDetailHigh",fmt(high));
+  put("tdDetailVolume",fmt(detailValue(q,["volume","vol_traded_today"]),0));put("tdDetailAvg",fmt(detailValue(q,["avg_trade_price","atp"])));
+  const marker=$("#tdDetailRangeMarker");if(marker&&low&&high&&ltp)marker.style.left=Math.max(0,Math.min(100,(ltp-low)/(high-low)*100))+"%";
+  const change=$("#tdDetailChange");if(change&&Number.isFinite(chg))change.style.color=chg>=0?"#168c55":"#d34d59";
+  put("tdDetailStatus","FYERS quote snapshot • "+new Date().toLocaleTimeString());
+ }catch(err){put("tdDetailStatus","Quote unavailable: "+(err.message||"Connect FYERS and try again."));}
 }
 function esc(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function openChart(symbol,direction){
