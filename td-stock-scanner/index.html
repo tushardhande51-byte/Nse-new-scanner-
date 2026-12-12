@@ -1054,7 +1054,7 @@ async function fetchMCapitalFundamental(symbol){
   const holders=d.holders||f.holders||{};
   const pledgeSources=[holding,holdingLatest,holders,holders.latest,holders.promoters,holders.promoter,holders.shareholding].filter(x=>x&&typeof x==="object");
   const pledgeKeys=["pledgedPct","pledged_pct","pledgePct","pledge_pct","promoterPledgePct","promoter_pledge_pct","pledgedPercentage","pledged_percentage","pledgePercentage","pledge_percentage","promoterPledgePercentage","promoter_pledge_percentage"];
-  let pledgeValue=null;
+  let pledgeValue=finite(envelope.pledge?.percentage);
   for(const source of pledgeSources){for(const key of pledgeKeys){if(source[key]!==undefined&&source[key]!==null&&source[key]!==""){pledgeValue=source[key];break;}}if(pledgeValue!==null)break;}
   if(pledgeValue===null){
    const scan=(obj,depth=0)=>{if(!obj||typeof obj!=="object"||depth>5)return null;for(const [key,value] of Object.entries(obj)){const k=key.toLowerCase().replace(/[^a-z]/g,"");if(k.includes("pledge")&&(k.includes("pct")||k.includes("percent")||k.includes("percentage"))&&value!==null&&value!==undefined&&value!==""){const n=finite(value);if(n!==null)return n;}if(value&&typeof value==="object"){const found=scan(value,depth+1);if(found!==null)return found;}}return null;};
