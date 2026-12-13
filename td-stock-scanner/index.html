@@ -1153,7 +1153,7 @@ async function fetchMCapitalFundamental(symbol){
    const scan=(obj,depth=0)=>{if(!obj||typeof obj!=="object"||depth>5)return null;for(const [key,value] of Object.entries(obj)){const k=key.toLowerCase().replace(/[^a-z]/g,"");if(k.includes("pledge")&&(k.includes("pct")||k.includes("percent")||k.includes("percentage"))&&value!==null&&value!==undefined&&value!==""){const n=finite(value);if(n!==null)return n;}if(value&&typeof value==="object"){const found=scan(value,depth+1);if(found!==null)return found;}}return null;};
    pledgeValue=scan(holders)??scan(holding);
   }
-  const bankSources=[d,summary,f,growth,latest,d.ratios||{},d.banking||{},d.company||{},d.statements||{},d.credit||{},d.holders||{}];
+  const bankSources=[envelope.data,envelope.structuredContent,d,summary,f,growth,latest,d.ratios||{},d.banking||{},d.company||{},d.statements||{},d.credit||{},d.holders||{}];
   const bank_metrics={
    nim:bankMetric(bankSources,["nim","netInterestMargin","netInterestMarginPct","netInterestMarginPercentage","netInterestMarginRatio","interestMargin","nimPct","nimPercentage","netInterestMarginPercent"]),
    gnpa:bankMetric(bankSources,["gnpa","grossNpa","grossNpaPct","grossNpaPercentage","grossNpaPercent","grossNpaRatio","grossNonPerformingAssets","grossNonPerformingAssetsPct","grossNonPerformingAssetRatio","grossNpaRatioPct","grossNonPerformingAssetsRatio"]),
