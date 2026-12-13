@@ -756,7 +756,7 @@ function render52WeekResults(){
 }
 function init52WeekModule(){
  const run=$("#run52WeekScan");if(!run)return;
- document.querySelectorAll("[data-52tab]").forEach(b=>b.addEventListener("click",()=>{td52Tab=b.dataset.52tab;document.querySelectorAll("[data-52tab]").forEach(x=>x.classList.toggle("active",x===b));render52WeekResults();}));
+ document.querySelectorAll("[data-52tab]").forEach(b=>b.addEventListener("click",()=>{td52Tab=b.dataset["52tab"];document.querySelectorAll("[data-52tab]").forEach(x=>x.classList.toggle("active",x===b));render52WeekResults();}));
  run.addEventListener("click",run52WeekScan);
  try{const saved=JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");if(saved&&Array.isArray(saved.rows)){td52Rows=saved.rows;$("#52weekStatus").textContent="Saved scan from "+new Date(saved.updated_at).toLocaleString()+" • "+saved.scanned+" symbols";render52WeekResults();}}catch(e){}
 }
