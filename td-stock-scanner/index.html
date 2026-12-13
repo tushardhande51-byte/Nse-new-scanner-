@@ -763,7 +763,7 @@ function init52WeekModule(){
  try{const saved=JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");if(saved&&Array.isArray(saved.rows)){td52Rows=saved.rows;set52WeekStatus("Saved scan from "+new Date(saved.updated_at).toLocaleString()+" • "+saved.scanned+" symbols");render52WeekResults();}}catch(e){}
 }
 async function run52WeekScan(){
- if(td52Busy)return;td52Busy=true;const btn=$("#run52WeekScan"),status=$("#52weekStatus");if(btn)btn.disabled=true;
+ if(td52Busy)return;td52Busy=true;const btn=$("#run52WeekScan");if(btn)btn.disabled=true;
  set52WeekStatus("Starting 52W High Scan… checking FYERS connection and NSE shortlist.");updateFyersConnectionIndicator();
  try{
   const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
