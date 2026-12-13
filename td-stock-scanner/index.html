@@ -1119,15 +1119,15 @@ async function fetchMCapitalFundamental(symbol){
    const scan=(obj,depth=0)=>{if(!obj||typeof obj!=="object"||depth>5)return null;for(const [key,value] of Object.entries(obj)){const k=key.toLowerCase().replace(/[^a-z]/g,"");if(k.includes("pledge")&&(k.includes("pct")||k.includes("percent")||k.includes("percentage"))&&value!==null&&value!==undefined&&value!==""){const n=finite(value);if(n!==null)return n;}if(value&&typeof value==="object"){const found=scan(value,depth+1);if(found!==null)return found;}}return null;};
    pledgeValue=scan(holders)??scan(holding);
   }
-  const bankSources=[summary,f,growth,latest,d.ratios||{},d.banking||{},d.company||{}];
+  const bankSources=[d,summary,f,growth,latest,d.ratios||{},d.banking||{},d.company||{},d.statements||{},d.credit||{},d.holders||{}];
   const bank_metrics={
-   nim:bankMetric(bankSources,["nim","netInterestMargin","netInterestMarginPct","netInterestMarginPercentage"]),
-   gnpa:bankMetric(bankSources,["gnpa","grossNpaPct","grossNpaPercentage","grossNpaPercent","grossNonPerformingAssetsPct"]),
-   nnpa:bankMetric(bankSources,["nnpa","netNpaPct","netNpaPercentage","netNpaPercent","netNonPerformingAssetsPct"]),
-   crar:bankMetric(bankSources,["crar","capitalAdequacyRatio","capitalAdequacyPct","capitalAdequacyPercentage","totalCapitalAdequacyRatio"]),
-   roa:bankMetric(bankSources,["roa","returnOnAssets","returnOnAssetsPct","returnOnAssetsPercentage"]),
-   roe:bankMetric(bankSources,["roe","returnOnEquity","returnOnEquityPct"]),
-   credit_growth:bankMetric(bankSources,["creditGrowth","creditGrowthPct","advancesGrowth","advancesGrowthPct","loanGrowth","loanGrowthPct"])
+   nim:bankMetric(bankSources,["nim","netInterestMargin","netInterestMarginPct","netInterestMarginPercentage","netInterestMarginRatio","interestMargin","nimPct","nimPercentage"]),
+   gnpa:bankMetric(bankSources,["gnpa","grossNpa","grossNpaPct","grossNpaPercentage","grossNpaPercent","grossNpaRatio","grossNonPerformingAssets","grossNonPerformingAssetsPct","grossNonPerformingAssetRatio"]),
+   nnpa:bankMetric(bankSources,["nnpa","netNpa","netNpaPct","netNpaPercentage","netNpaPercent","netNpaRatio","netNonPerformingAssets","netNonPerformingAssetsPct","netNonPerformingAssetRatio"]),
+   crar:bankMetric(bankSources,["crar","capitalAdequacy","capitalAdequacyRatio","capitalAdequacyPct","capitalAdequacyPercentage","totalCapitalAdequacyRatio","capitalAdequacyRatioPct","crarPct","crarPercentage"]),
+   roa:bankMetric(bankSources,["roa","returnOnAssets","returnOnAssetsPct","returnOnAssetsPercentage","returnOnAssetsRatio"]),
+   roe:bankMetric(bankSources,["roe","returnOnEquity","returnOnEquityPct","returnOnEquityPercentage"]),
+   credit_growth:bankMetric(bankSources,["creditGrowth","creditGrowthPct","creditGrowthPercentage","creditGrowthYoy","creditGrowthYoY","advancesGrowth","advancesGrowthPct","advancesGrowthYoY","advancesGrowthYoy","loanGrowth","loanGrowthPct","loanGrowthYoY","yoyCreditGrowth"])
   };
   const rowData={
    bank_metrics,
