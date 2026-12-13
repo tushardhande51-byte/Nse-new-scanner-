@@ -102,12 +102,12 @@ test("MCapital SBI company-page narrative exposes all six bank metric values",()
   const pageText="SBI filed the transcript of its Q2FY27 analyst meet held on 3 Nov 2026. Q2 net profit was Rs 23038 cr, with domestic NIM at 3.11%, H1 ROA at 1.14% and ROE at 18.68%, GNPA at a 20-year low of 1.39% and capital adequacy at 16.09%. Management stuck to 14-15% full-year credit growth. Net NPA to 0.36%.";
   const pct=pattern=>{const found=pageText.match(pattern);return found?Number(found[1]):null;};
   const bankMetrics={
-    nim:pct(/(?:domestic\\s+)?NIM\\s+(?:at|of|is)\\s*([0-9]+(?:\\.[0-9]+)?)\\s*%/i),
-    gnpa:pct(/GNPA\\s+at\\s+a\\s+[^,.;]{0,60}?low\\s+of\\s+([0-9]+(?:\\.[0-9]+)?)\\s*%/i)??pct(/GNPA(?:\\s+ratio)?\\s+(?:at|of)\\s*([0-9]+(?:\\.[0-9]+)?)\\s*%/i),
-    nnpa:pct(/net\\s+NPA\\s+to\\s+([0-9]+(?:\\.[0-9]+)?)\\s*%/i)??pct(/NNPA(?:\\s+ratio)?\\s+(?:at|of)\\s*([0-9]+(?:\\.[0-9]+)?)\\s*%/i),
-    crar:pct(/capital\\s+adequacy\\s+at\\s+([0-9]+(?:\\.[0-9]+)?)\\s*%/i)??pct(/CRAR\\s+(?:at|of)\\s*([0-9]+(?:\\.[0-9]+)?)\\s*%/i),
-    roa:pct(/(?:H1\\s+)?ROA\\s+(?:at|of)\\s+([0-9]+(?:\\.[0-9]+)?)\\s*%/i),
-    credit_growth:pct(/([0-9]+(?:\\.[0-9]+)?)\\s*[-–]\\s*[0-9]+(?:\\.[0-9]+)?\\s*%\\s*(?:full-year|annual)\\s+credit\\s+growth/i)
+    nim:pct(/(?:domestic\s+)?NIM\s+(?:at|of|is)\s*([0-9]+(?:\.[0-9]+)?)\s*%/i),
+    gnpa:pct(/GNPA\s+at\s+a\s+[^,.;]{0,60}?low\s+of\s+([0-9]+(?:\.[0-9]+)?)\s*%/i)??pct(/GNPA(?:\s+ratio)?\s+(?:at|of)\s*([0-9]+(?:\.[0-9]+)?)\s*%/i),
+    nnpa:pct(/net\s+NPA\s+to\s+([0-9]+(?:\.[0-9]+)?)\s*%/i)??pct(/NNPA(?:\s+ratio)?\s+(?:at|of)\s*([0-9]+(?:\.[0-9]+)?)\s*%/i),
+    crar:pct(/capital\s+adequacy\s+at\s+([0-9]+(?:\.[0-9]+)?)\s*%/i)??pct(/CRAR\s+(?:at|of)\s*([0-9]+(?:\.[0-9]+)?)\s*%/i),
+    roa:pct(/(?:H1\s+)?ROA\s+(?:at|of)\s+([0-9]+(?:\.[0-9]+)?)\s*%/i),
+    credit_growth:pct(/([0-9]+(?:\.[0-9]+)?)\s*[-–]\s*[0-9]+(?:\.[0-9]+)?\s*%\s*(?:full-year|annual)\s+credit\s+growth/i)
   };
   assert.deepEqual(bankMetrics,{nim:3.11,gnpa:1.39,nnpa:0.36,crar:16.09,roa:1.14,credit_growth:14});
   assert.ok(bankMetrics.nim>2.5&&bankMetrics.gnpa<3&&bankMetrics.nnpa<1&&bankMetrics.crar>12&&bankMetrics.roa>1&&bankMetrics.credit_growth>10);
