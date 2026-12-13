@@ -762,14 +762,33 @@ function init52WeekModule(){
 }
 async function run52WeekScan(){
  if(td52Busy)return;td52Busy=true;const btn=$("#run52WeekScan"),status=$("#52weekStatus");if(btn)btn.disabled=true;
+ if(status)status.textContent="Starting 52W High Scan… checking FYERS connection and NSE shortlist.";
  try{
   const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
-  if(!/^[a-f0-9]{64}$/.test(session))throw Error("Connect FYERS first from the Profile / connection screen.");
-  if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length)await fetchMarketScan();
-  const universe=(marketData?.stocks||[]).filter(x=>x&&x.symbol).slice(0,100);
-  if(!universe.length)throw Error("Verified NSE shortlist is not loaded yet. Open Intraday Stock once and retry.");
+  if(!/^[a-f0-9]{64}$/.test(session))throw Error("FYERS connected nahi hai. Profile / Connection se FYERS connect karke retry karein.");
+  if(!window.TDLiveScanner||typeof window.TDLiveScanner.history!=="function")throw Error("FYERS history module load nahi hua. App ko close karke dobara open karein.");
+  if(!window.TD52WeekEngine||typeof window.TD52WeekEngine.analyze!=="function")throw Error("52W calculation engine load nahi hua. App update/reopen karein.");
+  if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){
+   if(status)status.textContent="NSE shortlist load ho rahi hai…";
+   if(marketRefreshBusy){for(let n=0;n<40&&marketRefreshBusy;n++)await new Promise(resolve=>setTimeout(resolve,250));}
+   if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){
+    try{
+     const cached=loadSavedMarketScan();if(cached&&Array.isArray(cached.stocks)&&cached.stocks.length)marketData=cached;
+    }catch(e){}
+   }
+   if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){
+    const response=await fetch(TREND_SHORTLIST_URL+"?v="+Date.now(),{cache:"no-store"});
+    if(!response.ok)throw Error("NSE shortlist abhi available nahi hai ("+response.status+"). Internet check karke retry karein.");
+    const fresh=await response.json();
+    if(fresh.schema_version!==1||!Array.isArray(fresh.stocks))throw Error("NSE shortlist ka data format invalid hai.");
+    marketData=fresh;try{localStorage.setItem("tdss_market_scan_v1",JSON.stringify(fresh));}catch(e){}
+   }
+  }
+  const universe=(marketData.stocks||[]).filter(x=>x&&x.symbol).slice(0,100);
+  if(!universe.length)throw Error("NSE shortlist mein valid symbols nahi mile. Intraday Stock module refresh karein.");
+  if(status)status.textContent="Scan running: 0/"+universe.length+" stocks • FYERS daily history fetch ho rahi hai…";
   const rows=new Array(universe.length);let next=0,done=0;
-  async function worker(){while(true){const i=next++;if(i>=universe.length)return;const stock=universe[i];try{const candles=await window.TDLiveScanner.history(stock.symbol,"D",430);rows[i]={...window.TD52WeekEngine.analyze(candles),symbol:stock.symbol,company:stock.company||stock.name||stock.symbol};}catch(e){rows[i]={symbol:stock.symbol,company:stock.company||stock.symbol,error:e.message||String(e),status:"INCOMPLETE"};}done++;if(status)status.textContent="Daily history scan: "+done+"/"+universe.length+" • "+(rows[i].status||"checked");}}
+  async function worker(){while(true){const i=next++;if(i>=universe.length)return;const stock=universe[i];try{const candles=await window.TDLiveScanner.history(stock.symbol,"D",430);rows[i]={...window.TD52WeekEngine.analyze(candles),symbol:stock.symbol,company:stock.company||stock.name||stock.symbol};}catch(e){rows[i]={symbol:stock.symbol,company:stock.company||stock.symbol,error:e.message||String(e),status:"INCOMPLETE"};}done++;if(status)status.textContent="52W scan running: "+done+"/"+universe.length+" • "+(rows[i].status||"checked")+" • "+stock.symbol;}}
   await Promise.all([worker(),worker()]);
   td52Rows=rows.filter(x=>x&&x.eligible);
   const counts={FRESH_BREAKOUT:0,NEAR_BREAKOUT:0,STRONG_TREND:0};td52Rows.forEach(x=>counts[x.category]++);
