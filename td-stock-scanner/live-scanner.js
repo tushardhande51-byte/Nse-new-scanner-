@@ -61,12 +61,21 @@
  }
  async function history(symbol,resolution,days){
   const to=new Date(),from=new Date(to.getTime()-days*86400000);
-  const params=new URLSearchParams({symbol:"NSE:"+symbol.replace(/^NSE:/,"").replace(/-EQ$/,"")+"-EQ",resolution,range_from:dateString(from),range_to:dateString(to)});
-  const data=await fetchJson(API+"/history?"+params.toString());
-  if(!Array.isArray(data.candles))throw new Error(data.message||data.code||"No "+resolution+" candle history for "+symbol);
+  const symbolCode="NSE:"+symbol.replace(/^NSE:/,"").replace(/-EQ$/,"")+"-EQ";
+  const start=new Date(dateString(from)+"T00:00:00Z"),finish=new Date(dateString(to)+"T00:00:00Z");
+  const rawRows=[];let cursor=new Date(start);
+  while(cursor<=finish){
+   const segmentEnd=new Date(Math.min(finish.getTime(),cursor.getTime()+366*86400000));
+   const params=new URLSearchParams({symbol:symbolCode,resolution,range_from:cursor.toISOString().slice(0,10),range_to:segmentEnd.toISOString().slice(0,10)});
+   const data=await fetchJson(API+"/history?"+params.toString());
+   if(!Array.isArray(data.candles))throw new Error(data.message||data.code||"No "+resolution+" candle history for "+symbol);
+   rawRows.push(...data.candles);
+   cursor=new Date(segmentEnd.getTime()+86400000);
+  }
+  const uniqueRows=[...new Map(rawRows.filter(row=>Array.isArray(row)&&row.length>=6).map(row=>[String(row[0]),row])).values()];
   const now=new Date(),today=dateString(now),todayWeek=weekKey(now),nowTime=timeString(now);
   const marketClosed=nowTime>="15:30";
-  const candles=data.candles.map(row=>{
+  const candles=uniqueRows.map(row=>{
    if(!Array.isArray(row)||row.length<6)return null;
    const d=new Date(Number(row[0])*1000);
    if(!Number.isFinite(d.getTime()))return null;
