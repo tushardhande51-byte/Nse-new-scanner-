@@ -523,7 +523,7 @@ nav button{color:#94a9c2!important}nav button.active{color:#18c9e8!important}
 <script src="./scanner-engine.js"></script><script src="./market-wide-engine.js"></script><script src="./live-scanner.js"></script><script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script><script src="./stock-chart.js"></script>
 
 <script>
-const $=s=>document.querySelector(s);let dataset={};let watchSymbolSearchTimer=null;let filter='all';let page='dashboard';let fundamentalRows=[];let watchlists=loadWatchlists();let activeWatchlistIndex=0;let watchlist=watchlists[0];let liveQuotes={};let quoteRefreshTimer=null;let quoteRefreshBusy=false;let lastQuoteRefreshAt=0;let marketData=null;let marketCategory="cash";let marketRefreshTimer=null;let marketRefreshBusy=false;
+const $=s=>document.querySelector(s);let dataset={};let watchSymbolSearchTimer=null;let filter='all';let page='dashboard';let fundamentalRows=[];let fundamentalMode="all";let watchlists=loadWatchlists();let activeWatchlistIndex=0;let watchlist=watchlists[0];let liveQuotes={};let quoteRefreshTimer=null;let quoteRefreshBusy=false;let lastQuoteRefreshAt=0;let marketData=null;let marketCategory="cash";let marketRefreshTimer=null;let marketRefreshBusy=false;
 let indexQuotes={},indexRefreshBusy=false,indexRefreshTimer=null;let marketOpeningResult=null,marketOpeningBusy=false,marketOpeningAutoAttempted=false,marketOpeningTimer=null;let marketLiveTimer=null,marketLiveBusy=false,marketLiveSnapshot=null;
 async function refreshIndexQuotes(){
  if(indexRefreshBusy)return;
@@ -732,7 +732,7 @@ function parseCSV(input){
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function openStockChat(symbol){const key=String(symbol||"").trim().toUpperCase();if(!key)return;page="stockchat";$("#dashboard").classList.add("hidden");$("#module").classList.remove("hidden");$("#moduleTitle").textContent=key+" • Chat";$("#moduleBody").innerHTML='<div class="result"><div class="symbol">'+esc(key)+'</div><p class="muted">Stock-specific Chat option. Chat service abhi connect nahi hai.</p></div><button class="chip" id="back">← Back to Stocks</button>';document.querySelectorAll("[data-page]").forEach(x=>x.classList.remove("active"));}
 function decorateStockCards(root){if(!root)return;root.querySelectorAll(".result").forEach(card=>{if(card.querySelector("[data-stock-chat]"))return;const symbol=card.querySelector(".symbol")?.textContent?.trim();if(!symbol)return;const b=document.createElement("button");b.className="stock-chat-btn";b.type="button";b.dataset.stockChat=symbol;b.textContent="Chat";card.appendChild(b);});}
-function openModule(p){if(page==='dashboard')history.pushState({tdModule:p},'', '#'+p);page=p;$('#dashboard').classList.add('hidden');$('#module').classList.remove('hidden');$('#moduleTitle').textContent=({market:'NSE Market-wide Scanner',trend:'Free EOD Trend Scanner',swing:'Swing / EOD Scanner',breakout:'Breakout Scanner',positional:'Positional Scanner',mtf:'MTF Opportunities',intraday:'6/6 Intraday Scanner',stockdetail:'Stock Details',fundamental:'Fundamental Scanner',watchlist:'My Watchlist',about:'About TD Stock Scanner'})[p]||'Scanner';$('#moduleBody').innerHTML=({trend:'<b>Free EOD personal scan</b><p>Monthly • Weekly • Daily trend direction from completed candles, using your candle-colour trend-flip rule. Liquidity filter uses 20 completed sessions: HIGH ≥ ₹10 crore, MEDIUM ₹2–10 crore, LOW below ₹2 crore (excluded).</p><p class="muted">This free mode does not include 1H, 15m, 5m breakout or intraday RVOL checks. Those belong to the full 6/6 intraday mode and need a suitable data source.</p><p>Run: GitHub → Actions → TD Stock Scanner - Free EOD Personal Scan → Run workflow. Download the CSV artifact and import it on Home.</p>',breakout:'<b>Breakout scanner • FYERS 5-minute candles</b><p class="muted">Runs on up to 5 saved Watchlist stocks. Uses completed 5-minute candles from 09:15–09:55 and later close confirmation. If the market is closed or the opening window is incomplete, no signal is fabricated.</p><button class="chip active" id="runFyersScan">Run live 5-minute breakout scan</button><div id="liveScanStatus" class="muted" style="margin-top:10px">Connect FYERS and add stocks to Watchlist first.</div><div id="breakoutResults" style="margin-top:12px"></div><details style="margin-top:12px"><summary>Import candle CSV instead</summary><button class="chip" id="downloadBreakoutTemplate">Download CSV template</button><label class="chip" for="breakoutCsv">Import 5m candles CSV</label><input id="breakoutCsv" type="file" accept=".csv,text/csv" hidden></details>',fundamental:'<b>Fundamental quality filter (11 checks)</b><p>MCapital se annual financials, ratios aur shareholding data automatically fetch hoga. Positional Scanner se stock select karte hi yahan aa jayega. Data EOD/filing based hai, live market feed nahi.</p><div id="fundQueue" class="panel" style="margin:12px 0"></div><div id="fundSummary" class="muted">MCapital data ka intezar hai…</div><div id="fundResults" style="margin-top:12px"></div><p class="muted" style="margin-top:12px">Checks: Sales growth, profit growth aur EPS growth (3Y) &gt;15%; ROCE &gt;15%; ROE &gt;15%; debt/equity &lt;0.5; operating margin &gt;10%; 3 saal ke har saal positive FCF; promoter holding &gt;35%; pledge &lt;5%; P/E comparable peer median se kam OR PEG &lt;1.5. Missing data ko PASS nahi maana jayega.</p><p class="muted">Source: MCapital • Filing and end-of-day data. Public display rights alag se lagu hote hain.</p>',watchlist:'<b>My Watchlist</b><p class="muted">Your saved symbols on this device.</p>',about:'<b>TD Stock Scanner — Version 0.1</b><p>NSE stock screening interface. No broker integration and no automatic orders.</p><p>Data status, timestamp and provider attribution will be shown with every published scan.</p>'})[p]||'';
+function openModule(p){if(page==='dashboard')history.pushState({tdModule:p},'', '#'+p);page=p;$('#dashboard').classList.add('hidden');$('#module').classList.remove('hidden');$('#moduleTitle').textContent=({market:'NSE Market-wide Scanner',trend:'Free EOD Trend Scanner',swing:'Swing / EOD Scanner',breakout:'Breakout Scanner',positional:'Positional Scanner',mtf:'MTF Opportunities',intraday:'6/6 Intraday Scanner',stockdetail:'Stock Details',fundamental:'Fundamental Scanner',watchlist:'My Watchlist',about:'About TD Stock Scanner'})[p]||'Scanner';$('#moduleBody').innerHTML=({trend:'<b>Free EOD personal scan</b><p>Monthly • Weekly • Daily trend direction from completed candles, using your candle-colour trend-flip rule. Liquidity filter uses 20 completed sessions: HIGH ≥ ₹10 crore, MEDIUM ₹2–10 crore, LOW below ₹2 crore (excluded).</p><p class="muted">This free mode does not include 1H, 15m, 5m breakout or intraday RVOL checks. Those belong to the full 6/6 intraday mode and need a suitable data source.</p><p>Run: GitHub → Actions → TD Stock Scanner - Free EOD Personal Scan → Run workflow. Download the CSV artifact and import it on Home.</p>',breakout:'<b>Breakout scanner • FYERS 5-minute candles</b><p class="muted">Runs on up to 5 saved Watchlist stocks. Uses completed 5-minute candles from 09:15–09:55 and later close confirmation. If the market is closed or the opening window is incomplete, no signal is fabricated.</p><button class="chip active" id="runFyersScan">Run live 5-minute breakout scan</button><div id="liveScanStatus" class="muted" style="margin-top:10px">Connect FYERS and add stocks to Watchlist first.</div><div id="breakoutResults" style="margin-top:12px"></div><details style="margin-top:12px"><summary>Import candle CSV instead</summary><button class="chip" id="downloadBreakoutTemplate">Download CSV template</button><label class="chip" for="breakoutCsv">Import 5m candles CSV</label><input id="breakoutCsv" type="file" accept=".csv,text/csv" hidden></details>',fundamental:'<b>Fundamental quality filter (11 checks)</b><p>MCapital se annual financials, ratios aur shareholding data automatically fetch hoga. Positional Scanner se stock select karte hi yahan aa jayega. Data EOD/filing based hai, live market feed nahi.</p><div id="fundQueue" class="panel" style="margin:12px 0"></div><div class="td-fundamental-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" class="chip active" data-fundamental-mode="all">All Stocks</button><button type="button" class="chip" data-fundamental-mode="bank">Banking</button><button type="button" class="chip" data-fundamental-mode="other">Other Companies</button></div><div id="fundSummary" class="muted">MCapital data ka intezar hai…</div><div id="fundResults" style="margin-top:12px"></div><p class="muted" style="margin-top:12px">Checks: Sales growth, profit growth aur EPS growth (3Y) &gt;15%; ROCE &gt;15%; ROE &gt;15%; debt/equity &lt;0.5; operating margin &gt;10%; 3 saal ke har saal positive FCF; promoter holding &gt;35%; pledge &lt;5%; P/E comparable peer median se kam OR PEG &lt;1.5. Missing data ko PASS nahi maana jayega.</p><p class="muted">Source: MCapital • Filing and end-of-day data. Public display rights alag se lagu hote hain.</p>',watchlist:'<b>My Watchlist</b><p class="muted">Your saved symbols on this device.</p>',about:'<b>TD Stock Scanner — Version 0.1</b><p>NSE stock screening interface. No broker integration and no automatic orders.</p><p>Data status, timestamp and provider attribution will be shown with every published scan.</p>'})[p]||'';
  if(p==="market"){renderMarketModule();fetchMarketScan();startMarketAutoRefresh();}else{stopMarketAutoRefresh();}
  if(p==="positional"){renderPositionalMarketReport();fetchMarketScan();}
  if(p==="swing"){renderLiveStrategy("swing");restoreLiveScanResult("swing");}
@@ -1021,13 +1021,72 @@ function fundamentalCheck(r){
  const passed=Object.values(checks).filter(v=>v===true).length;
  return {passed,total:11,unknown,checks,not_applicable:[...notApplicable],eligible:!unknown&&passed===11};
 }
+const BANK_SYMBOLS=new Set(["AUBANK","AXISBANK","BANDHANBNK","BANKBARODA","BANKINDIA","CANBK","CENTRALBK","CITYUNION","CSBBANK","DHANBANK","EQUITASBNK","FEDERALBNK","HDFCBANK","ICICIBANK","IDBI","IDFCFIRSTB","INDBANK","INDUSINDBK","J&KBANK","KARNATAKA","KOTAKBANK","MAHABANK","PNB","RBLBANK","SBIN","SOUTHBANK","TMB","UCOBANK","UNIONBANK","YESBANK","FINOPB"]);
+function isBankFundamental(r){
+ const symbol=String(r.symbol||"").toUpperCase(),name=String(r.company||"").toLowerCase();
+ return BANK_SYMBOLS.has(symbol)||/\\bbank\\b|banking company|small finance bank/.test(name);
+}
+function bankMetric(sources,aliases){
+ const wanted=new Set(aliases.map(x=>x.toLowerCase().replace(/[^a-z0-9]/g,"")));
+ const numeric=value=>{
+  if(value&&typeof value==="object"){
+   for(const k of ["value","current","percentage","percent","pct","latest","ratio"])if(value[k]!==undefined){const n=numeric(value[k]);if(n!==null)return n;}
+   return null;
+  }
+  if(value===null||value===undefined||value==="")return null;
+  const n=Number(String(value).replace(/,/g,"").replace(/%/g,"").trim());
+  return Number.isFinite(n)?n:null;
+ };
+ const walk=(obj,depth=0)=>{
+  if(!obj||typeof obj!=="object"||depth>6)return null;
+  for(const [key,value] of Object.entries(obj)){
+   const normalized=key.toLowerCase().replace(/[^a-z0-9]/g,"");
+   if(wanted.has(normalized)){const n=numeric(value);if(n!==null)return n;}
+   if(value&&typeof value==="object"){const n=walk(value,depth+1);if(n!==null)return n;}
+  }
+  return null;
+ };
+ for(const source of sources){const n=walk(source);if(n!==null)return n;}
+ return null;
+}
+function bankFundamentalCheck(r){
+ const m=r.bank_metrics||{};
+ const checks={
+  nim:m.nim===null?null:m.nim>2.5,
+  gnpa:m.gnpa===null?null:m.gnpa<3,
+  nnpa:m.nnpa===null?null:m.nnpa<1,
+  crar:m.crar===null?null:m.crar>12,
+  roa:m.roa===null?null:m.roa>1,
+  roe:m.roe===null?null:m.roe>12,
+  credit_growth:m.credit_growth===null?null:m.credit_growth>10
+ };
+ const passed=Object.values(checks).filter(v=>v===true).length;
+ const unknown=Object.values(checks).some(v=>v===null);
+ return {checks,passed,total:7,unknown,eligible:!unknown&&passed===7};
+}
 function renderFundamentalResults(){
  const summary=$("#fundSummary"),out=$("#fundResults");if(!summary||!out)return;
- const complete=fundamentalRows.filter(x=>!x.check.unknown),qualified=fundamentalRows.filter(x=>x.check.eligible);
- summary.textContent=fundamentalRows.length+" stocks selected • "+qualified.length+" passed all 11 checks • "+(fundamentalRows.length-complete.length)+" incomplete";
- const fieldByCheck={sales_growth_3y:"sales_growth_3y",profit_growth_3y:"profit_growth_3y",eps_growth_3y:"eps_growth_3y",roce:"roce",roe:"roe",debt_to_equity:"debt_to_equity",operating_margin:"operating_margin",positive_fcf_3y:"fcf_year1",promoter_holding:"promoter_holding",pledge:"pledge",valuation:"pe"};
- const sorted=[...fundamentalRows].sort((a,b)=>b.check.passed-a.check.passed||a.symbol.localeCompare(b.symbol));
- out.innerHTML=sorted.length?sorted.map(x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||"")+'</div><div class="muted">'+esc(x.company_type||"")+'</div></div><span class="pill '+(x.check.eligible?'':'demo')+'">'+(x.check.eligible?'11/11 PASS':(x.check.unknown?'INCOMPLETE':'FILTER FAIL'))+'</span></div><div class="metrics"><span>Checks passed<b>'+x.check.passed+'/11</b></span></div><div class="check-list">'+Object.entries(x.check.checks||{}).map(([k,v])=>{const na=(x.check.not_applicable||[]).includes(k);const nm=x.not_meaningful&&x.not_meaningful[k];const missing=v===null&&!na&&!nm;const label=k==="positive_fcf_3y"?"positive fcf 3y":k.replace(/_/g," ");return '<div class="check-row"><span>'+esc(label)+'</span><b class="'+(na||missing||nm?'muted':v?'check-pass':'check-fail')+'">'+(na?'NOT APPLICABLE':nm?'NOT MEANINGFUL':missing?'DATA NOT AVAILABLE':v?'✓ PASS':'✕ FAIL')+'</b></div>';}).join('')+'</div><p class="muted">Source: '+esc(x.source||'MCapital')+' • FY: '+esc(x.data_dates&&x.data_dates.financials||'N/A')+' • Holding: '+esc(x.data_dates&&x.data_dates.shareholding||'N/A')+' • Ratios: '+esc(x.data_dates&&x.data_dates.peer_ratios||'N/A')+(x.stale?' • STALE':'')+'</p>'+(x.endpoint_errors&&x.endpoint_errors.length?'<p class="muted">MCapital data error: '+x.endpoint_errors.map(e=>esc(e.endpoint)+': '+esc(e.reason_code)).join(' • ')+'</p>':'')+'</article>').join(''):'<div class="empty"><b>No fundamentals loaded</b>Tap Fundamental on a positional stock to fetch MCapital data.</div>';
+ const banks=fundamentalRows.filter(isBankFundamental),others=fundamentalRows.filter(x=>!isBankFundamental(x));
+ const visible=fundamentalMode==="bank"?banks:fundamentalMode==="other"?others:fundamentalRows;
+ const bankQualified=banks.filter(x=>x.bank_check?.eligible).length;
+ const otherQualified=others.filter(x=>x.check?.eligible).length;
+ summary.textContent=fundamentalRows.length+" stocks selected • Banking: "+bankQualified+"/"+banks.length+" passed 7 checks • Other: "+otherQualified+"/"+others.length+" passed 11 checks";
+ document.querySelectorAll("[data-fundamental-mode]").forEach(b=>b.classList.toggle("active",b.dataset.fundamentalMode===fundamentalMode));
+ const sorted=[...visible].sort((a,b)=>{
+  const ap=isBankFundamental(a)?(a.bank_check?.passed||0):(a.check?.passed||0);
+  const bp=isBankFundamental(b)?(b.bank_check?.passed||0):(b.check?.passed||0);
+  return bp-ap||a.symbol.localeCompare(b.symbol);
+ });
+ out.innerHTML=sorted.length?sorted.map(x=>{
+  if(isBankFundamental(x)){
+   const c=x.bank_check||bankFundamentalCheck(x),m=x.bank_metrics||{};
+   const labels={nim:"Net Interest Margin (NIM) >2.5%",gnpa:"Gross NPA <3%",nnpa:"Net NPA <1%",crar:"Capital Adequacy (CRAR) >12%",roa:"Return on Assets (ROA) >1%",roe:"Return on Equity (ROE) >12%",credit_growth:"Credit Growth >10%"};
+   const vals={nim:m.nim,gnpa:m.gnpa,nnpa:m.nnpa,crar:m.crar,roa:m.roa,roe:m.roe,credit_growth:m.credit_growth};
+   return '<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||"")+'</div><div class="muted">Banking Fundamental Filter • MCapital</div></div><span class="pill '+(c.eligible?'':'demo')+'">'+(c.eligible?'7/7 PASS':c.unknown?'INCOMPLETE':'FILTER FAIL')+'</span></div><div class="metrics"><span>Checks passed<b>'+c.passed+'/7</b></span></div><div class="check-list">'+Object.entries(c.checks).map(([k,v])=>'<div class="check-row"><span>'+labels[k]+'</span><b class="'+(v===null?'muted':v?'check-pass':'check-fail')+'">'+(v===null?'DATA NOT AVAILABLE':v?'✓ PASS':'✕ FAIL')+(vals[k]===null||vals[k]===undefined?'':' • '+Number(vals[k]).toFixed(2)+'%')+'</b></div>').join('')+'</div><p class="muted">Source: '+esc(x.source||"MCapital")+' • FY: '+esc(x.data_dates&&x.data_dates.financials||"N/A")+' • Bank-specific metrics are not mixed with the standard 11 checks.</p></article>';
+  }
+  const c=x.check||fundamentalCheck(x);
+  return '<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||"")+'</div><div class="muted">'+esc(x.company_type||"standard")+'</div></div><span class="pill '+(c.eligible?'':'demo')+'">'+(c.eligible?'11/11 PASS':c.unknown?'INCOMPLETE':'FILTER FAIL')+'</span></div><div class="metrics"><span>Checks passed<b>'+c.passed+'/11</b></span></div><div class="check-list">'+Object.entries(c.checks||{}).map(([k,v])=>{const na=(c.not_applicable||[]).includes(k);const nm=x.not_meaningful&&x.not_meaningful[k];const missing=v===null&&!na&&!nm;const label=k==="positive_fcf_3y"?"positive fcf 3y":k.replace(/_/g," ");return '<div class="check-row"><span>'+esc(label)+'</span><b class="'+(na||missing||nm?'muted':v?'check-pass':'check-fail')+'">'+(na?'NOT APPLICABLE':nm?'NOT MEANINGFUL':missing?'DATA NOT AVAILABLE':v?'✓ PASS':'✕ FAIL')+'</b></div>';}).join('')+'</div><p class="muted">Source: '+esc(x.source||"MCapital")+' • FY: '+esc(x.data_dates&&x.data_dates.financials||"N/A")+' • Holding: '+esc(x.data_dates&&x.data_dates.shareholding||"N/A")+' • Ratios: '+esc(x.data_dates&&x.data_dates.peer_ratios||"N/A")+(x.stale?' • STALE':'')+'</p></article>';
+ }).join(""):'<div class="empty"><b>No '+(fundamentalMode==="bank"?"banking":fundamentalMode==="other"?"non-banking":"fundamental")+' stocks loaded</b>Positional Scanner se stock select karke Fundamental dabayein.</div>';
 }
 function loadFundamentalQueue(){try{const rows=JSON.parse(localStorage.getItem("tdss_fundamental_queue_v1")||"[]");return Array.isArray(rows)?rows.filter(x=>x&&x.symbol):[];}catch(e){return [];}}
 const fundamentalLoading=new Set();
@@ -1060,8 +1119,18 @@ async function fetchMCapitalFundamental(symbol){
    const scan=(obj,depth=0)=>{if(!obj||typeof obj!=="object"||depth>5)return null;for(const [key,value] of Object.entries(obj)){const k=key.toLowerCase().replace(/[^a-z]/g,"");if(k.includes("pledge")&&(k.includes("pct")||k.includes("percent")||k.includes("percentage"))&&value!==null&&value!==undefined&&value!==""){const n=finite(value);if(n!==null)return n;}if(value&&typeof value==="object"){const found=scan(value,depth+1);if(found!==null)return found;}}return null;};
    pledgeValue=scan(holders)??scan(holding);
   }
+  const bankSources=[summary,f,growth,latest,d.ratios||{},d.banking||{},d.company||{}];
+  const bank_metrics={
+   nim:bankMetric(bankSources,["nim","netInterestMargin","netInterestMarginPct","netInterestMarginPercentage"]),
+   gnpa:bankMetric(bankSources,["gnpa","grossNpaPct","grossNpaPercentage","grossNpaPercent","grossNonPerformingAssetsPct"]),
+   nnpa:bankMetric(bankSources,["nnpa","netNpaPct","netNpaPercentage","netNpaPercent","netNonPerformingAssetsPct"]),
+   crar:bankMetric(bankSources,["crar","capitalAdequacyRatio","capitalAdequacyPct","capitalAdequacyPercentage","totalCapitalAdequacyRatio"]),
+   roa:bankMetric(bankSources,["roa","returnOnAssets","returnOnAssetsPct","returnOnAssetsPercentage"]),
+   roe:bankMetric(bankSources,["roe","returnOnEquity","returnOnEquityPct"]),
+   credit_growth:bankMetric(bankSources,["creditGrowth","creditGrowthPct","advancesGrowth","advancesGrowthPct","loanGrowth","loanGrowthPct"])
+  };
   const rowData={
-   sales_growth_3y:finite(growth.salesCagr3y),
+   bank_metrics,
    profit_growth_3y:finite(growth.profitCagr3y),
    eps_growth_3y:finite(epsGrowth3y),
    roce:finite(summary.roce??summary.ROCE??latest.roce??latest.ROCE??f.roce),
@@ -1082,6 +1151,8 @@ async function fetchMCapitalFundamental(symbol){
   Object.assign(row,rowData);
   row.company=d.company?.name||row.company||key;
   row.company_type=f.model||"standard";
+  row.is_bank=isBankFundamental(row);
+  row.bank_check=bankFundamentalCheck(row);
   row.source="MCapital";
   row.data_dates={financials:f.provenance?.latestFiscalYear?.period||latest.period||null,shareholding:holding.latest?.period||holding.period||null,peer_ratios:summary.dataAsOf?.pe?.date||summary.quote?.asOf||null};
   row.as_of=envelope.data?.meta?.as_of||summary.quote?.asOf||null;
@@ -1155,6 +1226,7 @@ document.addEventListener("input",event=>{
  },250);
 });
 document.addEventListener("click",event=>{
+ const fundamentalTab=event.target.closest("[data-fundamental-mode]");if(fundamentalTab){fundamentalMode=fundamentalTab.dataset.fundamentalMode||"all";renderFundamentalResults();return;}
  const add=event.target.closest("[data-add-search-stock]");if(add){addToWatchlist(add.dataset.addSearchStock,add.dataset.stockCompany||"");return;}
  if(event.target.closest("#newWatchlist")){addNewWatchlist();return;}
  const tab=event.target.closest("[data-watchlist-index]");if(tab){setActiveWatchlist(Number(tab.dataset.watchlistIndex));renderWatchlist();return;}
