@@ -750,7 +750,7 @@ function openModule(p){if(page==='dashboard')history.pushState({tdModule:p},'', 
 
 let td52Rows=[],td52Tab="FRESH_BREAKOUT",td52Busy=false;
 function render52WeekResults(){
- const out=$("#52weekResults");if(!out)return;
+ const out=document.getElementById("52weekResults");if(!out)return;
  const rows=td52Rows.filter(x=>x.category===td52Tab).sort((a,b)=>(b.score||0)-(a.score||0));
  out.innerHTML=rows.length?rows.map(x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||"NSE equity")+'</div></div><span class="pill">'+x.score+'/100</span></div><div class="metrics"><span>Close<b>₹'+Number(x.close).toFixed(2)+'</b></span><span>52W High<b>₹'+Number(x.high52).toFixed(2)+'</b></span><span>From High<b>'+Number(x.distHigh).toFixed(2)+'%</b></span><span>Vol / 20D<b>'+(x.volumeRatio==null?"—":x.volumeRatio.toFixed(2)+"x")+'</b></span><span>ATR 14<b>'+(x.atrPct==null?"—":x.atrPct.toFixed(2)+"%")+'</b></span><span>Range 20D<b>'+(x.rangePct==null?"—":x.rangePct.toFixed(2)+"%")+'</b></span></div><div class="check-list">'+(x.factors||[]).map(f=>'<div class="check-row"><span>'+esc(f.name)+'</span><b class="'+(f.pass?"check-pass":"check-fail")+'">'+(f.pass?"PASS":"—")+'</b></div>').join("")+'</div></article>').join(""):'<div class="empty"><b>No stocks in this category</b>Run the scan after connecting FYERS. No sample or estimated signals are shown.</div>';
 }
