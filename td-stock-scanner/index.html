@@ -769,13 +769,13 @@ async function run52WeekScan(){
   const universe=(marketData?.stocks||[]).filter(x=>x&&x.symbol).slice(0,100);
   if(!universe.length)throw Error("Verified NSE shortlist is not loaded yet. Open Intraday Stock once and retry.");
   const rows=new Array(universe.length);let next=0,done=0;
-  async function worker(){while(true){const i=next++;if(i>=universe.length)return;const stock=universe[i];try{const candles=await window.TDLiveScanner.history(stock.symbol,"D",366);rows[i]={...window.TD52WeekEngine.analyze(candles),symbol:stock.symbol,company:stock.company||stock.name||stock.symbol};}catch(e){rows[i]={symbol:stock.symbol,company:stock.company||stock.symbol,error:e.message||String(e),status:"INCOMPLETE"};}done++;if(status)status.textContent="Daily history scan: "+done+"/"+universe.length+" • "+(rows[i].status||"checked");}}
+  async function worker(){while(true){const i=next++;if(i>=universe.length)return;const stock=universe[i];try{const candles=await window.TDLiveScanner.history(stock.symbol,"D",430);rows[i]={...window.TD52WeekEngine.analyze(candles),symbol:stock.symbol,company:stock.company||stock.name||stock.symbol};}catch(e){rows[i]={symbol:stock.symbol,company:stock.company||stock.symbol,error:e.message||String(e),status:"INCOMPLETE"};}done++;if(status)status.textContent="Daily history scan: "+done+"/"+universe.length+" • "+(rows[i].status||"checked");}}
   await Promise.all([worker(),worker()]);
   td52Rows=rows.filter(x=>x&&x.eligible);
   const counts={FRESH_BREAKOUT:0,NEAR_BREAKOUT:0,STRONG_TREND:0};td52Rows.forEach(x=>counts[x.category]++);
   const saved={updated_at:new Date().toISOString(),scanned:universe.length,eligible:td52Rows.length,counts,rows:td52Rows};
   try{localStorage.setItem("tdss_52week_results_v1",JSON.stringify(saved));}catch(e){}
-  if(status)status.textContent="Completed "+universe.length+" shortlisted stocks • "+td52Rows.length+" qualified • Fresh "+counts.FRESH_BREAKOUT+" • Near "+counts.NEAR_BREAKOUT+" • Trend "+counts.STRONG_TREND;
+  const incomplete=rows.filter(x=>x&&x.status==="INCOMPLETE").length;const noSetup=rows.filter(x=>x&&!x.eligible&&x.status!=="INCOMPLETE").length;if(status)status.textContent="Completed "+universe.length+" shortlisted stocks • Qualified "+td52Rows.length+" • Incomplete "+incomplete+" • No setup "+noSetup+" • Fresh "+counts.FRESH_BREAKOUT+" • Near "+counts.NEAR_BREAKOUT+" • Trend "+counts.STRONG_TREND;
   render52WeekResults();
  }catch(e){if(status)status.textContent="Scan not completed: "+(e.message||String(e));}
  finally{td52Busy=false;if(btn&&btn.isConnected)btn.disabled=false;}
