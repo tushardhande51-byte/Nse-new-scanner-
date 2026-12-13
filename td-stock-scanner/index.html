@@ -1338,7 +1338,7 @@ function stopTDBackgroundScan(){
 function updateFyersConnectionIndicator(){
  const connected=/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"");
  const dot=$("#fyersConnectionDot"),label=$("#fyersConnectionLabel"),button=$("#connectFyers");
- const scanDot=$("#52weekFyersDot"),scanLabel=$("#52weekFyersLabel");
+ const scanDot=document.getElementById("52weekFyersDot"),scanLabel=document.getElementById("52weekFyersLabel");
  if(scanDot){scanDot.classList.toggle("connected",connected);scanDot.classList.toggle("disconnected",!connected);scanDot.setAttribute("aria-label",connected?"FYERS session saved":"FYERS disconnected");}
  if(scanLabel)scanLabel.textContent=connected?"FYERS Connected • Session saved":"FYERS disconnected • Connect FYERS before scanning.";
  if(dot){dot.classList.toggle("connected",connected);dot.classList.toggle("disconnected",!connected);}
