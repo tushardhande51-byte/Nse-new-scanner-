@@ -754,22 +754,24 @@ function render52WeekResults(){
  const rows=td52Rows.filter(x=>x.category===td52Tab).sort((a,b)=>(b.score||0)-(a.score||0));
  out.innerHTML=rows.length?rows.map(x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||"NSE equity")+'</div></div><span class="pill">'+x.score+'/100</span></div><div class="metrics"><span>Close<b>₹'+Number(x.close).toFixed(2)+'</b></span><span>52W High<b>₹'+Number(x.high52).toFixed(2)+'</b></span><span>From High<b>'+Number(x.distHigh).toFixed(2)+'%</b></span><span>Vol / 20D<b>'+(x.volumeRatio==null?"—":x.volumeRatio.toFixed(2)+"x")+'</b></span><span>ATR 14<b>'+(x.atrPct==null?"—":x.atrPct.toFixed(2)+"%")+'</b></span><span>Range 20D<b>'+(x.rangePct==null?"—":x.rangePct.toFixed(2)+"%")+'</b></span></div><div class="check-list">'+(x.factors||[]).map(f=>'<div class="check-row"><span>'+esc(f.name)+'</span><b class="'+(f.pass?"check-pass":"check-fail")+'">'+(f.pass?"PASS":"—")+'</b></div>').join("")+'</div></article>').join(""):'<div class="empty"><b>No stocks in this category</b>Run the scan after connecting FYERS. No sample or estimated signals are shown.</div>';
 }
+function set52WeekStatus(message){const label=document.getElementById("52weekFyersLabel"),status=document.getElementById("52weekStatus");if(label)label.textContent=message;else if(status)status.textContent=message;}
 function init52WeekModule(){
  const run=$("#run52WeekScan");if(!run)return;
+ updateFyersConnectionIndicator();
  document.querySelectorAll("[data-52tab]").forEach(b=>b.addEventListener("click",()=>{td52Tab=b.dataset["52tab"];document.querySelectorAll("[data-52tab]").forEach(x=>x.classList.toggle("active",x===b));render52WeekResults();}));
  run.addEventListener("click",run52WeekScan);
- try{const saved=JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");if(saved&&Array.isArray(saved.rows)){td52Rows=saved.rows;$("#52weekStatus").textContent="Saved scan from "+new Date(saved.updated_at).toLocaleString()+" • "+saved.scanned+" symbols";render52WeekResults();}}catch(e){}
+ try{const saved=JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");if(saved&&Array.isArray(saved.rows)){td52Rows=saved.rows;set52WeekStatus("Saved scan from "+new Date(saved.updated_at).toLocaleString()+" • "+saved.scanned+" symbols");render52WeekResults();}}catch(e){}
 }
 async function run52WeekScan(){
  if(td52Busy)return;td52Busy=true;const btn=$("#run52WeekScan"),status=$("#52weekStatus");if(btn)btn.disabled=true;
- if(status)status.textContent="Starting 52W High Scan… checking FYERS connection and NSE shortlist.";updateFyersConnectionIndicator();
+ set52WeekStatus("Starting 52W High Scan… checking FYERS connection and NSE shortlist.");updateFyersConnectionIndicator();
  try{
   const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
   if(!/^[a-f0-9]{64}$/.test(session))throw Error("FYERS connected nahi hai. Profile / Connection se FYERS connect karke retry karein.");
   if(!window.TDLiveScanner||typeof window.TDLiveScanner.history!=="function")throw Error("FYERS history module load nahi hua. App ko close karke dobara open karein.");
   if(!window.TD52WeekEngine||typeof window.TD52WeekEngine.analyze!=="function")throw Error("52W calculation engine load nahi hua. App update/reopen karein.");
   if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){
-   if(status)status.textContent="NSE shortlist load ho rahi hai…";
+   set52WeekStatus("NSE shortlist load ho rahi hai…");
    if(marketRefreshBusy){for(let n=0;n<40&&marketRefreshBusy;n++)await new Promise(resolve=>setTimeout(resolve,250));}
    if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){
     try{
@@ -786,17 +788,17 @@ async function run52WeekScan(){
   }
   const universe=(marketData.stocks||[]).filter(x=>x&&x.symbol).slice(0,100);
   if(!universe.length)throw Error("NSE shortlist mein valid symbols nahi mile. Intraday Stock module refresh karein.");
-  if(status)status.textContent="FYERS Connected • Scan running: 0/"+universe.length+" stocks • completed daily history fetch ho rahi hai…";
+  set52WeekStatus("FYERS Connected • Scan running: 0/"+universe.length+" stocks • completed daily history fetch ho rahi hai…");
   const rows=new Array(universe.length);let next=0,done=0;
-  async function worker(){while(true){const i=next++;if(i>=universe.length)return;const stock=universe[i];try{const candles=await window.TDLiveScanner.history(stock.symbol,"D",430);rows[i]={...window.TD52WeekEngine.analyze(candles),symbol:stock.symbol,company:stock.company||stock.name||stock.symbol};}catch(e){rows[i]={symbol:stock.symbol,company:stock.company||stock.symbol,error:e.message||String(e),status:"INCOMPLETE"};}done++;if(status)status.textContent="52W scan running: "+done+"/"+universe.length+" • "+(rows[i].status||"checked")+" • "+stock.symbol;}}
+  async function worker(){while(true){const i=next++;if(i>=universe.length)return;const stock=universe[i];try{const candles=await window.TDLiveScanner.history(stock.symbol,"D",430);rows[i]={...window.TD52WeekEngine.analyze(candles),symbol:stock.symbol,company:stock.company||stock.name||stock.symbol};}catch(e){rows[i]={symbol:stock.symbol,company:stock.company||stock.symbol,error:e.message||String(e),status:"INCOMPLETE"};}done++;set52WeekStatus("52W scan running: "+done+"/"+universe.length+" • "+(rows[i].status||"checked")+" • "+stock.symbol);}}
   await Promise.all([worker(),worker()]);
   td52Rows=rows.filter(x=>x&&x.eligible);
   const counts={FRESH_BREAKOUT:0,NEAR_BREAKOUT:0,STRONG_TREND:0};td52Rows.forEach(x=>counts[x.category]++);
   const saved={updated_at:new Date().toISOString(),scanned:universe.length,eligible:td52Rows.length,counts,rows:td52Rows};
   try{localStorage.setItem("tdss_52week_results_v1",JSON.stringify(saved));}catch(e){}
-  const incomplete=rows.filter(x=>x&&x.status==="INCOMPLETE").length;const noSetup=rows.filter(x=>x&&!x.eligible&&x.status!=="INCOMPLETE").length;if(status)status.textContent="FYERS Connected • Completed "+universe.length+" shortlisted stocks • Qualified "+td52Rows.length+" • Incomplete "+incomplete+" • No setup "+noSetup+" • Fresh "+counts.FRESH_BREAKOUT+" • Near "+counts.NEAR_BREAKOUT+" • Trend "+counts.STRONG_TREND;
+  const incomplete=rows.filter(x=>x&&x.status==="INCOMPLETE").length;const noSetup=rows.filter(x=>x&&!x.eligible&&x.status!=="INCOMPLETE").length;set52WeekStatus("FYERS Connected • Completed "+universe.length+" shortlisted stocks • Qualified "+td52Rows.length+" • Incomplete "+incomplete+" • No setup "+noSetup+" • Fresh "+counts.FRESH_BREAKOUT+" • Near "+counts.NEAR_BREAKOUT+" • Trend "+counts.STRONG_TREND);
   render52WeekResults();
- }catch(e){if(status)status.textContent="Scan not completed: "+(e.message||String(e));}
+ }catch(e){set52WeekStatus("Scan not completed: "+(e.message||String(e)));}
  finally{td52Busy=false;if(btn&&btn.isConnected)btn.disabled=false;}
 }
 
