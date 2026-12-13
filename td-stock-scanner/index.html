@@ -1024,7 +1024,7 @@ function fundamentalCheck(r){
 const BANK_SYMBOLS=new Set(["AUBANK","AXISBANK","BANDHANBNK","BANKBARODA","BANKINDIA","CANBK","CENTRALBK","CITYUNION","CSBBANK","DHANBANK","EQUITASBNK","FEDERALBNK","HDFCBANK","ICICIBANK","IDBI","IDFCFIRSTB","INDBANK","INDUSINDBK","J&KBANK","KARNATAKA","KOTAKBANK","MAHABANK","PNB","RBLBANK","SBIN","SOUTHBANK","TMB","UCOBANK","UNIONBANK","YESBANK","FINOPB"]);
 function isBankFundamental(r){
  const symbol=String(r.symbol||"").toUpperCase(),name=String(r.company||"").toLowerCase();
- return BANK_SYMBOLS.has(symbol)||/\\bbank\\b|banking company|small finance bank/.test(name);
+ return BANK_SYMBOLS.has(symbol)||/\bbank\b|banking company|small finance bank/.test(name);
 }
 function bankMetric(sources,aliases){
  const wanted=new Set(aliases.map(x=>x.toLowerCase().replace(/[^a-z0-9]/g,"")));
