@@ -77,6 +77,7 @@ module.exports = async function handler(req, res) {
     // Read that exact displayed value; never infer zero from missing data.
     const structured = result.structuredContent || parsed || {};
     let pledge = null;
+    let bankMetrics = {};
     const companyPage = structured.company && structured.company.page;
     if (companyPage && /^https:\/\/mcapital\.in\/company\//i.test(companyPage)) {
       try {
@@ -92,6 +93,18 @@ module.exports = async function handler(req, res) {
             .replace(/\s+/g, " ");
           const match = pageText.match(/Promoter\s+shares\s+pledged\s*([0-9]+(?:\.[0-9]+)?)\s*%/i);
           if (match) pledge = { percentage: Number(match[1]), source: "MCapital company page", period: structured.shareholding && structured.shareholding.period || null };
+          const pct = pattern => { const found = pageText.match(pattern); return found ? Number(found[1]) : null; };
+          bankMetrics = {
+            nim: pct(/(?:domestic\s+)?NIM\s+(?:at|of|is)\s*([0-9]+(?:\.[0-9]+)?)\s*%/i),
+            gnpa: pct(/GNPA\s+at\s+a\s+[^,.;]{0,60}?low\s+of\s+([0-9]+(?:\.[0-9]+)?)\s*%/i) ?? pct(/GNPA(?:\s+ratio)?\s+(?:at|of)\s*([0-9]+(?:\.[0-9]+)?)\s*%/i),
+            nnpa: pct(/net\s+NPA\s+to\s+([0-9]+(?:\.[0-9]+)?)\s*%/i) ?? pct(/NNPA(?:\s+ratio)?\s+(?:at|of)\s*([0-9]+(?:\.[0-9]+)?)\s*%/i),
+            crar: pct(/capital\s+adequacy\s+at\s+([0-9]+(?:\.[0-9]+)?)\s*%/i) ?? pct(/CRAR\s+(?:at|of)\s*([0-9]+(?:\.[0-9]+)?)\s*%/i),
+            roa: pct(/(?:H1\s+)?ROA\s+(?:at|of)\s+([0-9]+(?:\.[0-9]+)?)\s*%/i),
+            credit_growth: pct(/([0-9]+(?:\.[0-9]+)?)\s*[-–]\s*[0-9]+(?:\.[0-9]+)?\s*%\s*(?:full-year|annual)\s+credit\s+growth/i)
+          };
+          if (bankMetrics.credit_growth !== null && bankMetrics.credit_growth !== undefined) {
+            bankMetrics.credit_growth_source = "MCapital management guidance lower bound";
+          }
         }
       } catch (_) {
         // Keep pledge unavailable if the company page cannot be read.
@@ -103,6 +116,7 @@ module.exports = async function handler(req, res) {
       provider: "MCapital",
       symbol,
       pledge,
+      bank_metrics: bankMetrics,
       structuredContent: result.structuredContent || null,
       data: parsed || result.structuredContent || content,
       raw_content: parsed || result.structuredContent ? undefined : content
