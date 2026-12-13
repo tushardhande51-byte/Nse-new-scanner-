@@ -764,7 +764,9 @@ function init52WeekModule(){
 }
 async function run52WeekScan(){
  if(td52Busy)return;td52Busy=true;const btn=$("#run52WeekScan");if(btn)btn.disabled=true;
- set52WeekStatus("Starting 52W High Scan… checking FYERS connection and NSE shortlist.");updateFyersConnectionIndicator();
+ // Request the native foreground scan service before starting long-running FYERS history requests.
+ startTDBackgroundScan();
+ set52WeekStatus("Starting 52W High Scan… background service requested; checking FYERS connection and NSE shortlist.");updateFyersConnectionIndicator();
  try{
   const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
   if(!/^[a-f0-9]{64}$/.test(session))throw Error("FYERS connected nahi hai. Profile / Connection se FYERS connect karke retry karein.");
