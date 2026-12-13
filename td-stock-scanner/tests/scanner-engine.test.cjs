@@ -72,3 +72,27 @@ test("fundamental scanner can pass only with all eleven verified inputs",()=>{
   assert.equal(result.passed,11);
   assert.equal(result.eligible,true);
 });
+
+
+test("bank fundamental metric parser reads numeric values and labelled MCapital rows",()=>{
+  const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+  const start=html.indexOf("function bankMetric(");
+  const end=html.indexOf("function bankFundamentalCheck(",start);
+  assert.ok(start>=0&&end>start,"bankMetric parser must exist");
+  const bankMetric=new Function(html.slice(start,end)+"; return bankMetric;")();
+  const rows=[
+    {metric:"Net Interest Margin",value:"3.12%"},
+    {metric:"Gross NPA",value:"2.45"},
+    {metric:"Net NPA",value:"0.62%"},
+    {metric:"Capital Adequacy Ratio",value:"14.80%"},
+    {metric:"Return on Assets",value:"1.25%"},
+    {metric:"Credit Growth YoY",value:"12.40%"}
+  ];
+  const sources=[{data:{bankingMetrics:rows}}];
+  assert.equal(bankMetric(sources,["nim","netInterestMargin","netInterestMarginPct"]),3.12);
+  assert.equal(bankMetric(sources,["gnpa","grossNpa","grossNpaPct"]),2.45);
+  assert.equal(bankMetric(sources,["nnpa","netNpa","netNpaPct"]),0.62);
+  assert.equal(bankMetric(sources,["crar","capitalAdequacyRatio"]),14.8);
+  assert.equal(bankMetric(sources,["roa","returnOnAssets"]),1.25);
+  assert.equal(bankMetric(sources,["creditGrowth","creditGrowthYoY"]),12.4);
+});
