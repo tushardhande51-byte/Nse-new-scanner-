@@ -238,9 +238,18 @@
   let done=out.filter(Boolean).length,next=0;
   const historyCacheStats={hits:0,misses:0};
   if(typeof onProgress==="function")onProgress(done,selected.length,null,{stage:"quotes",quoteDone:0,quoteTotal:selected.length,cacheHits:0,cacheMisses:0});
-  const quoteRows=await quoteMany(selected,(quoteDone,quoteTotal)=>{
-   if(typeof onProgress==="function")onProgress(done,selected.length,null,{stage:"quotes",quoteDone,quoteTotal,cacheHits:historyCacheStats.hits,cacheMisses:historyCacheStats.misses});
-  });
+  let quoteRows=[],quoteFetchError=null;
+  try{
+   quoteRows=await quoteMany(selected,(quoteDone,quoteTotal)=>{
+    if(typeof onProgress==="function")onProgress(done,selected.length,null,{stage:"quotes",quoteDone,quoteTotal,cacheHits:historyCacheStats.hits,cacheMisses:historyCacheStats.misses});
+   });
+  }catch(error){
+   // A failed quote batch must not abort all 100 candle checks. Continue
+   // verifying candles; missing quote means the existing day-move rule fails
+   // closed for that symbol, so no incomplete-data stock can qualify.
+   quoteFetchError=error&&error.message?error.message:String(error);
+   if(typeof onProgress==="function")onProgress(done,selected.length,null,{stage:"quotes_error",quoteDone:0,quoteTotal:selected.length,error:quoteFetchError,cacheHits:historyCacheStats.hits,cacheMisses:historyCacheStats.misses});
+  }
   const quoteMap=new Map(quoteRows.filter(x=>x&&x.quote).map(x=>[x.symbol,x.quote]));
   if(typeof onProgress==="function")onProgress(done,selected.length,null,{stage:"candles",quoteDone:selected.length,quoteTotal:selected.length,cacheHits:historyCacheStats.hits,cacheMisses:historyCacheStats.misses});
   const expectedSide=direction=>direction==="UP"?"ABOVE":"BELOW";
@@ -325,7 +334,7 @@
   await Promise.all(Array.from({length:4},worker));
   const rows=out.filter(Boolean);
   const result={session_date:today,updated_at:new Date().toISOString(),source:"Pre-market Monthly/Weekly/Daily shortlist + FYERS completed hourly, 15-minute and 5-minute verification",
-   history_cache:historyCacheStats,shortlist_count:selected.length,checked_count:rows.length,
+   history_cache:historyCacheStats,quote_fetch_error:quoteFetchError,shortlist_count:selected.length,checked_count:rows.length,
    matched_up_count:rows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="UP").length,
    matched_down_count:rows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="DOWN").length,
    mismatch_count:rows.filter(x=>x.status==="DIRECTION_MISMATCH").length,
