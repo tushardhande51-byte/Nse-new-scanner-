@@ -1400,15 +1400,28 @@ window.handleFyersHandoff=async function(code){
   // A newly saved FYERS session must trigger today's opening verification even
   // when the shortlist finished loading before the OAuth handoff returned.
   marketOpeningAutoAttempted=false;
+  const scanStatus=$("#homeOpeningTrendStatus")||$("#openingTrendStatus");
+  if(scanStatus)scanStatus.textContent="FYERS secure session saved. 100-stock shortlist check ho rahi hai…";
   startTDBackgroundScan();
   startMarketAutoRefresh();
-  if(marketData&&Array.isArray(marketData.stocks)&&marketData.stocks.length)maybeAutoRunOpeningTrend();
-  fetchMarketScan();
-  // fetchMarketScan may already be busy; retry the auto-start after its current
-  // request settles. maybeAutoRunOpeningTrend is guarded against duplicate runs.
-  setTimeout(maybeAutoRunOpeningTrend,1500);
-  setTimeout(maybeAutoRunOpeningTrend,5000);
-  alert("FYERS connected. Opening verification will start automatically after 10:01 AM when the 100-stock shortlist is ready.");
+  // Wait for any dashboard shortlist request already in flight. The old
+  // fire-and-forget call could return early while marketRefreshBusy was true,
+  // leaving the auto-start waiting forever with no fresh completion callback.
+  for(let n=0;n<40&&marketRefreshBusy;n++)await new Promise(resolve=>setTimeout(resolve,250));
+  if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length)await fetchMarketScan();
+  if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){
+   if(scanStatus)scanStatus.textContent="FYERS session saved, but 100-stock shortlist load nahi hui. Internet/shortlist source check karke Refresh karein.";
+   throw new Error("FYERS connected, but the 100-stock shortlist could not be loaded.");
+  }
+  if(marketData.stocks.length<100&&scanStatus)scanStatus.textContent="Shortlist loaded: "+marketData.stocks.length+" stocks. Available stocks verify honge.";
+  else if(scanStatus)scanStatus.textContent="FYERS session saved • 100-stock shortlist ready. Verification trigger ho rahi hai…";
+  if(marketIstTime()>="10:01")maybeAutoRunOpeningTrend();
+  // Keep retrying after WebView returns from the external FYERS browser and
+  // after the shortlist request settles; guards prevent duplicate scans.
+  setTimeout(maybeAutoRunOpeningTrend,1000);
+  setTimeout(maybeAutoRunOpeningTrend,3000);
+  setTimeout(maybeAutoRunOpeningTrend,7000);
+  alert("FYERS secure session saved. Intraday verification will start automatically after 10:01 AM when the shortlist is ready.");
   if(page==="watchlist")refreshWatchlistQuotes();
   return true;
  }catch(error){alert("FYERS app connection: "+(error.message||"Please connect again."));return false;}
