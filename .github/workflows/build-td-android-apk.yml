@@ -132,11 +132,29 @@ jobs:
                   String code = uri.getQueryParameter("code");
                   if (code == null || !code.matches("[a-f0-9]{64}")) return;
                   String javascript = "window.handleFyersHandoff && window.handleFyersHandoff('" + code + "')";
-                  new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                  // WebView startup time varies by device/network. Retry until
+                  // the JS handoff handler exists instead of firing once and losing
+                  // the single-use code before the app has loaded.
+                  Handler handler = new Handler(Looper.getMainLooper());
+                  Runnable[] retry = new Runnable[1];
+                  final int[] attempts = {0};
+                  retry[0] = () -> {
                       if (getBridge() != null && getBridge().getWebView() != null) {
-                          getBridge().getWebView().evaluateJavascript(javascript, null);
+                          getBridge().getWebView().evaluateJavascript(
+                              "(typeof window.handleFyersHandoff === 'function') ? 'READY' : 'WAIT'",
+                              value -> {
+                                  if ("\\"READY\\"".equals(value)) {
+                                      getBridge().getWebView().evaluateJavascript(javascript, null);
+                                  } else if (++attempts[0] < 20) {
+                                      handler.postDelayed(retry[0], 750);
+                                  }
+                              }
+                          );
+                      } else if (++attempts[0] < 20) {
+                          handler.postDelayed(retry[0], 750);
                       }
-                  }, 1800);
+                  };
+                  handler.postDelayed(retry[0], 500);
               }
           }
           JAVA
