@@ -907,26 +907,41 @@ function renderOpeningTrendResult(){
 async function runOpeningTrendVerification(autoRun=false){
  if(marketOpeningBusy)return;
  const status=$("#homeOpeningTrendStatus")||$("#openingTrendStatus");
- if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){if(status)status.textContent="100-stock shortlist abhi load nahi hui. Refresh karke dobara try karein.";return;}
- if(marketIstTime()<"10:01"){if(status)status.textContent="10:01 AM se pehle 09:15, 09:30 aur 09:45 ki teenon completed candles available nahi hongi.";return;}
- if(!localStorage.getItem("tdss_fyers_app_session_v1")){if(status)status.innerHTML='100 stocks verify karne ke liye pehle <button class="chip" id="connectFyers">Connect FYERS</button> karein.';return;}
+ const setStatus=message=>{if(status)status.textContent=message;};
+ if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){setStatus("WAITING: 100-stock shortlist load nahi hui. Network check karke Refresh karein.");return;}
+ if(marketIstTime()<"10:01"){setStatus("WAITING: 10:01 AM ke baad 3 completed 15-minute candles verify hongi.");return;}
+ const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
+ if(!/^[a-f0-9]{64}$/.test(session)){setStatus("FYERS SESSION INVALID / EXPIRED: Disconnect karke FYERS dobara Connect karein.");marketOpeningAutoAttempted=false;return;}
  if(autoRun){const saved=loadOpeningTrendResult();if(saved&&saved.auto_run===true){marketOpeningResult=saved;marketOpeningAutoAttempted=true;renderOpeningTrendResult();return;}}
  marketOpeningBusy=true;if(autoRun)marketOpeningAutoAttempted=true;
  const button=$("#runOpeningTrend");if(button){button.disabled=true;button.textContent="Verifying…";}
- if(status)status.textContent="FYERS se 100 stocks ke 15-minute candles check ho rahe hain: 0/"+Math.min(100,marketData.stocks.length);
+ setStatus("STARTING: FYERS connection verified. 100 stocks ke candles load ho rahe hain…");
  try{
-  const result=await window.TDLiveScanner.scanOpeningTrend(marketData.stocks,(done,total)=>{if(status)status.textContent="Trend verification in progress: "+done+"/"+total+" stocks checked…";});
+  const result=await window.TDLiveScanner.scanOpeningTrend(marketData.stocks,(done,total,row,stats)=>{
+   const cache=stats?" • Cache "+stats.cacheHits+" hit / "+stats.cacheMisses+" fetch":"";
+   setStatus("VERIFYING: "+done+"/"+total+" stocks checked"+cache+(row&&row.error?" • Last error: "+row.error:""));
+  });
   result.auto_run=!!autoRun;
   marketOpeningResult=result;
   try{localStorage.setItem("tdss_opening_trend_v1",JSON.stringify(result));}catch(e){}
   renderOpeningTrendResult();
- }catch(error){if(autoRun)marketOpeningAutoAttempted=false;if(status)status.textContent=error.message||"Opening trend verification failed. Please retry.";}
- finally{marketOpeningBusy=false;if(button){button.disabled=false;button.textContent="Verify 100 stocks now";}}
+ }catch(error){
+  marketOpeningAutoAttempted=false;
+  setStatus("VERIFICATION FAILED: "+(error.message||"Unknown error")+". Retry karein; filters unchanged hain.");
+ }finally{marketOpeningBusy=false;if(button){button.disabled=false;button.textContent="Verify 100 stocks now";}}
 }
 function maybeAutoRunOpeningTrend(){
  if(marketOpeningBusy||marketOpeningAutoAttempted)return;
- if(marketIstTime()<"10:01"||!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length)return;
- if(!/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))return;
+ if(marketIstTime()<"10:01")return;
+ if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){
+  const status=$("#homeOpeningTrendStatus")||$("#openingTrendStatus");if(status)status.textContent="WAITING: 100-stock shortlist load ho rahi hai…";
+  return;
+ }
+ const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
+ if(!/^[a-f0-9]{64}$/.test(session)){
+  const status=$("#homeOpeningTrendStatus")||$("#openingTrendStatus");if(status)status.textContent="FYERS session valid nahi hai. Dobara Connect FYERS karein.";
+  return;
+ }
  const saved=loadOpeningTrendResult();
  if(saved&&saved.auto_run===true){marketOpeningResult=saved;renderOpeningTrendResult();marketOpeningAutoAttempted=true;return;}
  runOpeningTrendVerification(true);
