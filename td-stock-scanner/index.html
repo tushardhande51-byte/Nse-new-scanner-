@@ -1368,10 +1368,18 @@ window.handleFyersHandoff=async function(code){
   if(!response.ok||!data.ok||! /^[a-f0-9]{64}$/.test(String(data.session||"")))throw new Error(data.error||"Secure FYERS connection failed");
   localStorage.setItem("tdss_fyers_app_session_v1",data.session);
   updateFyersConnectionIndicator();
+  // A newly saved FYERS session must trigger today's opening verification even
+  // when the shortlist finished loading before the OAuth handoff returned.
+  marketOpeningAutoAttempted=false;
   startTDBackgroundScan();
-  fetchMarketScan();
   startMarketAutoRefresh();
-  alert("FYERS connected. Background monitoring started. 100-stock verification will auto-run after 10:01 AM when the shortlist is ready.");
+  if(marketData&&Array.isArray(marketData.stocks)&&marketData.stocks.length)maybeAutoRunOpeningTrend();
+  fetchMarketScan();
+  // fetchMarketScan may already be busy; retry the auto-start after its current
+  // request settles. maybeAutoRunOpeningTrend is guarded against duplicate runs.
+  setTimeout(maybeAutoRunOpeningTrend,1500);
+  setTimeout(maybeAutoRunOpeningTrend,5000);
+  alert("FYERS connected. Opening verification will start automatically after 10:01 AM when the 100-stock shortlist is ready.");
   if(page==="watchlist")refreshWatchlistQuotes();
   return true;
  }catch(error){alert("FYERS app connection: "+(error.message||"Please connect again."));return false;}
