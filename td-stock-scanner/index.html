@@ -903,7 +903,7 @@ function renderOpeningTrendResult(){
   return;
  }
  marketOpeningResult=result;
- status.textContent="100 Stock Screener Complete • Verified "+result.checked_count+"/"+result.shortlist_count+" • "+new Date(result.updated_at).toLocaleString()+" • "+result.source;
+ status.textContent=(result.quote_fetch_error?"WARNING: FYERS quote batch failed ("+result.quote_fetch_error+"). Candle checks completed, but day-move confirmation remains failed where quote data is missing. • ":"")+"100 Stock Screener Complete • Verified "+result.checked_count+"/"+result.shortlist_count+" • "+new Date(result.updated_at).toLocaleString()+" • "+result.source;
  out.innerHTML='<div class="stats"><div class="stat"><span>Verified UP</span><strong>'+result.matched_up_count+'</strong></div><div class="stat"><span>Verified DOWN</span><strong>'+result.matched_down_count+'</strong></div><div class="stat"><span>Data errors / no confirmation</span><strong>'+(result.data_error_count+result.no_confirmation_count+result.mismatch_count)+'</strong></div></div>';
  renderTrendFolders();
 }
@@ -926,7 +926,8 @@ async function runOpeningTrendVerification(autoRun=false){
   const result=await window.TDLiveScanner.scanOpeningTrend(marketData.stocks,(done,total,row,stats)=>{
    const remaining=Math.max(0,total-done);
    const cache=stats?" • Cache "+stats.cacheHits+" hit / "+stats.cacheMisses+" fetch":"";
-   if(stats&&stats.stage==="quotes")setStatus("FETCHING FYERS QUOTES: "+(stats.quoteDone||0)+"/"+(stats.quoteTotal||total)+" batches prepared • Stock verification will start next.");
+   if(stats&&stats.stage==="quotes")setStatus("FETCHING FYERS QUOTES: "+(stats.quoteDone||0)+"/"+(stats.quoteTotal||total)+" symbols prepared • Stock verification will start next.");
+   else if(stats&&stats.stage==="quotes_error")setStatus("FYERS QUOTE ERROR: "+(stats.error||"Quote request failed")+". Candle checks continue; missing quote will NOT pass day-move filter.");
    else if(stats&&stats.stage==="candles")setStatus("QUOTES READY • Starting hourly, 15-minute and 5-minute candle checks…");
    else setStatus("VERIFYING STOCKS: "+done+"/"+total+" complete • "+remaining+" remaining"+cache+(row&&row.error?" • Last error: "+row.error:""));
   });
