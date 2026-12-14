@@ -524,7 +524,7 @@ nav button{color:#94a9c2!important}nav button.active{color:#18c9e8!important}
 
 <script>
 const $=s=>document.querySelector(s);let dataset={};let watchSymbolSearchTimer=null;let filter='all';let page='dashboard';let fundamentalRows=[];let fundamentalMode="all";let watchlists=loadWatchlists();let activeWatchlistIndex=0;let watchlist=watchlists[0];let liveQuotes={};let quoteRefreshTimer=null;let quoteRefreshBusy=false;let lastQuoteRefreshAt=0;let marketData=null;let marketCategory="cash";let marketRefreshTimer=null;let marketRefreshBusy=false;
-let indexQuotes={},indexRefreshBusy=false,indexRefreshTimer=null;let marketOpeningResult=null,marketOpeningBusy=false,marketOpeningAutoAttempted=false,marketOpeningTimer=null;let marketLiveTimer=null,marketLiveBusy=false,marketLiveSnapshot=null;
+let indexQuotes={},indexRefreshBusy=false,indexRefreshTimer=null;let marketOpeningResult=null,marketOpeningBusy=false,marketOpeningAutoAttempted=false,marketOpeningTimer=null,marketOpeningStatusMessage="";let marketLiveTimer=null,marketLiveBusy=false,marketLiveSnapshot=null;
 async function refreshIndexQuotes(){
  if(indexRefreshBusy)return;
  indexRefreshBusy=true;
@@ -897,7 +897,7 @@ function renderOpeningTrendResult(){
  if(marketOpeningBusy)return;
  const result=marketOpeningResult||loadOpeningTrendResult();
  if(!result){
-  status.textContent=marketIstTime()<"10:01"?"10:01 AM par 09:15, 09:30 aur 09:45 ki teenon completed 15-minute candles close hone ke baad verification start hogi.":"FYERS connected ho to 100 stocks ki verification automatically start hogi.";
+  status.textContent=marketOpeningStatusMessage||(marketIstTime()<"10:01"?"10:01 AM par 09:15, 09:30 aur 09:45 ki teenon completed 15-minute candles close hone ke baad verification start hogi.":"Intraday verification abhi start nahi hui. FYERS session aur 100-stock shortlist check ho rahi hai.");
   out.innerHTML="";
   renderTrendFolders();
   return;
@@ -910,7 +910,7 @@ function renderOpeningTrendResult(){
 async function runOpeningTrendVerification(autoRun=false){
  if(marketOpeningBusy)return;
  const status=$("#homeOpeningTrendStatus")||$("#openingTrendStatus");
- const setStatus=message=>{if(status)status.textContent=message;};
+ const setStatus=message=>{marketOpeningStatusMessage=message;if(status)status.textContent=message;};
  if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){setStatus("WAITING: 100-stock shortlist load nahi hui. Network check karke Refresh karein.");return;}
  if(marketIstTime()<"10:01"){setStatus("WAITING: 10:01 AM ke baad 3 completed 15-minute candles verify hongi.");return;}
  const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
@@ -926,7 +926,9 @@ async function runOpeningTrendVerification(autoRun=false){
   const result=await window.TDLiveScanner.scanOpeningTrend(marketData.stocks,(done,total,row,stats)=>{
    const remaining=Math.max(0,total-done);
    const cache=stats?" • Cache "+stats.cacheHits+" hit / "+stats.cacheMisses+" fetch":"";
-   setStatus("VERIFYING: "+done+"/"+total+" complete • "+remaining+" remaining"+cache+(row&&row.error?" • Last error: "+row.error:""));
+   if(stats&&stats.stage==="quotes")setStatus("FETCHING FYERS QUOTES: "+(stats.quoteDone||0)+"/"+(stats.quoteTotal||total)+" batches prepared • Stock verification will start next.");
+   else if(stats&&stats.stage==="candles")setStatus("QUOTES READY • Starting hourly, 15-minute and 5-minute candle checks…");
+   else setStatus("VERIFYING STOCKS: "+done+"/"+total+" complete • "+remaining+" remaining"+cache+(row&&row.error?" • Last error: "+row.error:""));
   });
   result.auto_run=!!autoRun;
   marketOpeningResult=result;
@@ -941,12 +943,19 @@ function maybeAutoRunOpeningTrend(){
  if(marketOpeningBusy||marketOpeningAutoAttempted)return;
  if(marketIstTime()<"10:01")return;
  if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){
-  const status=$("#homeOpeningTrendStatus")||$("#openingTrendStatus");if(status)status.textContent="WAITING: 100-stock shortlist load ho rahi hai…";
-  return;
+  const cached=loadSavedMarketScan();
+  if(cached&&Array.isArray(cached.stocks)&&cached.stocks.length)marketData=cached;
+  else{
+   marketOpeningStatusMessage="WAITING: 100-stock shortlist load nahi hui. Refreshing shortlist…";
+   const status=$("#homeOpeningTrendStatus")||$("#openingTrendStatus");if(status)status.textContent=marketOpeningStatusMessage;
+   if(!marketRefreshBusy)fetchMarketScan().then(()=>{if(marketData&&marketData.stocks&&marketData.stocks.length)maybeAutoRunOpeningTrend();});
+   return;
+  }
  }
  const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
  if(!/^[a-f0-9]{64}$/.test(session)){
-  const status=$("#homeOpeningTrendStatus")||$("#openingTrendStatus");if(status)status.textContent="FYERS session valid nahi hai. Dobara Connect FYERS karein.";
+  marketOpeningStatusMessage="FYERS session token missing/invalid. FYERS ko Disconnect karke dobara Connect karein.";
+  const status=$("#homeOpeningTrendStatus")||$("#openingTrendStatus");if(status)status.textContent=marketOpeningStatusMessage;
   return;
  }
  const saved=loadOpeningTrendResult();
