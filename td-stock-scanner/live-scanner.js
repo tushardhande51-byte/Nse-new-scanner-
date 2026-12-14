@@ -58,9 +58,8 @@
   while(activeFyersRequests>=MAX_CONCURRENT_FYERS_REQUESTS)await wait(20);
   activeFyersRequests++;
   try{
-   const pause=Math.max(0,REQUEST_GAP_MS-(Date.now()-lastFyersRequestAt));
-   if(pause)await wait(pause);
-   lastFyersRequestAt=Date.now();
+   // fetchJsonNow owns the global 250ms request gate. Do not wait here too:
+   // the previous wrapper waited twice per request and unnecessarily halved throughput.
    return await fetchJsonNow(url,timeoutMs);
   }finally{activeFyersRequests=Math.max(0,activeFyersRequests-1);}
  }
