@@ -760,11 +760,12 @@ function init52WeekModule(){
  const status=$("#52weekStatus");if(!status)return;
  updateFyersConnectionIndicator();
  try{const saved=JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");if(saved&&Array.isArray(saved.rows)){td52Rows=saved.rows;set52WeekStatus("Last saved scan: "+new Date(saved.updated_at).toLocaleString()+" • "+saved.scanned+" symbols");render52WeekResults();}}catch(e){}
- // Opening this module starts the scan; qualified stocks render after each completed stock.
- Promise.resolve().then(()=>run52WeekScan());
+ // The scan may already be running from FYERS auto-connect / app startup.
+ if(td52Busy)set52WeekStatus("Automatic pre-scan running • qualified stocks appear as each check completes.");
+ else Promise.resolve().then(()=>run52WeekScan());
 }
 async function run52WeekScan(){
- if(td52Busy)return;td52Busy=true;
+ if(td52Busy){set52WeekStatus("Automatic 52W pre-scan already running…");return;}td52Busy=true;
  // Request the native foreground scan service before starting long-running FYERS history requests.
  startTDBackgroundScan();
  set52WeekStatus("Starting 52W High Scan… background service requested; checking FYERS connection and NSE shortlist.");updateFyersConnectionIndicator();
@@ -1429,6 +1430,8 @@ window.handleFyersHandoff=async function(code){
   }
   if(marketData.stocks.length<100&&scanStatus)scanStatus.textContent="Shortlist loaded: "+marketData.stocks.length+" stocks. Available stocks verify honge.";
   else if(scanStatus)scanStatus.textContent="FYERS session saved • 100-stock shortlist ready. Verification trigger ho rahi hai…";
+  // FYERS is connected and the exact shortlist is ready: pre-scan 52W automatically.
+  Promise.resolve().then(()=>run52WeekScan());
   if(marketIstTime()>="10:01")maybeAutoRunOpeningTrend();
   // Keep retrying after WebView returns from the external FYERS browser and
   // after the shortlist request settles; guards prevent duplicate scans.
@@ -1525,7 +1528,11 @@ syncThemeColor();window.matchMedia?.("(prefers-color-scheme: light)").addEventLi
 
 loadData();
 updateFyersConnectionIndicator();
-if(/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))startTDBackgroundScan();
+if(/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"")){
+ startTDBackgroundScan();
+ // Resume / refresh the 52W scan automatically when app opens with a valid FYERS session.
+ Promise.resolve().then(()=>run52WeekScan());
+}
 startIndexAutoRefresh();
 startHomeMarketLive();
 window.addEventListener("popstate",()=>{if(page!=="dashboard"){page="dashboard";$("#module").classList.add("hidden");$("#dashboard").classList.remove("hidden");startHomeMarketLive();}});
