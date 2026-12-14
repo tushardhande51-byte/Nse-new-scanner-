@@ -143,7 +143,7 @@ jobs:
                           getBridge().getWebView().evaluateJavascript(
                               "(typeof window.handleFyersHandoff === 'function') ? 'READY' : 'WAIT'",
                               value -> {
-                                  if ("\\"READY\\"".equals(value)) {
+                                  if (value != null && value.contains("READY")) {
                                       getBridge().getWebView().evaluateJavascript(javascript, null);
                                   } else if (++attempts[0] < 20) {
                                       handler.postDelayed(retry[0], 750);
