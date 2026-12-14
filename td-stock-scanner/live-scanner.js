@@ -25,8 +25,8 @@
   if(!/^[a-f0-9]{64}$/.test(token))throw new Error("FYERS app session missing. Connect FYERS again.");
   return {"X-TD-Fyers-Session":token};
  }
- let fyersRequestQueue=Promise.resolve(),lastFyersRequestAt=0;
- const REQUEST_GAP_MS=450;
+ let activeFyersRequests=0,lastFyersRequestAt=0;
+ const MAX_CONCURRENT_FYERS_REQUESTS=4,REQUEST_GAP_MS=250;
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  async function fetchJsonNow(url,timeoutMs){
   let lastError=null;
@@ -54,10 +54,15 @@
   }
   throw lastError||new Error("FYERS request failed");
  }
- function fetchJson(url,timeoutMs=25000){
-  const task=fyersRequestQueue.then(()=>fetchJsonNow(url,timeoutMs),()=>fetchJsonNow(url,timeoutMs));
-  fyersRequestQueue=task.catch(()=>{});
-  return task;
+ async function fetchJson(url,timeoutMs=25000){
+  while(activeFyersRequests>=MAX_CONCURRENT_FYERS_REQUESTS)await wait(20);
+  activeFyersRequests++;
+  try{
+   const pause=Math.max(0,REQUEST_GAP_MS-(Date.now()-lastFyersRequestAt));
+   if(pause)await wait(pause);
+   lastFyersRequestAt=Date.now();
+   return await fetchJsonNow(url,timeoutMs);
+  }finally{activeFyersRequests=Math.max(0,activeFyersRequests-1);}
  }
  async function history(symbol,resolution,days){
   const to=new Date(),from=new Date(to.getTime()-days*86400000);
@@ -107,7 +112,7 @@
   if(!Array.isArray(data.d)||!data.d.length||!data.d[0].v)throw new Error("No live quote returned for "+clean);
   return data.d[0].v;
  }
- async function quoteMany(symbols){if(!Array.isArray(symbols)||!symbols.length)throw new Error("No symbols supplied for live quote refresh");const clean=symbols.map(x=>String(x&&x.symbol||x||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"")).filter(x=>/^[A-Z0-9&._-]{1,32}$/.test(x));const quotes=new Map();for(let i=0;i<clean.length;i+=50){const chunk=clean.slice(i,i+50),names=chunk.map(x=>"NSE:"+x+"-EQ"),data=await fetchJson(API+"/quotes?symbols="+encodeURIComponent(names.join(",")));if(!Array.isArray(data.d))throw new Error("FYERS returned an invalid batch quote response");for(const item of data.d){const raw=String(item&&(item.n||item.v&&item.v.symbol)||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");if(item&&item.v&&raw)quotes.set(raw,item.v);}}return clean.map(symbol=>({symbol,quote:quotes.get(symbol)||null,error:quotes.has(symbol)?null:"No live quote returned"}));}
+ async function quoteMany(symbols,onBatch){if(!Array.isArray(symbols)||!symbols.length)throw new Error("No symbols supplied for live quote refresh");const clean=symbols.map(x=>String(x&&x.symbol||x||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"")).filter(x=>/^[A-Z0-9&._-]{1,32}$/.test(x));const quotes=new Map();for(let i=0;i<clean.length;i+=50){const chunk=clean.slice(i,i+50),names=chunk.map(x=>"NSE:"+x+"-EQ"),data=await fetchJson(API+"/quotes?symbols="+encodeURIComponent(names.join(",")));if(!Array.isArray(data.d))throw new Error("FYERS returned an invalid batch quote response");for(const item of data.d){const raw=String(item&&(item.n||item.v&&item.v.symbol)||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");if(item&&item.v&&raw)quotes.set(raw,item.v);}if(typeof onBatch==="function")onBatch(Math.min(i+chunk.length,clean.length),clean.length);}return clean.map(symbol=>({symbol,quote:quotes.get(symbol)||null,error:quotes.has(symbol)?null:"No live quote returned"}));}
  async function pool(items,limit,fn){
   const out=new Array(items.length);let next=0;
   async function worker(){while(true){const i=next++;if(i>=items.length)return;try{out[i]=await fn(items[i],i);}catch(e){out[i]={error:e.message||String(e),symbol:items[i].symbol||items[i]};}}}
@@ -223,8 +228,12 @@
   for(let i=0;i<selected.length;i++)out[i]=checkpoint.rows[i]||null;
   let done=out.filter(Boolean).length,next=0;
   const historyCacheStats={hits:0,misses:0};
-  const quoteRows=await quoteMany(selected);
+  if(typeof onProgress==="function")onProgress(done,selected.length,null,{stage:"quotes",quoteDone:0,quoteTotal:selected.length,cacheHits:0,cacheMisses:0});
+  const quoteRows=await quoteMany(selected,(quoteDone,quoteTotal)=>{
+   if(typeof onProgress==="function")onProgress(done,selected.length,null,{stage:"quotes",quoteDone,quoteTotal,cacheHits:historyCacheStats.hits,cacheMisses:historyCacheStats.misses});
+  });
   const quoteMap=new Map(quoteRows.filter(x=>x&&x.quote).map(x=>[x.symbol,x.quote]));
+  if(typeof onProgress==="function")onProgress(done,selected.length,null,{stage:"candles",quoteDone:selected.length,quoteTotal:selected.length,cacheHits:historyCacheStats.hits,cacheMisses:historyCacheStats.misses});
   const expectedSide=direction=>direction==="UP"?"ABOVE":"BELOW";
   const sideOf=(close,reference)=>!finite(close)||!finite(reference)?"UNKNOWN":close>reference?"ABOVE":close<reference?"BELOW":"EQUAL";
   function volumeStats(rows){
@@ -304,7 +313,7 @@
    }
   }
   if(typeof onProgress==="function")onProgress(done,selected.length,null,{cacheHits:0,cacheMisses:0,resumed:done});
-  await Promise.all(Array.from({length:2},worker));
+  await Promise.all(Array.from({length:4},worker));
   const rows=out.filter(Boolean);
   const result={session_date:today,updated_at:new Date().toISOString(),source:"Pre-market Monthly/Weekly/Daily shortlist + FYERS completed hourly, 15-minute and 5-minute verification",
    history_cache:historyCacheStats,shortlist_count:selected.length,checked_count:rows.length,
