@@ -177,12 +177,42 @@
   const rows=await pool(selected,2,item=>scanOne(item,mode));
   return {rows,scanned:selected.length,omitted:Math.max(0,watchlist.length-selected.length),updated_at:new Date().toISOString()};
  }
+ const OPENING_HISTORY_CACHE_PREFIX="tdss_intraday_history_v1_";
+ function openingHistoryCacheValid(entry,resolution,now){
+  if(!entry||entry.tradeDate!==dateString(now)||!Array.isArray(entry.candles)||!entry.candles.length)return false;
+  const phase=timeString(now)>="15:30"?"closed":"open";
+  if(entry.phase!==phase)return false;
+  if(["5","15","60"].includes(String(resolution))){
+   const last=entry.candles[entry.candles.length-1];
+   if(!last||last.date!==dateString(now))return false;
+   const interval=Number(resolution),lastStart=Number(last.time.slice(0,2))*60+Number(last.time.slice(3,5));
+   const nowTime=timeString(now),nowMinutes=Number(nowTime.slice(0,2))*60+Number(nowTime.slice(3,5));
+   if(nowMinutes>=lastStart+(interval*2))return false;
+  }
+  return true;
+ }
+ function readOpeningHistoryCache(symbol,resolution,now){
+  try{const entry=JSON.parse(localStorage.getItem(OPENING_HISTORY_CACHE_PREFIX+symbol+"_"+resolution)||"null");return openingHistoryCacheValid(entry,resolution,now)?entry.candles:null;}catch(e){return null;}
+ }
+ function saveOpeningHistoryCache(symbol,resolution,candles,now){
+  if(!Array.isArray(candles)||!candles.length||candles.some(c=>!c||c.completed!==true))return;
+  try{localStorage.setItem(OPENING_HISTORY_CACHE_PREFIX+symbol+"_"+resolution,JSON.stringify({tradeDate:dateString(now),phase:timeString(now)>="15:30"?"closed":"open",savedAt:new Date().toISOString(),candles:candles.slice(-500)}));}catch(e){}
+ }
+ async function openingHistory(symbol,resolution,days,now,stats){
+  const cached=readOpeningHistoryCache(symbol,resolution,now);
+  if(cached){stats.hits++;return cached;}
+  stats.misses++;
+  const candles=await history(symbol,resolution,days);
+  saveOpeningHistoryCache(symbol,resolution,candles,now);
+  return candles;
+ }
  async function scanOpeningTrend(shortlist,onProgress){
   if(!Array.isArray(shortlist)||!shortlist.length)throw new Error("100-stock trend shortlist is not loaded yet.");
   if(!localStorage.getItem("tdss_fyers_app_session_v1"))throw new Error("Connect FYERS first to verify the 100 stocks.");
   const now=new Date();
   if(timeString(now)<"10:01")throw new Error("10:01 AM se pehle full verification nahi ho sakta. 10:01 ke baad try karein.");
   const selected=shortlist.slice(0,100),today=dateString(now),out=new Array(selected.length);
+  const historyCacheStats={hits:0,misses:0};
   let next=0,done=0;
   let quoteRows=[];try{quoteRows=await quoteMany(selected);}catch(e){}
   const quoteMap=new Map(quoteRows.filter(x=>x&&x.quote).map(x=>[x.symbol,x.quote]));
@@ -191,7 +221,7 @@
    if(!/^[A-Z0-9&._-]{1,32}$/.test(symbol))throw new Error("Invalid NSE symbol");
    const resolutions=[["D",366],["1W",366],["1M",366],["60",100],["15",35],["5",2]];
    const loaded={};
-   await Promise.all(resolutions.map(async entry=>{loaded[entry[0]]=await history(symbol,entry[0],entry[1]);}));
+   await Promise.all(resolutions.map(async entry=>{loaded[entry[0]]=await openingHistory(symbol,entry[0],entry[1],now,historyCacheStats);}));
    const daily=loaded.D||[],intraday=loaded["15"]||[],today15=sameDay(intraday,today);
    const opening=today15.filter(c=>["09:15","09:30","09:45"].includes(c.time));
    const lastDaily=daily.at(-1),marketClosed=timeString(now)>="15:30";
@@ -227,7 +257,7 @@
     try{out[index]=await verify(item);}
     catch(error){out[index]={symbol,company:item.company||symbol,candidate_direction:String(item.direction||"").toUpperCase(),observed_direction:"DATA UNAVAILABLE",status:"DATA_ERROR",eligible:false,error:error.message||String(error)};}
     done++;
-    if(typeof onProgress==="function")onProgress(done,selected.length,out[index]);
+    if(typeof onProgress==="function")onProgress(done,selected.length,out[index],{cacheHits:historyCacheStats.hits,cacheMisses:historyCacheStats.misses});
    }
   }
   await Promise.all(Array.from({length:Math.min(2,selected.length)},worker));
@@ -235,6 +265,7 @@
   return {
    session_date:today,updated_at:new Date().toISOString(),
    source:"FYERS completed 6/6 timeframe, 15-minute volume and 5-minute breakout verification",
+   history_cache:historyCacheStats,
    shortlist_count:selected.length,checked_count:rows.length,
    matched_up_count:rows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="UP").length,
    matched_down_count:rows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="DOWN").length,
