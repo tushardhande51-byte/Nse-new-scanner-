@@ -892,6 +892,9 @@ function loadOpeningTrendResult(){
 function renderOpeningTrendResult(){
  const status=$("#homeOpeningTrendStatus")||$("#openingTrendStatus"),out=$("#homeOpeningTrendResults")||$("#openingTrendResults");
  if(!status||!out)return;
+ // Do not overwrite the live STARTING/VERIFYING/FAILED message while a scan
+ // is running. Dashboard refreshes and module re-renders call this renderer.
+ if(marketOpeningBusy)return;
  const result=marketOpeningResult||loadOpeningTrendResult();
  if(!result){
   status.textContent=marketIstTime()<"10:01"?"10:01 AM par 09:15, 09:30 aur 09:45 ki teenon completed 15-minute candles close hone ke baad verification start hogi.":"FYERS connected ho to 100 stocks ki verification automatically start hogi.";
@@ -975,7 +978,14 @@ async function refreshMarketLiveQuotes(){if(marketLiveBusy||!["dashboard","marke
 function stopMarketAutoRefresh(){if(marketRefreshTimer){clearInterval(marketRefreshTimer);marketRefreshTimer=null;}if(marketOpeningTimer){clearInterval(marketOpeningTimer);marketOpeningTimer=null;}if(marketLiveTimer){clearInterval(marketLiveTimer);marketLiveTimer=null;}}
 function startMarketAutoRefresh(){stopMarketAutoRefresh();marketRefreshTimer=setInterval(()=>{if(["dashboard","market"].includes(page)&&document.visibilityState==="visible")fetchMarketScan();},300000);marketOpeningTimer=setInterval(maybeAutoRunOpeningTrend,15000);refreshMarketLiveQuotes();marketLiveTimer=setInterval(()=>{if(["dashboard","market"].includes(page))refreshMarketLiveQuotes();},60000);maybeAutoRunOpeningTrend();}
 function renderHomeMarketLive(){renderMarketLiveSnapshot();renderOpeningTrendResult();}
-function startHomeMarketLive(){if(!marketData)fetchMarketScan();startMarketAutoRefresh();}
+function startHomeMarketLive(){
+ if(!marketData)fetchMarketScan();
+ startMarketAutoRefresh();
+ // Re-check after the dashboard DOM and cached FYERS session are available.
+ // The 15-second timer remains a fallback if shortlist loading finishes later.
+ setTimeout(maybeAutoRunOpeningTrend,800);
+ setTimeout(maybeAutoRunOpeningTrend,2500);
+}
 function renderEodStrategy(kind){
  const body=$("#moduleBody"),stocks=dataset.stocks||[];
  const positional=kind==="positional";
