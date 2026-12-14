@@ -947,7 +947,7 @@ function maybeAutoRunOpeningTrend(){
   if(cached&&Array.isArray(cached.stocks)&&cached.stocks.length)marketData=cached;
   else{
    marketOpeningStatusMessage="WAITING: 100-stock shortlist load nahi hui. Refreshing shortlist…";
-   const status=$("#homeOpeningTrendStatus")||$("#openingTrendStatus");if(status)status.textContent=marketOpeningStatusMessage;
+   const status=page==="dashboard"?$("#homeOpeningTrendStatus"):$("#openingTrendStatus");if(status)status.textContent=marketOpeningStatusMessage;
    if(!marketRefreshBusy)fetchMarketScan().then(()=>{if(marketData&&marketData.stocks&&marketData.stocks.length)maybeAutoRunOpeningTrend();});
    return;
   }
@@ -955,7 +955,7 @@ function maybeAutoRunOpeningTrend(){
  const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
  if(!/^[a-f0-9]{64}$/.test(session)){
   marketOpeningStatusMessage="FYERS session token missing/invalid. FYERS ko Disconnect karke dobara Connect karein.";
-  const status=$("#homeOpeningTrendStatus")||$("#openingTrendStatus");if(status)status.textContent=marketOpeningStatusMessage;
+  const status=page==="dashboard"?$("#homeOpeningTrendStatus"):$("#openingTrendStatus");if(status)status.textContent=marketOpeningStatusMessage;
   return;
  }
  const saved=loadOpeningTrendResult();
