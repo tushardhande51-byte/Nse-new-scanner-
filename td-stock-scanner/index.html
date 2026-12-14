@@ -914,8 +914,11 @@ async function runOpeningTrendVerification(autoRun=false){
  if(!/^[a-f0-9]{64}$/.test(session)){setStatus("FYERS SESSION INVALID / EXPIRED: Disconnect karke FYERS dobara Connect karein.");marketOpeningAutoAttempted=false;return;}
  if(autoRun){const saved=loadOpeningTrendResult();if(saved&&saved.auto_run===true){marketOpeningResult=saved;marketOpeningAutoAttempted=true;renderOpeningTrendResult();return;}}
  marketOpeningBusy=true;if(autoRun)marketOpeningAutoAttempted=true;
+ // Match the 52-Week scanner: request the native foreground service before
+ // starting the long-running Intraday FYERS candle verification.
+ startTDBackgroundScan();
  const button=$("#runOpeningTrend");if(button){button.disabled=true;button.textContent="Verifying…";}
- setStatus("STARTING: FYERS connection verified. 100 stocks ke candles load ho rahe hain…");
+ setStatus("STARTING: FYERS connection verified. Background service requested • 100 stocks ke candles load ho rahe hain…");
  try{
   const result=await window.TDLiveScanner.scanOpeningTrend(marketData.stocks,(done,total,row,stats)=>{
    const cache=stats?" • Cache "+stats.cacheHits+" hit / "+stats.cacheMisses+" fetch":"";
