@@ -852,8 +852,8 @@ const TREND_SHORTLIST_URL="https://raw.githubusercontent.com/tushardhande51-byte
 function renderMarketModule(){
  const body=$("#moduleBody");if(!body)return;
  const ready=marketData&&Array.isArray(marketData.stocks)&&marketData.stocks.length>0;
- body.innerHTML='<section class="home-section"><div class="section-head"><h2>Intraday Stock Screener</h2><span class="pill">'+(ready?'100 STOCK SCREENER COMPLETE':'SCREENER LOADING')+'</span></div><p class="muted">'+(ready?'Previous-session Monthly + Weekly + Daily screening is already complete and reused. Opening verification downloads only the required FYERS hourly, 15-minute and 5-minute candles; the previous-day stock list stays hidden.':'Loading and preparing the 100-stock screening universe…')+'</p><div id="marketScreenerStatus" class="muted" style="margin:12px 0">'+(ready?'100 stocks ready. Only today’s opening candles and required volume/breakout checks remain; completed stocks and remaining count will update live.':'Waiting for the verified 100-stock report.')+'</div></section>'+
- '<section class="home-section"><div class="section-head"><h2>9:15 AM – 10:01 AM Trend Confirmation</h2></div><p class="muted">FYERS ki 15-minute ki 3 completed candles (09:15, 09:30, 09:45) close hone ke baad 10:01 AM par verification hogi. Existing trend, candle-close direction, liquidity, volume aur movement filters apply rahenge. Missing data ko pass nahi maana jayega.</p><button class="chip active" id="runOpeningTrend">Verify 100 stocks now</button><div id="openingTrendStatus" class="muted" style="margin:10px 0">10:01 AM ke baad FYERS connected hone par automatic verification chalegi.</div><div id="openingTrendResults"></div><div id="trendFolders"></div></section>'+
+ body.innerHTML='<section class="home-section"><div class="section-head"><h2>Intraday Stock Screener</h2><span class="pill">'+(ready?'100 STOCK SCREENER COMPLETE':'SCREENER LOADING')+'</span></div><p class="muted">'+(ready?'Previous-session Monthly + Weekly + Daily screening is already complete and reused. Opening verification downloads only the required FYERS hourly, 15-minute and 5-minute candles; the previous-day stock list stays hidden.':'Loading and preparing the 100-stock screening universe…')+'</p><div id="marketScreenerStatus" class="muted" style="margin:12px 0">'+(ready?(marketIstTime()<"10:01"?"READY: 100 stocks loaded. Verification 10:01 AM ke baad available hogi.":"READY: 100 stocks loaded. Verify button dabakar scan start karein."):"Waiting for the verified 100-stock report.")+'</div></section>'+
+ '<section class="home-section"><div class="section-head"><h2>9:15 AM – 10:01 AM Trend Confirmation</h2></div><p class="muted">FYERS ki 15-minute ki 3 completed candles (09:15, 09:30, 09:45) close hone ke baad 10:01 AM par verification hogi. Existing trend, candle-close direction, liquidity, volume aur movement filters apply rahenge. Missing data ko pass nahi maana jayega.</p><button class="chip active" id="runOpeningTrend">Verify 100 stocks now</button><div id="openingTrendStatus" class="muted" style="margin:10px 0">100 stocks ready. Verification status yahan dikhega.</div><div id="openingTrendResults"></div><div id="trendFolders"></div></section>'+
  '<p class="muted">Sirf verified UP TREND aur DOWN TREND stocks dikhaye jayenge. Pehle 10 stocks visible honge; See More se us direction ke sabhi verified stocks dikhenge. No orders are placed.</p>';
  renderOpeningTrendResult();
 }
@@ -890,7 +890,7 @@ function loadOpeningTrendResult(){
  try{const x=JSON.parse(localStorage.getItem("tdss_opening_trend_v1")||"null");return x&&x.session_date===marketIstDate()&&Array.isArray(x.rows)?x:null;}catch(e){return null;}
 }
 function renderOpeningTrendResult(){
- const status=$("#homeOpeningTrendStatus")||$("#openingTrendStatus"),out=$("#homeOpeningTrendResults")||$("#openingTrendResults");
+ const status=page==="dashboard"?$("#homeOpeningTrendStatus"):$("#openingTrendStatus"),out=page==="dashboard"?$("#homeOpeningTrendResults"):$("#openingTrendResults");
  if(!status||!out)return;
  // Do not overwrite the live STARTING/VERIFYING/FAILED message while a scan
  // is running. Dashboard refreshes and module re-renders call this renderer.
@@ -909,7 +909,7 @@ function renderOpeningTrendResult(){
 }
 async function runOpeningTrendVerification(autoRun=false){
  if(marketOpeningBusy)return;
- const status=$("#homeOpeningTrendStatus")||$("#openingTrendStatus");
+ const status=page==="dashboard"?$("#homeOpeningTrendStatus"):$("#openingTrendStatus");
  const setStatus=message=>{marketOpeningStatusMessage=message;if(status)status.textContent=message;};
  if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){setStatus("WAITING: 100-stock shortlist load nahi hui. Network check karke Refresh karein.");return;}
  if(marketIstTime()<"10:01"){setStatus("WAITING: 10:01 AM ke baad 3 completed 15-minute candles verify hongi.");return;}
