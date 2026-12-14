@@ -64,8 +64,8 @@
    return await fetchJsonNow(url,timeoutMs);
   }finally{activeFyersRequests=Math.max(0,activeFyersRequests-1);}
  }
- async function history(symbol,resolution,days){
-  const to=new Date(),from=new Date(to.getTime()-days*86400000);
+ async function history(symbol,resolution,days,fromOverride){
+  const to=new Date(),from=fromOverride instanceof Date?fromOverride:new Date(to.getTime()-days*86400000);
   const symbolCode="NSE:"+symbol.replace(/^NSE:/,"").replace(/-EQ$/,"")+"-EQ";
   const start=new Date(dateString(from)+"T00:00:00Z"),finish=new Date(dateString(to)+"T00:00:00Z");
   const rawRows=[];let cursor=new Date(start);
@@ -190,9 +190,8 @@
   if(["5","15","60"].includes(String(resolution))){
    const last=entry.candles[entry.candles.length-1];
    if(!last||last.date!==dateString(now))return false;
-   const interval=Number(resolution),lastStart=Number(last.time.slice(0,2))*60+Number(last.time.slice(3,5));
-   const nowTime=timeString(now),nowMinutes=Number(nowTime.slice(0,2))*60+Number(nowTime.slice(3,5));
-   if(nowMinutes>=lastStart+(interval*2))return false;
+   // Keep today's completed candles even when a newer interval has closed.
+   // openingHistory() will fetch only the missing range and merge it.
   }
   return true;
  }
@@ -205,7 +204,17 @@
  }
  async function openingHistory(symbol,resolution,days,now,stats){
   const cached=readOpeningHistoryCache(symbol,resolution,now);
-  if(cached){stats.hits++;return cached;}
+  if(cached){
+   stats.hits++;
+   // Fetch only from the last cached completed candle's date (inclusive).
+   // The overlap safely replaces the last candle if the provider revises it.
+   const last=cached[cached.length-1],from=new Date(last.date+"T00:00:00+05:30");
+   const fresh=await history(symbol,resolution,days,from);
+   const merged=[...new Map([...cached,...fresh].map(c=>[c.date+" "+c.time,c])).values()]
+    .sort((a,b)=>(a.date+" "+a.time).localeCompare(b.date+" "+b.time));
+   saveOpeningHistoryCache(symbol,resolution,merged,now);
+   return merged;
+  }
   stats.misses++;
   const candles=await history(symbol,resolution,days);
   saveOpeningHistoryCache(symbol,resolution,candles,now);
