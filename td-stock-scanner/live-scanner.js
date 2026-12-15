@@ -120,6 +120,14 @@
   if(!Array.isArray(data.d)||!data.d.length||!data.d[0].v)throw new Error("No live quote returned for "+clean);
   return data.d[0].v;
  }
+ async function quoteSnapshot(symbols){
+  if(!Array.isArray(symbols)||!symbols.length)throw new Error("No symbols supplied for quote snapshot");
+  const clean=symbols.map(x=>String(x&&x.symbol||x||"").trim().toUpperCase()).filter(x=>/^(NSE|BSE):[A-Z0-9&._-]{1,32}(?:-EQ|-INDEX)?$/.test(x));
+  if(!clean.length)throw new Error("No valid FYERS symbols supplied for quote snapshot");
+  const data=await fetchJson(API+"/quotes?symbols="+encodeURIComponent(clean.join(",")));
+  if(!Array.isArray(data.d))throw new Error("FYERS returned an invalid quote snapshot");
+  return data;
+ }
  async function quoteMany(symbols,onBatch){if(!Array.isArray(symbols)||!symbols.length)throw new Error("No symbols supplied for live quote refresh");const clean=symbols.map(x=>String(x&&x.symbol||x||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"")).filter(x=>/^[A-Z0-9&._-]{1,32}$/.test(x));const quotes=new Map();for(let i=0;i<clean.length;i+=50){const chunk=clean.slice(i,i+50),names=chunk.map(x=>"NSE:"+x+"-EQ"),data=await fetchJson(API+"/quotes?symbols="+encodeURIComponent(names.join(",")));if(!Array.isArray(data.d))throw new Error("FYERS returned an invalid batch quote response");for(const item of data.d){const raw=String(item&&(item.n||item.v&&item.v.symbol)||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");if(item&&item.v&&raw)quotes.set(raw,item.v);}if(typeof onBatch==="function")onBatch(Math.min(i+chunk.length,clean.length),clean.length);}return clean.map(symbol=>({symbol,quote:quotes.get(symbol)||null,error:quotes.has(symbol)?null:"No live quote returned"}));}
  async function pool(items,limit,fn){
   const out=new Array(items.length);let next=0;
@@ -398,5 +406,5 @@
   })();
   try{return await positionalScanPromise;}finally{positionalScanPromise=null;}
  }
- root.TDLiveScanner=Object.freeze({scan,quote,quoteMany,history,scanOpeningTrend,scanPositionalUniverse,savePositionalResult,loadPositionalResult});
+ root.TDLiveScanner=Object.freeze({scan,quote,quoteMany,quoteSnapshot,history,scanOpeningTrend,scanPositionalUniverse,savePositionalResult,loadPositionalResult});
 })(typeof window!=="undefined"?window:globalThis);
