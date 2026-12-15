@@ -964,8 +964,8 @@ function init52WeekModule(){
 }
 async function run52WeekScan(){
  if(td52Busy){set52WeekStatus("Automatic 52W pre-scan already running…");return;}td52Busy=true;td52StartedAt=Date.now();
- // Stop native background polling before the large foreground history scan.
- stopTDBackgroundScan();
+ // Keep the native wake lock active while the long foreground history scan runs.
+ startTDBackgroundScan();
  set52WeekStatus("Starting 52W High Scan… checking FYERS connection and 500-stock NSE shortlist.");updateFyersConnectionIndicator();update52WeekProgress(0,500,null,0,0);
  try{
   const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
