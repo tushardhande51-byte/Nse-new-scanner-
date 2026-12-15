@@ -39,8 +39,9 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: td-stock-scanner
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-
-# Trigger a clean deployment run after removing the duplicate-artifact retry issue.
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
