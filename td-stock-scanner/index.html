@@ -883,9 +883,10 @@ function bind52WeekCategoryTabs(){
  },true);
 }
 function init52WeekModule(){
- bind52WeekCategoryTabs();
- const status=$("#52weekStatus");if(!status)return;
  const title=$("#td52ProgressTitle");if(title)title.textContent="Connecting to FYERS…";
+ const status=$("#52weekStatus");if(!status)return;
+ try{bind52WeekCategoryTabs();}catch(e){console.error("52W tab binding:",e);set52WeekStatus("Startup warning: "+(e.message||String(e)));}
+
  try{updateFyersConnectionIndicator();}catch(e){console.warn("52W connection indicator:",e);}
  try{const saved=JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");if(saved&&Array.isArray(saved.rows)){td52Rows=saved.rows;td52Diagnostics=Array.isArray(saved.diagnostics)?saved.diagnostics:saved.rows;td52AthRows=Array.isArray(saved.athRows)?saved.athRows:td52Diagnostics.filter(x=>x&&x.atAllTimeHigh===true);render52WeekResults();if(saved.in_progress)set52WeekStatus("Saved partial scan • refreshing remaining stocks…");else set52WeekStatus("Last completed scan: "+new Date(saved.updated_at).toLocaleString()+" • "+saved.scanned+" stocks");}}catch(e){console.warn("52W saved results:",e);}
  const search=document.getElementById("td52Search");if(search&&!search.dataset.bound){search.dataset.bound="1";search.value=td52Query;search.addEventListener("input",()=>{td52Query=search.value;render52WeekResults();});}
