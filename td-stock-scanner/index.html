@@ -869,11 +869,16 @@ function update52WeekProgress(done,total,symbol,cacheHits,cacheMisses){
  if(cache)cache.textContent="Cache: "+(cacheHits||0)+" hit / "+(cacheMisses||0)+" fetched";
 }
 function bind52WeekCategoryTabs(){
- if(window.__td52DelegatedDocument==="1")return;
- window.__td52DelegatedDocument="1";
- document.addEventListener("click",function(e){
-  const action=e.target&&e.target.closest?e.target.closest("button[data-52-action]"):null;
-  if(action&&document.getElementById("moduleBody")?.contains(action)){
+ const body=document.getElementById("moduleBody");
+ if(!body||body.dataset.td52ActionsBound==="1")return;
+ body.dataset.td52ActionsBound="1";
+ // Bind on the stable module container, not document: Android WebView may
+ // replace module content while the document-level delegated handler remains stale.
+ body.addEventListener("click",function(e){
+  const target=e.target&&e.target.nodeType===1?e.target:e.target?.parentElement;
+  if(!target)return;
+  const action=target.closest("button[data-52-action]");
+  if(action&&body.contains(action)){
    e.preventDefault();e.stopPropagation();
    const symbol=String(action.getAttribute("data-symbol")||"").trim().toUpperCase();
    const kind=action.getAttribute("data-52-action");
@@ -888,9 +893,8 @@ function bind52WeekCategoryTabs(){
    }catch(err){console.error("52W stock action failed:",err);set52WeekStatus((kind==="chart"?"Chart":"Fundamental Analysis")+" could not open: "+(err.message||String(err)));}
    return;
   }
-  const button=e.target&&e.target.closest?e.target.closest("#td52Tabs button[data-52tab]"):null;
-  const body=document.getElementById("moduleBody");
-  if(!button||!body||!body.contains(button))return;
+  const button=target.closest("#td52Tabs button[data-52tab]");
+  if(!button||!body.contains(button))return;
   e.preventDefault();e.stopPropagation();
   const next=button.getAttribute("data-52tab");
   if(!["FRESH_BREAKOUT","NEAR_BREAKOUT","STRONG_TREND","ALL_TIME_HIGH"].includes(next))return;
