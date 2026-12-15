@@ -885,13 +885,13 @@ function bind52WeekCategoryTabs(){
 function init52WeekModule(){
  bind52WeekCategoryTabs();
  const status=$("#52weekStatus");if(!status)return;
- updateFyersConnectionIndicator();
- try{const saved=JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");if(saved&&Array.isArray(saved.rows)){td52Rows=saved.rows;td52Diagnostics=Array.isArray(saved.diagnostics)?saved.diagnostics:saved.rows;td52AthRows=Array.isArray(saved.athRows)?saved.athRows:td52Diagnostics.filter(x=>x&&x.atAllTimeHigh===true);render52WeekResults();if(saved.in_progress)set52WeekStatus("Saved partial scan • refreshing remaining stocks…");else set52WeekStatus("Last completed scan: "+new Date(saved.updated_at).toLocaleString()+" • "+saved.scanned+" stocks");}}catch(e){}
+ const title=$("#td52ProgressTitle");if(title)title.textContent="Connecting to FYERS…";
+ try{updateFyersConnectionIndicator();}catch(e){console.warn("52W connection indicator:",e);}
+ try{const saved=JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");if(saved&&Array.isArray(saved.rows)){td52Rows=saved.rows;td52Diagnostics=Array.isArray(saved.diagnostics)?saved.diagnostics:saved.rows;td52AthRows=Array.isArray(saved.athRows)?saved.athRows:td52Diagnostics.filter(x=>x&&x.atAllTimeHigh===true);render52WeekResults();if(saved.in_progress)set52WeekStatus("Saved partial scan • refreshing remaining stocks…");else set52WeekStatus("Last completed scan: "+new Date(saved.updated_at).toLocaleString()+" • "+saved.scanned+" stocks");}}catch(e){console.warn("52W saved results:",e);}
  const search=document.getElementById("td52Search");if(search&&!search.dataset.bound){search.dataset.bound="1";search.value=td52Query;search.addEventListener("input",()=>{td52Query=search.value;render52WeekResults();});}
  const sort=document.getElementById("td52Sort");if(sort&&!sort.dataset.bound){sort.dataset.bound="1";sort.value=td52Sort;sort.addEventListener("change",()=>{td52Sort=sort.value;render52WeekResults();});}
-  
  if(td52Busy)set52WeekStatus("Automatic pre-scan running • qualified stocks appear as each check completes.");
- else Promise.resolve().then(()=>run52WeekScan());
+ else Promise.resolve().then(()=>run52WeekScan()).catch(e=>{td52Busy=false;set52WeekStatus("Scan could not start: "+(e.message||String(e)));});
 }
 async function run52WeekScan(){
  if(td52Busy){set52WeekStatus("Automatic 52W pre-scan already running…");return;}td52Busy=true;td52StartedAt=Date.now();
