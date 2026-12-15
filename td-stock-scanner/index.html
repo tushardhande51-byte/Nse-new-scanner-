@@ -851,10 +851,10 @@ function render52WeekResults(){
  document.querySelectorAll("[data-52tab]").forEach(b=>b.classList.toggle("active",b.dataset["52tab"]===td52Tab));
  const card=x=>{
   const factorGrid=(x.factors||[]).map(f=>'<div class="td52-factor"><span>'+esc(f.name)+'</span><b class="'+(f.pass?"pass":"na")+'">'+(f.pass?"PASS":"—")+'</b></div>').join("");
-  return '<article class="td52-stock"><div class="td52-stock-head"><div><b>'+esc(x.symbol)+'</b><small>'+esc(x.company||"NSE equity")+'</small></div><strong>'+x.score+'/100</strong></div><div class="td52-price">₹'+(Number.isFinite(Number(x.close))?Number(x.close).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}):"—")+' <em class="'+(Number(x.distHigh)>=0?"positive":"negative")+'">'+(Number.isFinite(Number(x.distHigh))?Number(x.distHigh).toFixed(2)+"%":"—")+'</em></div>'+(x.atAllTimeHigh?'<div class="td52-ath-info">ALL-TIME HIGH · ₹'+(Number.isFinite(Number(x.athPrice))?Number(x.athPrice).toFixed(2):'—')+' · '+esc(x.athDate||'')+'</div>':'')+'<div class="td52-metrics"><span>Close<b>₹'+(Number.isFinite(Number(x.close))?Number(x.close).toFixed(2):"—")+'</b></span><span>52W High<b>₹'+(Number.isFinite(Number(x.high52))?Number(x.high52).toFixed(2):"—")+'</b></span><span>From High<b>'+(Number.isFinite(Number(x.distHigh))?Number(x.distHigh).toFixed(2)+"%":"—")+'</b></span><span>Vol / 20D<b>'+(x.volumeRatio==null?"—":Number(x.volumeRatio).toFixed(2)+"x")+'</b></span><span>ATR 14<b>'+(x.atrPct==null?"—":Number(x.atrPct).toFixed(2)+"%")+'</b></span><span>Range 20D<b>'+(x.rangePct==null?"—":Number(x.rangePct).toFixed(2)+"%")+'</b></span></div><div class="td52-factor-grid">'+factorGrid+'</div><div class="td52-stock-actions"><button type="button" data-52-action="chart" data-symbol="'+esc(x.symbol)+'" onclick="window.TD52StockAction(this)">▥　Chart</button><button type="button" data-52-action="fundamental" data-symbol="'+esc(x.symbol)+'" data-company="'+esc(x.company||x.symbol)+'" onclick="window.TD52StockAction(this)">▤　Fundamental Analysis</button></div></article>';
+  return '<article class="td52-stock"><div class="td52-stock-head"><div><b>'+esc(x.symbol)+'</b><small>'+esc(x.company||"NSE equity")+'</small></div><strong>'+x.score+'/100</strong></div>'+(x.bullishSignal?'<div class="td52-category-tags"><span style="color:'+(x.bullishSignal==="GREEN"?'#16a34a':'#d97706')+';font-weight:800">'+(x.bullishSignal==="GREEN"?'🟢 GREEN · 6/6':'🟡 YELLOW · 5/6')+'</span><span>'+x.bullishPassCount+'/6 rules passed</span></div>':'')+'<div class="td52-price">₹'+(Number.isFinite(Number(x.close))?Number(x.close).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}):"—")+' <em class="'+(Number(x.distHigh)>=0?"positive":"negative")+'">'+(Number.isFinite(Number(x.distHigh))?Number(x.distHigh).toFixed(2)+"%":"—")+'</em></div>'+(x.atAllTimeHigh?'<div class="td52-ath-info">ALL-TIME HIGH · ₹'+(Number.isFinite(Number(x.athPrice))?Number(x.athPrice).toFixed(2):'—')+' · '+esc(x.athDate||'')+'</div>':'')+'<div class="td52-metrics"><span>Close<b>₹'+(Number.isFinite(Number(x.close))?Number(x.close).toFixed(2):"—")+'</b></span><span>52W High<b>₹'+(Number.isFinite(Number(x.high52))?Number(x.high52).toFixed(2):"—")+'</b></span><span>From High<b>'+(Number.isFinite(Number(x.distHigh))?Number(x.distHigh).toFixed(2)+"%":"—")+'</b></span><span>Vol / 20D<b>'+(x.volumeRatio==null?"—":Number(x.volumeRatio).toFixed(2)+"x")+'</b></span><span>ATR 14<b>'+(x.atrPct==null?"—":Number(x.atrPct).toFixed(2)+"%")+'</b></span><span>Range 20D<b>'+(x.rangePct==null?"—":Number(x.rangePct).toFixed(2)+"%")+'</b></span></div><div class="td52-factor-grid">'+factorGrid+'</div><div class="td52-stock-actions"><button type="button" data-52-action="chart" data-symbol="'+esc(x.symbol)+'" onclick="window.TD52StockAction(this)">▥　Chart</button><button type="button" data-52-action="fundamental" data-symbol="'+esc(x.symbol)+'" data-company="'+esc(x.company||x.symbol)+'" onclick="window.TD52StockAction(this)">▤　Fundamental Analysis</button></div></article>';
  };
- if(!visible.length){out.innerHTML='<div class="td52-empty"><b>'+(query?"No matching stock found":td52Tab==="ALL_TIME_HIGH"?"No latest-session ATH stocks found":td52Tab==="TOP_10_QUALITY"?"No stocks meet the strict bullish confirmation rules yet":all.length?"No stocks in this category yet":"Waiting for qualified stocks…")+'</b><span>'+(query?"Try another NSE symbol or company name.":td52Tab==="TOP_10_QUALITY"?"Need complete data, rising 20/50/200 DMA trend, RSI 55–70, ADX above 25 with +DI above −DI, strong bullish daily candle, ATR ≤4%, and breakout volume ≥1.5x or tight near-high setup.":"Qualified stocks appear here automatically as each stock completes.")+'</span></div>';bind52WeekStockActions();return;}
-  if(td52Tab==="TOP_10_QUALITY"){out.innerHTML='<section class="td52-group"><h4>Top 10 Bullish <span>'+visible.length+'</span></h4><p class="muted">Unique stocks across all four categories • strict bullish confirmation • duplicate symbols counted once.</p>'+visible.map((x,i)=>'<div class="td52-top-pick"><div class="td52-top-rank">#'+(i+1)+' · '+esc(x.bullishType)+'</div><div class="td52-category-tags">'+x.categoryTags.map(t=>'<span>'+esc(t)+'</span>').join("")+'</div><div class="td52-category-tags"><span>RSI '+Number(x.rsi).toFixed(1)+'</span><span>ADX '+Number(x.adx).toFixed(1)+'</span><span>+DI '+Number(x.plusDI).toFixed(1)+'</span><span>−DI '+Number(x.minusDI).toFixed(1)+'</span><span>VOL '+Number(x.volumeRatio).toFixed(2)+'x</span></div>'+card(x)+'</div>').join("")+'</section>';bind52WeekStockActions();return;}
+ if(!visible.length){out.innerHTML='<div class="td52-empty"><b>'+(query?"No matching stock found":td52Tab==="ALL_TIME_HIGH"?"No latest-session ATH stocks found":td52Tab==="TOP_10_QUALITY"?"No stocks pass at least 5 of the 6 bullish rules yet":all.length?"No stocks in this category yet":"Waiting for qualified stocks…")+'</b><span>'+(query?"Try another NSE symbol or company name.":td52Tab==="TOP_10_QUALITY"?"At least 5 of 6 bullish rules are required. Yellow = 5/6; Green = 6/6. No weak stocks are added just to fill 10.":"Qualified stocks appear here automatically as each stock completes.")+'</span></div>';bind52WeekStockActions();return;}
+  if(td52Tab==="TOP_10_QUALITY"){out.innerHTML='<section class="td52-group"><h4>Top 10 Bullish <span>'+visible.length+'</span></h4><p class="muted">Minimum 5 of 6 bullish rules • Yellow = 5/6, Green = 6/6 • highest passing stocks first.</p>'+visible.map((x,i)=>'<div class="td52-top-pick"><div class="td52-top-rank">#'+(i+1)+' · '+esc(x.bullishType)+'</div><div class="td52-category-tags">'+x.categoryTags.map(t=>'<span>'+esc(t)+'</span>').join("")+'</div><div class="td52-category-tags"><span>RSI '+Number(x.rsi).toFixed(1)+'</span><span>ADX '+Number(x.adx).toFixed(1)+'</span><span>+DI '+Number(x.plusDI).toFixed(1)+'</span><span>−DI '+Number(x.minusDI).toFixed(1)+'</span><span>VOL '+Number(x.volumeRatio).toFixed(2)+'x</span></div>'+card(x)+'</div>').join("")+'</section>';bind52WeekStockActions();return;}
   const selectedGroup=groups.find(x=>x[0]===td52Tab);out.innerHTML='<section class="td52-group"><h4>'+(selectedGroup?selectedGroup[1]:"Qualified Stocks")+' <span>'+visible.length+'</span></h4>'+visible.map(card).join("")+'</section>';
  bind52WeekStockActions();
 }
@@ -862,37 +862,43 @@ function buildTD52Top10(){
  const bySymbol=new Map(),sources=[...(td52Diagnostics||[])];
  sources.forEach(x=>{
   const symbol=String(x&&x.symbol||"").trim().toUpperCase();if(!symbol||x.status==="INCOMPLETE"||x.error)return;
-  const old=bySymbol.get(symbol)||{...x,categoryTags:[]};
-  const names={FRESH_BREAKOUT:"FRESH BREAKOUT",NEAR_BREAKOUT:"NEAR BREAKOUT",STRONG_TREND:"STRONG TREND",ALL_TIME_HIGH:"ALL-TIME HIGH"};
-  if(x.category&&!old.categoryTags.includes(names[x.category]||x.category))old.categoryTags.push(names[x.category]||x.category);
-  if((x.atAllTimeHigh||x.category==="ALL_TIME_HIGH")&&!old.categoryTags.includes("ALL-TIME HIGH"))old.categoryTags.push("ALL-TIME HIGH");
-  if((Number(x.score)||0)>(Number(old.score)||0)){const tags=old.categoryTags;Object.assign(old,x);old.categoryTags=tags;}
-  bySymbol.set(symbol,old);
+  const old=bySymbol.get(symbol);if(!old||Number(x.score||0)>Number(old.score||0))bySymbol.set(symbol,x);
  });
  const candidates=[];
  bySymbol.forEach(x=>{
-  if(x.bullishConfirmed!==true||x.trend!==true||x.momentum!==true||x.strongBullishCandle!==true||!Number.isFinite(Number(x.adx))||!Number.isFinite(Number(x.rsi))||!Number.isFinite(Number(x.volumeRatio))||!Number.isFinite(Number(x.atrPct)))return;
-  if(Number(x.adx)<=25||Number(x.rsi)<55||Number(x.rsi)>70||Number(x.volumeRatio)<.8||Number(x.atrPct)>4)return;
-  const type=x.breakout&&Number(x.volumeRatio)>=1.5?"BREAKOUT CONFIRMED":"NEAR-HIGH SETUP";
-  candidates.push({...x,bullishType:type,categoryTags:x.categoryTags.length?x.categoryTags:["52W QUALIFIED"]});
+  const checks=x.bullishChecks||[
+   {name:"Trend structure",pass:x.trend===true},
+   {name:"RSI 55–70",pass:Number.isFinite(Number(x.rsi))&&Number(x.rsi)>=55&&Number(x.rsi)<=70},
+   {name:"ADX >25 and +DI > -DI",pass:Number.isFinite(Number(x.adx))&&x.adx>25&&Number(x.plusDI)>Number(x.minusDI)},
+   {name:"Strong bullish candle",pass:x.strongBullishCandle===true},
+   {name:"ATR ≤4%",pass:Number.isFinite(Number(x.atrPct))&&x.atrPct<=4},
+   {name:"Breakout / near-high + volume",pass:(x.breakout===true&&Number(x.volumeRatio)>=1.5)||(x.nearSetup===true&&Number(x.volumeRatio)>=.8)}
+  ];
+  const passCount=checks.filter(c=>c.pass===true).length;if(passCount<5)return;
+  const signal=passCount===6?"GREEN":"YELLOW";
+  const type=x.breakout&&Number(x.volumeRatio)>=1.5?"BREAKOUT":"NEAR-HIGH / TREND";
+  candidates.push({...x,bullishChecks:checks,bullishPassCount:passCount,bullishSignal:signal,bullishType:type,categoryTags:[x.category?String(x.category).replaceAll("_"," "):"52W SCAN"]});
  });
- return candidates.sort((a,b)=>(a.bullishType==="BREAKOUT CONFIRMED"?0:1)-(b.bullishType==="BREAKOUT CONFIRMED"?0:1)||Number(b.adx)-Number(a.adx)||Number(b.volumeRatio)-Number(a.volumeRatio)||Number(b.rsi)-Number(a.rsi)).slice(0,10);
+ return candidates.sort((a,b)=>b.bullishPassCount-a.bullishPassCount||Number(b.score||0)-Number(a.score||0)||Number(b.adx||0)-Number(a.adx||0)||Number(b.volumeRatio||0)-Number(a.volumeRatio||0)).slice(0,10);
 }
 function render52WeekDiagnostics(){
  const out=document.getElementById("td52Diagnostics");if(!out)return;
  const rows=td52Diagnostics||[],incomplete=rows.filter(x=>x&&x.status==="INCOMPLETE"),complete=rows.filter(x=>x&&x.status!=="INCOMPLETE"&&!x.error);
- const confirmed=complete.filter(x=>x.bullishConfirmed===true);
+ const qualified=complete.filter(x=>(x.bullishChecks||[]).filter(c=>c.pass).length>=5);
+ const green=complete.filter(x=>(x.bullishChecks||[]).filter(c=>c.pass).length===6).length;
+ const yellow=qualified.length-green;
  const failures={
-  "Trend structure (20>50>200 DMA, rising)":complete.filter(x=>x.trend!==true).length,
-  "Momentum (RSI 55–70, ADX>25, +DI>-DI)":complete.filter(x=>x.momentum!==true).length,
-  "Strong bullish candle close":complete.filter(x=>x.strongBullishCandle!==true).length,
+  "Trend structure":complete.filter(x=>x.trend!==true).length,
+  "RSI 55–70":complete.filter(x=>!(Number(x.rsi)>=55&&Number(x.rsi)<=70)).length,
+  "ADX >25 and +DI > -DI":complete.filter(x=>!(Number(x.adx)>25&&Number(x.plusDI)>Number(x.minusDI))).length,
+  "Strong bullish candle":complete.filter(x=>x.strongBullishCandle!==true).length,
   "ATR ≤4%":complete.filter(x=>!(Number(x.atrPct)<=4)).length,
-  "Breakout volume / near-high setup":complete.filter(x=>!((x.breakout===true&&Number(x.volumeRatio)>=1.5)||(x.nearSetup===true&&Number(x.volumeRatio)>=.8))).length
+  "Breakout / near-high + volume":complete.filter(x=>!((x.breakout===true&&Number(x.volumeRatio)>=1.5)||(x.nearSetup===true&&Number(x.volumeRatio)>=.8))).length
  };
  const ranked=Object.entries(failures).sort((a,b)=>b[1]-a[1]);
  const reasons=x=>(x.error||((x.factors||[]).filter(f=>!f.pass).map(f=>f.name).join(", "))||x.status||"Not qualified");
  const item=x=>'<div class="td52-diagnostic-row"><b>'+esc(x.symbol||"—")+'</b><span>'+esc(reasons(x))+'</span></div>';
- out.innerHTML='<details class="td52-diagnostic"><summary>Scan diagnostics · '+rows.length+' checked · '+complete.length+' complete · '+incomplete.length+' incomplete · '+confirmed.length+' bullish-confirmed</summary><div class="td52-diagnostic-list"><div class="td52-diagnostic-row"><b>Top 10 filter failures</b><span>Count of stocks failing each rule (rules overlap)</span></div>'+ranked.map(([name,count])=>'<div class="td52-diagnostic-row"><b>'+esc(name)+'</b><span>'+count+' / '+complete.length+'</span></div>').join("")+'<div class="td52-diagnostic-row"><b>Incomplete data examples</b><span>'+incomplete.slice(0,20).map(x=>esc((x.symbol||"—")+": "+(x.error||"insufficient candles"))).join(" · ")+'</span></div>'+complete.filter(x=>x.bullishConfirmed!==true).slice(0,20).map(item).join("")+'</div></details>';
+ out.innerHTML='<details class="td52-diagnostic"><summary>Scan diagnostics · '+rows.length+' checked · '+complete.length+' complete · '+incomplete.length+' incomplete · '+qualified.length+' passed 5/6 · '+green+' green · '+yellow+' yellow</summary><div class="td52-diagnostic-list"><div class="td52-diagnostic-row"><b>Top 10 filter failures</b><span>Count of stocks failing each rule (rules overlap)</span></div>'+ranked.map(([name,count])=>'<div class="td52-diagnostic-row"><b>'+esc(name)+'</b><span>'+count+' / '+complete.length+'</span></div>').join("")+'<div class="td52-diagnostic-row"><b>Incomplete data examples</b><span>'+incomplete.slice(0,20).map(x=>esc((x.symbol||"—")+": "+(x.error||"insufficient candles"))).join(" · ")+'</span></div>'+complete.filter(x=>x.bullishConfirmed!==true).slice(0,20).map(item).join("")+'</div></details>';
 }
 function set52WeekStatus(message){const label=document.getElementById("52weekFyersLabel"),status=document.getElementById("52weekStatus");if(label)label.textContent=message;if(status)status.textContent=message;}
 function update52WeekProgress(done,total,symbol,cacheHits,cacheMisses){
