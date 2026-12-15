@@ -869,43 +869,46 @@ function update52WeekProgress(done,total,symbol,cacheHits,cacheMisses){
  if(elapsed)elapsed.textContent="Elapsed: "+(td52StartedAt?Math.max(0,Math.floor((Date.now()-td52StartedAt)/1000))+"s":"—");
  if(cache)cache.textContent="Cache: "+(cacheHits||0)+" hit / "+(cacheMisses||0)+" fetched";
 }
-// One stable capture-phase handler survives every innerHTML re-render in Android WebView.
-let td52GlobalActionsInstalled=false;
-function install52WeekGlobalActions(){
- if(td52GlobalActionsInstalled)return;
- td52GlobalActionsInstalled=true;
- document.addEventListener("click",function(event){
-  const tab=event.target&&event.target.closest?event.target.closest("#td52Tabs button[data-52tab]"):null;
-  if(tab){
-   event.preventDefault();event.stopImmediatePropagation();
-   const next=tab.getAttribute("data-52tab");
+// Bind controls directly to their current DOM nodes. This avoids Android WebView
+// capture/delegation issues and rebinds stock actions after every result render.
+function bind52WeekCategoryTabs(){
+ const tabs=document.querySelectorAll("#td52Tabs button[data-52tab]");
+ tabs.forEach(button=>{
+  if(button.dataset.td52TabBound==="1")return;
+  button.dataset.td52TabBound="1";
+  button.addEventListener("click",function(event){
+   event.preventDefault();
+   const next=button.getAttribute("data-52tab");
    if(!["FRESH_BREAKOUT","NEAR_BREAKOUT","STRONG_TREND","ALL_TIME_HIGH"].includes(next))return;
    td52Tab=next;
-   document.querySelectorAll("#td52Tabs button[data-52tab]").forEach(b=>b.classList.toggle("active",b.getAttribute("data-52tab")===next));
+   tabs.forEach(b=>b.classList.toggle("active",b.getAttribute("data-52tab")===next));
    render52WeekResults();
-   return;
-  }
-  const action=event.target&&event.target.closest?event.target.closest("#52weekResults button[data-52-action]"):null;
-  if(!action)return;
-  event.preventDefault();event.stopImmediatePropagation();
-  const symbol=String(action.getAttribute("data-symbol")||"").trim().toUpperCase();
-  const kind=action.getAttribute("data-52-action");
-  if(!symbol)return;
-  try{
+  });
+ });
+}
+function bind52WeekStockActions(){
+ const buttons=document.querySelectorAll("#52weekResults button[data-52-action]");
+ buttons.forEach(button=>{
+  if(button.dataset.td52ActionBound==="1")return;
+  button.dataset.td52ActionBound="1";
+  button.addEventListener("click",function(event){
+   event.preventDefault();
+   const symbol=String(button.getAttribute("data-symbol")||"").trim().toUpperCase();
+   const kind=button.getAttribute("data-52-action");
+   if(!symbol)return;
    if(kind==="chart"){
-    if(!window.TDStockChart||typeof window.TDStockChart.openChart!=="function")throw new Error("Chart module did not load. Please refresh the scanner page.");
+    if(!window.TDStockChart||typeof window.TDStockChart.openChart!=="function"){
+     set52WeekStatus("Chart module did not load. Please reload the scanner and check internet.");
+     return;
+    }
     window.TDStockChart.openChart(symbol,"52W HIGH SCAN");
    }else if(kind==="fundamental"){
-    window.dispatchEvent(new CustomEvent("td:fundamental",{detail:{symbol,company:action.getAttribute("data-company")||symbol}}));
+    const detail={symbol,company:button.getAttribute("data-company")||symbol};
+    window.dispatchEvent(new CustomEvent("td:fundamental",{detail}));
    }
-  }catch(err){
-   console.error("52W action failed:",err);
-   set52WeekStatus((kind==="chart"?"Chart":"Fundamental Analysis")+" could not open: "+(err.message||String(err)));
-  }
- },true);
+  },false);
+ });
 }
-function bind52WeekCategoryTabs(){install52WeekGlobalActions();}
-function bind52WeekStockActions(){install52WeekGlobalActions();}
 function init52WeekModule(){
  const title=$("#td52ProgressTitle");if(title)title.textContent="Connecting to FYERS…";
  const status=$("#52weekStatus");if(!status)return;
