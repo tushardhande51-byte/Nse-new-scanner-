@@ -896,22 +896,24 @@ function init52WeekModule(){
 async function run52WeekScan(){
  if(td52Busy){set52WeekStatus("Automatic 52W pre-scan already running…");return;}td52Busy=true;td52StartedAt=Date.now();
  startTDBackgroundScan();
- set52WeekStatus("Starting 52W High Scan… checking FYERS connection and NSE shortlist.");updateFyersConnectionIndicator();update52WeekProgress(0,100,null,0,0);
+ set52WeekStatus("Starting 52W High Scan… checking FYERS connection and 500-stock NSE shortlist.");updateFyersConnectionIndicator();update52WeekProgress(0,500,null,0,0);
  try{
   const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
   if(!/^[a-f0-9]{64}$/.test(session))throw Error("FYERS connected nahi hai. Profile / Connection se FYERS connect karke retry karein.");
   if(!window.TDLiveScanner||typeof window.TDLiveScanner.history!=="function")throw Error("FYERS history module load nahi hua. App ko close karke dobara open karein.");
   if(!window.TD52WeekEngine||typeof window.TD52WeekEngine.analyze!=="function")throw Error("52W calculation engine load nahi hua. App update/reopen karein.");
-  if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){
-   set52WeekStatus("NSE shortlist load ho rahi hai…");
-   if(marketRefreshBusy){for(let n=0;n<40&&marketRefreshBusy;n++)await new Promise(resolve=>setTimeout(resolve,250));}
-   if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){try{const cached=loadSavedMarketScan();if(cached&&Array.isArray(cached.stocks)&&cached.stocks.length)marketData=cached;}catch(e){}}
-   if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){
-    const response=await fetch(TREND_SHORTLIST_URL+"?v="+Date.now(),{cache:"no-store"});if(!response.ok)throw Error("NSE shortlist abhi available nahi hai ("+response.status+"). Internet check karein.");
-    const fresh=await response.json();if(fresh.schema_version!==1||!Array.isArray(fresh.stocks))throw Error("NSE shortlist ka data format invalid hai.");marketData=fresh;try{localStorage.setItem("tdss_market_scan_v1",JSON.stringify(fresh));}catch(e){}
-   }
+  set52WeekStatus("500-stock NSE 52W shortlist load ho rahi hai…");
+  let shortlist500=null;
+  try{const cached=JSON.parse(localStorage.getItem("tdss_52week_shortlist_500_v1")||"null");if(cached&&Array.isArray(cached.stocks)&&cached.stocks.length)shortlist500=cached;}catch(e){}
+  if(!shortlist500){
+   const response=await fetch(TREND_SHORTLIST_500_URL+"?v="+Date.now(),{cache:"no-store"});
+   if(!response.ok)throw Error("500-stock 52W shortlist abhi publish nahi hui ("+response.status+"). Thodi der baad app refresh karein.");
+   shortlist500=await response.json();
+   if(shortlist500.schema_version!==1||!Array.isArray(shortlist500.stocks))throw Error("500-stock 52W shortlist ka data format invalid hai.");
+   try{localStorage.setItem("tdss_52week_shortlist_500_v1",JSON.stringify(shortlist500));}catch(e){}
   }
-  const universe=(marketData.stocks||[]).filter(x=>x&&x.symbol).slice(0,100);if(!universe.length)throw Error("NSE shortlist mein valid symbols nahi mile.");
+  const universe=(shortlist500.stocks||[]).filter(x=>x&&x.symbol).slice(0,500);
+  if(!universe.length)throw Error("500-stock NSE 52W shortlist mein valid symbols nahi mile.");
   update52WeekProgress(0,universe.length,null,0,0);
   const rows=new Array(universe.length);let next=0,done=0,cacheHits=0,cacheMisses=0;
   const istNow=new Date(),istParts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(istNow),istToday=istParts.find(x=>x.type==="year").value+"-"+istParts.find(x=>x.type==="month").value+"-"+istParts.find(x=>x.type==="day").value;
@@ -964,6 +966,7 @@ const MARKET_SCAN_URL="https://raw.githubusercontent.com/tushardhande51-byte/Nse
 function loadSavedMarketScan(){try{const x=JSON.parse(localStorage.getItem("tdss_market_scan_v1")||"null");return x&&x.schema_version===1&&Array.isArray(x.stocks)?x:null;}catch(e){return null;}}
 function marketStatusText(){if(!marketData)return "First automated market-wide report is not published yet. The scanner will show results after its first successful run.";const n=marketData.universe_counts||{};return "Updated "+new Date(marketData.generated_at).toLocaleString()+" • Cash "+(n.cash_scanned??"—")+" scanned • Eligible "+(n.cash_eligible??"—")+" • "+(marketData.market_data_source||"Source unavailable");}
 const TREND_SHORTLIST_URL="https://raw.githubusercontent.com/tushardhande51-byte/Nse-new-scanner-/td-stock-scanner-v1/td-stock-scanner/data/trend-shortlist-latest.json";
+const TREND_SHORTLIST_500_URL="https://raw.githubusercontent.com/tushardhande51-byte/Nse-new-scanner-/td-stock-scanner-v1/td-stock-scanner/data/trend-shortlist-500-latest.json";
 function renderMarketModule(){
  const body=$("#moduleBody");if(!body)return;
  const ready=marketData&&Array.isArray(marketData.stocks)&&marketData.stocks.length>0;
