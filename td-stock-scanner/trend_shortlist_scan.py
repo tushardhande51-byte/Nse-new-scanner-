@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the previous-session Monthly/Weekly/Daily NSE Top-100 shortlist.
+"""Build previous-session 100-stock Intraday and 500-stock 52W NSE shortlists.
 
 Both fully aligned directions are retained: UP/UP/UP and DOWN/DOWN/DOWN.
 Mixed or sideways directions and turnover below INR 2 crore are excluded.
