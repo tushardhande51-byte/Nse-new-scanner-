@@ -869,19 +869,28 @@ function update52WeekProgress(done,total,symbol,cacheHits,cacheMisses){
  if(cache)cache.textContent="Cache: "+(cacheHits||0)+" hit / "+(cacheMisses||0)+" fetched";
 }
 function bind52WeekCategoryTabs(){
- const body=document.getElementById("moduleBody");if(!body||body.dataset.td52Delegated==="1")return;
- body.dataset.td52Delegated="1";
- body.addEventListener("click",function(e){
+ if(window.__td52DelegatedDocument==="1")return;
+ window.__td52DelegatedDocument="1";
+ document.addEventListener("click",function(e){
   const action=e.target&&e.target.closest?e.target.closest("button[data-52-action]"):null;
-  if(action&&body.contains(action)){
+  if(action&&document.getElementById("moduleBody")?.contains(action)){
    e.preventDefault();e.stopPropagation();
-   const symbol=action.getAttribute("data-symbol")||"",kind=action.getAttribute("data-52-action");
-   if(kind==="chart"){if(window.TDStockChart&&typeof window.TDStockChart.openChart==="function")window.TDStockChart.openChart(symbol,"52W HIGH SCAN");else set52WeekStatus("Chart module is unavailable. Reopen the updated app.");}
-   if(kind==="fundamental"){window.dispatchEvent(new CustomEvent("td:fundamental",{detail:{symbol,company:action.getAttribute("data-company")||symbol}}));}
+   const symbol=String(action.getAttribute("data-symbol")||"").trim().toUpperCase();
+   const kind=action.getAttribute("data-52-action");
+   if(!symbol)return;
+   try{
+    if(kind==="chart"){
+     if(!window.TDStockChart||typeof window.TDStockChart.openChart!=="function")throw new Error("Chart module did not load. Please refresh the app.");
+     window.TDStockChart.openChart(symbol,"52W HIGH SCAN");
+    }else if(kind==="fundamental"){
+     window.dispatchEvent(new CustomEvent("td:fundamental",{detail:{symbol,company:action.getAttribute("data-company")||symbol}}));
+    }
+   }catch(err){console.error("52W stock action failed:",err);set52WeekStatus((kind==="chart"?"Chart":"Fundamental Analysis")+" could not open: "+(err.message||String(err)));}
    return;
   }
   const button=e.target&&e.target.closest?e.target.closest("#td52Tabs button[data-52tab]"):null;
-  if(!button||!body.contains(button))return;
+  const body=document.getElementById("moduleBody");
+  if(!button||!body||!body.contains(button))return;
   e.preventDefault();e.stopPropagation();
   const next=button.getAttribute("data-52tab");
   if(!["FRESH_BREAKOUT","NEAR_BREAKOUT","STRONG_TREND","ALL_TIME_HIGH"].includes(next))return;
