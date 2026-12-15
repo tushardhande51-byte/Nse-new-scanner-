@@ -1,7 +1,12 @@
-name: TD NSE Previous-Day Top 100 Trend Shortlist
+name: TD NSE Previous-Day 100 + 500 Trend Shortlists
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - td-stock-scanner-v1
+    paths:
+      - "td-stock-scanner/trend_shortlist_scan.py"
   schedule:
     - cron: "0 3 * * 1-5"
 
