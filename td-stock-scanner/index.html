@@ -951,7 +951,7 @@ window.TD52StockAction=function(button){
 function bind52WeekCategoryTabs(){}
 function bind52WeekStockActions(){}
 function init52WeekModule(){
- const title=$("#td52ProgressTitle");if(title)title.textContent=/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"")?"FYERS Connected · Ready to scan":"Connect FYERS to start scan";
+ const title=$("#td52ProgressTitle");if(title)title.textContent="Preparing scan…";
  const status=$("#52weekStatus");if(!status)return;
  try{bind52WeekCategoryTabs();}catch(e){console.error("52W tab binding:",e);set52WeekStatus("Startup warning: "+(e.message||String(e)));}
 
@@ -1586,7 +1586,6 @@ function updateFyersConnectionIndicator(){
  if(scanLabel)scanLabel.textContent=connected?"FYERS Connected • Session saved":"FYERS disconnected • Connect FYERS before scanning.";
  if(dot){dot.classList.toggle("connected",connected);dot.classList.toggle("disconnected",!connected);}
  if(label)label.textContent=connected?"FYERS Connected":"Connect FYERS";
- const progressTitle=$("#td52ProgressTitle");if(progressTitle&&progressTitle.textContent==="Connecting to FYERS…")progressTitle.textContent=connected?"FYERS Connected · Ready to scan":"Connect FYERS to start scan";
  if(button){button.setAttribute("aria-label",connected?"FYERS connected. Tap to reconnect":"FYERS disconnected. Tap to connect");button.title=connected?"FYERS app session saved":"FYERS not connected";}
  return connected;
 }
