@@ -25,12 +25,23 @@
   if(!/^[a-f0-9]{64}$/.test(token))throw new Error("FYERS app session missing. Connect FYERS again.");
   return {"X-TD-Fyers-Session":token};
  }
- let activeFyersRequests=0,lastFyersRequestAt=0;
- const MAX_CONCURRENT_FYERS_REQUESTS=4,REQUEST_GAP_MS=250;
+ // One shared FIFO gate for every FYERS endpoint (history and quotes).
+ // A 429 pauses the whole queue, not just the worker that happened to receive it.
+ let lastFyersRequestAt=0,fyersCooldownUntil=0,fyersRequestQueue=Promise.resolve();
+ const REQUEST_GAP_MS=1000,MAX_429_RETRIES=3;
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ function retryAfterMs(response){
+  const raw=response&&response.headers?response.headers.get("Retry-After"):null;
+  if(!raw)return 0;
+  const seconds=Number(raw);
+  if(Number.isFinite(seconds)&&seconds>0)return Math.min(180000,seconds*1000);
+  const date=Date.parse(raw);
+  return Number.isFinite(date)?Math.max(0,Math.min(180000,date-Date.now())):0;
+ }
  async function fetchJsonNow(url,timeoutMs){
-  let lastError=null;
-  for(let attempt=0;attempt<4;attempt++){
+  for(let attempt=0;attempt<MAX_429_RETRIES;attempt++){
+   const cooldown=Math.max(0,fyersCooldownUntil-Date.now());
+   if(cooldown)await wait(cooldown);
    const pause=Math.max(0,REQUEST_GAP_MS-(Date.now()-lastFyersRequestAt));
    if(pause)await wait(pause);
    lastFyersRequestAt=Date.now();
@@ -39,29 +50,25 @@
     const r=await fetch(url,{headers:authHeaders(),cache:"no-store",signal:controller.signal});
     let data={};try{data=await r.json();}catch(e){}
     if(r.status===429){
-     const retryHeader=Number(r.headers&&r.headers.get("Retry-After"));
-     const backoff=Number.isFinite(retryHeader)&&retryHeader>0?Math.min(15000,retryHeader*1000):Math.min(12000,1200*Math.pow(2,attempt));
-     if(attempt===3)throw new Error("FYERS rate limit (429). Requests ko slow kiya gaya hai; 30-60 seconds baad retry karein.");
-     await wait(backoff);
+     const fallback=Math.min(120000,30000*Math.pow(2,attempt));
+     const delay=Math.max(retryAfterMs(r),fallback);
+     fyersCooldownUntil=Math.max(fyersCooldownUntil,Date.now()+delay);
+     if(attempt===MAX_429_RETRIES-1)throw new Error("FYERS rate limit (429). Shared request queue 30-120 seconds ke cooldown par hai. Thodi der baad scan resume karein.");
      continue;
     }
-    if(!r.ok)throw new Error(data.error||"FYERS request failed ("+r.status+")");
+    if(!r.ok)throw new Error(data.error||data.message||"FYERS request failed ("+r.status+")");
     return data;
    }catch(e){
     if(e.name==="AbortError")throw new Error("FYERS candle request timed out");
-    lastError=e;throw e;
+    throw e;
    }finally{clearTimeout(timer);}
   }
-  throw lastError||new Error("FYERS request failed");
+  throw new Error("FYERS request failed");
  }
- async function fetchJson(url,timeoutMs=25000){
-  while(activeFyersRequests>=MAX_CONCURRENT_FYERS_REQUESTS)await wait(20);
-  activeFyersRequests++;
-  try{
-   // fetchJsonNow owns the global 250ms request gate. Do not wait here too:
-   // the previous wrapper waited twice per request and unnecessarily halved throughput.
-   return await fetchJsonNow(url,timeoutMs);
-  }finally{activeFyersRequests=Math.max(0,activeFyersRequests-1);}
+ function fetchJson(url,timeoutMs=25000){
+  const task=fyersRequestQueue.then(()=>fetchJsonNow(url,timeoutMs));
+  fyersRequestQueue=task.catch(()=>{});
+  return task;
  }
  async function history(symbol,resolution,days,fromOverride){
   const to=new Date(),from=fromOverride instanceof Date?fromOverride:new Date(to.getTime()-days*86400000);
