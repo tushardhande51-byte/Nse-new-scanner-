@@ -50,7 +50,16 @@
   const momentum=rsi!==null&&rsi>=55&&rsi<=70&&adx!==null&&adx>25&&plusDI>minusDI;
   const volumeConfirmed=volRatio!==null&&volRatio>=1.5;
   const nearSetup=distHigh>=-3&&distHigh<=0&&rangePct<=8&&dryup&&Number(last.close)>s20;
-  const bullishConfirmed=trend&&momentum&&strongBullishCandle&&atrPct<=4&&((breakout&&volumeConfirmed)||(nearSetup&&volRatio>=.8));
+  const bullishChecks=[
+   {name:"Trend structure",pass:trend},
+   {name:"RSI 55–70",pass:rsi!==null&&rsi>=55&&rsi<=70},
+   {name:"ADX >25 and +DI > -DI",pass:adx!==null&&adx>25&&plusDI>minusDI},
+   {name:"Strong bullish candle",pass:strongBullishCandle},
+   {name:"ATR ≤4%",pass:atrPct<=4},
+   {name:"Breakout / near-high + volume",pass:(breakout&&volumeConfirmed)||(nearSetup&&volRatio>=.8)}
+  ];
+  const bullishPassCount=bullishChecks.filter(x=>x.pass).length;
+  const bullishConfirmed=bullishPassCount===6;
   let category=breakout?"FRESH_BREAKOUT":near?"NEAR_BREAKOUT":trend&&distHigh>=-5?"STRONG_TREND":null;
   const factors=[
    {name:"Price above 20 DMA",pass:last.close>s20,points:15},
@@ -66,7 +75,7 @@
    {name:"Strong bullish candle close",pass:strongBullishCandle,points:0}
   ];
   const score=factors.slice(0,8).reduce((s,f)=>s+(f.pass?f.points:0),0);
-  return {eligible:!!category,category,status:category||"NOT_QUALIFIED",score,symbol:"",close:last.close,high52,distHigh,volumeRatio:volRatio,atrPct,rangePct,s20,s50,s200,breakout,trend,rsi,adx,plusDI,minusDI,strongBullishCandle,bullishConfirmed,momentum,nearSetup,factors,asOf:last.date||last.time||null};
+  return {eligible:!!category,category,status:category||"NOT_QUALIFIED",score,symbol:"",close:last.close,high52,distHigh,volumeRatio:volRatio,atrPct,rangePct,s20,s50,s200,breakout,trend,rsi,adx,plusDI,minusDI,strongBullishCandle,bullishConfirmed,momentum,nearSetup,bullishChecks,bullishPassCount,bullishSignal:bullishPassCount===6?"GREEN":bullishPassCount===5?"YELLOW":null,factors,asOf:last.date||last.time||null};
  }
  function classify(rows){return (rows||[]).map(x=>({...analyze(x.candles),symbol:x.symbol,company:x.company,error:x.error||null}));}
  root.TD52WeekEngine=Object.freeze({analyze,classify});
