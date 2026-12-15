@@ -853,34 +853,30 @@ function render52WeekResults(){
   const factorGrid=(x.factors||[]).map(f=>'<div class="td52-factor"><span>'+esc(f.name)+'</span><b class="'+(f.pass?"pass":"na")+'">'+(f.pass?"PASS":"—")+'</b></div>').join("");
   return '<article class="td52-stock"><div class="td52-stock-head"><div><b>'+esc(x.symbol)+'</b><small>'+esc(x.company||"NSE equity")+'</small></div><strong>'+x.score+'/100</strong></div><div class="td52-price">₹'+(Number.isFinite(Number(x.close))?Number(x.close).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}):"—")+' <em class="'+(Number(x.distHigh)>=0?"positive":"negative")+'">'+(Number.isFinite(Number(x.distHigh))?Number(x.distHigh).toFixed(2)+"%":"—")+'</em></div>'+(x.atAllTimeHigh?'<div class="td52-ath-info">ALL-TIME HIGH · ₹'+(Number.isFinite(Number(x.athPrice))?Number(x.athPrice).toFixed(2):'—')+' · '+esc(x.athDate||'')+'</div>':'')+'<div class="td52-metrics"><span>Close<b>₹'+(Number.isFinite(Number(x.close))?Number(x.close).toFixed(2):"—")+'</b></span><span>52W High<b>₹'+(Number.isFinite(Number(x.high52))?Number(x.high52).toFixed(2):"—")+'</b></span><span>From High<b>'+(Number.isFinite(Number(x.distHigh))?Number(x.distHigh).toFixed(2)+"%":"—")+'</b></span><span>Vol / 20D<b>'+(x.volumeRatio==null?"—":Number(x.volumeRatio).toFixed(2)+"x")+'</b></span><span>ATR 14<b>'+(x.atrPct==null?"—":Number(x.atrPct).toFixed(2)+"%")+'</b></span><span>Range 20D<b>'+(x.rangePct==null?"—":Number(x.rangePct).toFixed(2)+"%")+'</b></span></div><div class="td52-factor-grid">'+factorGrid+'</div><div class="td52-stock-actions"><button type="button" data-52-action="chart" data-symbol="'+esc(x.symbol)+'" onclick="window.TD52StockAction(this)">▥　Chart</button><button type="button" data-52-action="fundamental" data-symbol="'+esc(x.symbol)+'" data-company="'+esc(x.company||x.symbol)+'" onclick="window.TD52StockAction(this)">▤　Fundamental Analysis</button></div></article>';
  };
- if(!visible.length){out.innerHTML='<div class="td52-empty"><b>'+(query?"No matching stock found":td52Tab==="ALL_TIME_HIGH"?"No latest-session ATH stocks found":td52Tab==="TOP_10_QUALITY"?"No stocks meet the Top 10 quality rules yet":all.length?"No stocks in this category yet":"Waiting for qualified stocks…")+'</b><span>'+(query?"Try another NSE symbol or company name.":td52Tab==="TOP_10_QUALITY"?"Need complete data, score ≥70, volume ≥1.0x, ATR ≤6%, within 5% of 52W high, and price above 20 DMA / 20 DMA above 50 DMA.":"Qualified stocks appear here automatically as each stock completes.")+'</span></div>';bind52WeekStockActions();return;}
-  if(td52Tab==="TOP_10_QUALITY"){out.innerHTML='<section class="td52-group"><h4>Top 10 Quality <span>'+visible.length+'</span></h4><p class="muted">Unique stocks across all four categories • ranked by quality score • duplicate symbols counted once.</p>'+visible.map((x,i)=>'<div class="td52-top-pick"><div class="td52-top-rank">#'+(i+1)+' · QUALITY '+x.qualityScore+'/100</div><div class="td52-category-tags">'+x.categoryTags.map(t=>'<span>'+esc(t)+'</span>').join("")+'</div>'+card(x)+'</div>').join("")+'</section>';bind52WeekStockActions();return;}
+ if(!visible.length){out.innerHTML='<div class="td52-empty"><b>'+(query?"No matching stock found":td52Tab==="ALL_TIME_HIGH"?"No latest-session ATH stocks found":td52Tab==="TOP_10_QUALITY"?"No stocks meet the Top 10 quality rules yet":all.length?"No stocks in this category yet":"Waiting for qualified stocks…")+'</b><span>'+(query?"Try another NSE symbol or company name.":td52Tab==="TOP_10_QUALITY"?"Need complete data, rising 20/50/200 DMA trend, RSI 55–70, ADX above 25 with +DI above −DI, strong bullish daily candle, ATR ≤4%, and breakout volume ≥1.5x or tight near-high setup.":"Qualified stocks appear here automatically as each stock completes.")+'</span></div>';bind52WeekStockActions();return;}
+  if(td52Tab==="TOP_10_QUALITY"){out.innerHTML='<section class="td52-group"><h4>Top 10 Quality <span>'+visible.length+'</span></h4><p class="muted">Unique stocks across all four categories • strict bullish confirmation • duplicate symbols counted once.</p>'+visible.map((x,i)=>'<div class="td52-top-pick"><div class="td52-top-rank">#'+(i+1)+' · '+esc(x.bullishType)+'</div><div class="td52-category-tags">'+x.categoryTags.map(t=>'<span>'+esc(t)+'</span>').join("")+'</div><div class="td52-category-tags"><span>RSI '+Number(x.rsi).toFixed(1)+'</span><span>ADX '+Number(x.adx).toFixed(1)+'</span><span>+DI '+Number(x.plusDI).toFixed(1)+'</span><span>−DI '+Number(x.minusDI).toFixed(1)+'</span><span>VOL '+Number(x.volumeRatio).toFixed(2)+'x</span></div>'+card(x)+'</div>').join("")+'</section>';bind52WeekStockActions();return;}
   const selectedGroup=groups.find(x=>x[0]===td52Tab);out.innerHTML='<section class="td52-group"><h4>'+(selectedGroup?selectedGroup[1]:"Qualified Stocks")+' <span>'+visible.length+'</span></h4>'+visible.map(card).join("")+'</section>';
  bind52WeekStockActions();
 }
 function buildTD52Top10(){
- const bySymbol=new Map();
- const sources=[...(td52Rows||[]),...(td52AthRows||[])];
+ const bySymbol=new Map(),sources=[...(td52Rows||[]),...(td52AthRows||[])];
  sources.forEach(x=>{
   const symbol=String(x&&x.symbol||"").trim().toUpperCase();if(!symbol||x.status==="INCOMPLETE"||x.error)return;
   const old=bySymbol.get(symbol)||{...x,categoryTags:[]};
-  if(x.category&&old.categoryTags.indexOf(x.category)<0)old.categoryTags.push(({FRESH_BREAKOUT:"FRESH BREAKOUT",NEAR_BREAKOUT:"NEAR BREAKOUT",STRONG_TREND:"STRONG TREND",ALL_TIME_HIGH:"ALL-TIME HIGH"})[x.category]||x.category);
-  if(x.atAllTimeHigh&&!old.categoryTags.includes("ALL-TIME HIGH"))old.categoryTags.push("ALL-TIME HIGH");
-  if((Number(x.score)||0)>(Number(old.score)||0))Object.assign(old,x);
+  const names={FRESH_BREAKOUT:"FRESH BREAKOUT",NEAR_BREAKOUT:"NEAR BREAKOUT",STRONG_TREND:"STRONG TREND",ALL_TIME_HIGH:"ALL-TIME HIGH"};
+  if(x.category&&!old.categoryTags.includes(names[x.category]||x.category))old.categoryTags.push(names[x.category]||x.category);
+  if((x.atAllTimeHigh||x.category==="ALL_TIME_HIGH")&&!old.categoryTags.includes("ALL-TIME HIGH"))old.categoryTags.push("ALL-TIME HIGH");
+  if((Number(x.score)||0)>(Number(old.score)||0)){const tags=old.categoryTags;Object.assign(old,x);old.categoryTags=tags;}
   bySymbol.set(symbol,old);
  });
  const candidates=[];
  bySymbol.forEach(x=>{
-  const score=Number(x.score),vol=Number(x.volumeRatio),atr=Number(x.atrPct),dist=Number(x.distHigh);
-  const factors=x.factors||[],price20=factors.some(f=>f.name==="Price above 20 DMA"&&f.pass),dma20=factors.some(f=>f.name==="20 DMA above 50 DMA"&&f.pass);
-  if(!Number.isFinite(score)||!Number.isFinite(vol)||!Number.isFinite(atr)||!Number.isFinite(dist)||score<70||vol<1||atr>6||dist< -5||!price20||!dma20)return;
-  const volumePoints=Math.max(0,Math.min(100,vol/2.5*100));
-  const atrPoints=Math.max(0,Math.min(100,(6-atr)/4*100));
-  const distancePoints=Math.max(0,Math.min(100,(5+dist)/8*100));
-  const qualityScore=Math.round(score*.55+volumePoints*.20+atrPoints*.15+distancePoints*.10);
-  candidates.push({...x,qualityScore,categoryTags:x.categoryTags.length?x.categoryTags:["52W QUALIFIED"]});
+  if(x.bullishConfirmed!==true||x.trend!==true||x.momentum!==true||x.strongBullishCandle!==true||!Number.isFinite(Number(x.adx))||!Number.isFinite(Number(x.rsi))||!Number.isFinite(Number(x.volumeRatio))||!Number.isFinite(Number(x.atrPct)))return;
+  if(Number(x.adx)<=25||Number(x.rsi)<55||Number(x.rsi)>70||Number(x.volumeRatio)<.8||Number(x.atrPct)>4)return;
+  const type=x.breakout&&Number(x.volumeRatio)>=1.5?"BREAKOUT CONFIRMED":"NEAR-HIGH SETUP";
+  candidates.push({...x,bullishType:type,categoryTags:x.categoryTags.length?x.categoryTags:["52W QUALIFIED"]});
  });
- return candidates.sort((a,b)=>b.qualityScore-a.qualityScore||b.score-a.score||b.volumeRatio-a.volumeRatio).slice(0,10);
+ return candidates.sort((a,b)=>(a.bullishType==="BREAKOUT CONFIRMED"?0:1)-(b.bullishType==="BREAKOUT CONFIRMED"?0:1)||Number(b.adx)-Number(a.adx)||Number(b.volumeRatio)-Number(a.volumeRatio)||Number(b.rsi)-Number(a.rsi)).slice(0,10);
 }
 function render52WeekDiagnostics(){
  const out=document.getElementById("td52Diagnostics");if(!out)return;
