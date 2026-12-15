@@ -7,10 +7,14 @@ Mixed or sideways directions and turnover below INR 2 crore are excluded.
 import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
+import time
+
+import pandas as pd
+import requests
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from eod_scanner import get_universe, scan
+from eod_scanner import get_universe, scan, HEADERS, TIMEOUT, YAHOO_CHART, now_ist
 
 OUTPUT = Path(__file__).resolve().parent / "data" / "trend-shortlist-latest.json"
 OUTPUT_500 = Path(__file__).resolve().parent / "data" / "trend-shortlist-500-latest.json"
