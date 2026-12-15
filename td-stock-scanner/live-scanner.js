@@ -28,9 +28,11 @@
  // One shared FIFO gate for every FYERS endpoint (history and quotes).
  // A 429 pauses the whole queue, not just the worker that happened to receive it.
  let lastFyersRequestAt=0,fyersCooldownUntil=0,fyersRequestQueue=Promise.resolve();
- const REQUEST_GAP_MS=1000,MAX_429_RETRIES=3;
+ const REQUEST_GAP_MS=1300,MAX_429_RETRIES=3;
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  function retryAfterMs(response){
+  const ms=response&&response.headers?response.headers.get("X-Retry-After-Ms"):null;
+  if(ms&&Number.isFinite(Number(ms))&&Number(ms)>0)return Math.min(180000,Number(ms));
   const raw=response&&response.headers?response.headers.get("Retry-After"):null;
   if(!raw)return 0;
   const seconds=Number(raw);
