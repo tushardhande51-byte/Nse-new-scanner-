@@ -13,8 +13,10 @@ from zoneinfo import ZoneInfo
 from eod_scanner import get_universe, scan
 
 OUTPUT = Path(__file__).resolve().parent / "data" / "trend-shortlist-latest.json"
+OUTPUT_500 = Path(__file__).resolve().parent / "data" / "trend-shortlist-500-latest.json"
 MAX_WORKERS = 6
 LIMIT = 100
+LIMIT_52W = 500
 
 
 def aligned_direction(row):
@@ -71,8 +73,9 @@ def main():
                 rows.append({"symbol": symbol, "company": company, "status": "ERROR", "error": str(exc)})
             if n % 100 == 0:
                 print(f"Processed {n}/{len(universe)}")
-    selected = select_top100(rows)
-    output = {
+    selected_100 = select_top100(rows, LIMIT)
+    selected_500 = select_top100(rows, LIMIT_52W)
+    common = {
         "schema_version": 1,
         "generated_at": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
         "last_completed_session": max(
@@ -81,15 +84,25 @@ def main():
         ),
         "market_data_source": "Yahoo Finance chart endpoint (unofficial; verify independently)",
         "universe_source": "NSE EQ list",
+    }
+    output_100 = {
+        **common,
         "selection_rule": "Monthly=Weekly=Daily, all UP or all DOWN; 20-session average traded value >= INR 2 crore; rank by turnover; maximum 100",
-        **selected,
+        **selected_100,
+    }
+    output_500 = {
+        **common,
+        "selection_rule": "Monthly=Weekly=Daily, all UP or all DOWN; 20-session average traded value >= INR 2 crore; rank by turnover; maximum 500 for 52W scan",
+        **selected_500,
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    temp = OUTPUT.with_suffix(".tmp")
-    temp.write_text(json.dumps(output, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
-    temp.replace(OUTPUT)
-    print(f"Selected {output['selected_count']} / 100 | UP {output['up_count']} | DOWN {output['down_count']}")
-    print(f"Output: {OUTPUT}")
+    for destination, payload in ((OUTPUT, output_100), (OUTPUT_500, output_500)):
+        temp = destination.with_suffix(".tmp")
+        temp.write_text(json.dumps(payload, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
+        temp.replace(destination)
+    print(f"Intraday shortlist: {output_100['selected_count']} / 100 | UP {output_100['up_count']} | DOWN {output_100['down_count']}")
+    print(f"52W shortlist: {output_500['selected_count']} / 500 | UP {output_500['up_count']} | DOWN {output_500['down_count']}")
+    print(f"Outputs: {OUTPUT} and {OUTPUT_500}")
 
 
 if __name__ == "__main__":
