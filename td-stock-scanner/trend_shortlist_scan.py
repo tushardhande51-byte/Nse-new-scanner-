@@ -59,6 +59,58 @@ def select_top100(rows, limit=LIMIT):
     }
 
 
+
+def fetch_all_time_high(symbol, now):
+    """Check whether the latest completed daily candle touched/broke the prior lifetime high."""
+    url = YAHOO_CHART.format(requests.utils.quote(symbol, safe=""))
+    last_error = None
+    for attempt in range(3):
+        try:
+            response = requests.get(url, params={"range": "max", "interval": "1d", "events": "history"},
+                                    headers=HEADERS, timeout=TIMEOUT)
+            if response.status_code == 429:
+                time.sleep(2 ** (attempt + 1))
+                continue
+            response.raise_for_status()
+            payload = response.json().get("chart", {})
+            if payload.get("error") or not payload.get("result"):
+                raise ValueError("Lifetime daily history unavailable")
+            item = payload["result"][0]
+            quote = item["indicators"]["quote"][0]
+            frame = pd.DataFrame({
+                "timestamp": pd.to_datetime(item.get("timestamp", []), unit="s", utc=True),
+                "high": quote.get("high", []),
+            }).dropna(subset=["timestamp", "high"])
+            if frame.empty:
+                raise ValueError("No valid lifetime daily candles")
+            local = frame["timestamp"].dt.tz_convert("Asia/Kolkata")
+            market_closed = now.hour > 15 or (now.hour == 15 and now.minute >= 30)
+            frame = frame.loc[(local.dt.date < now.date()) | ((local.dt.date == now.date()) & market_closed)]
+            frame = frame.sort_values("timestamp").reset_index(drop=True)
+            if len(frame) < 2:
+                raise ValueError("Insufficient completed lifetime candles")
+            latest = frame.iloc[-1]
+            previous_high = float(frame.iloc[:-1]["high"].max())
+            lifetime_high = float(frame["high"].max())
+            high_date = frame.loc[frame["high"].idxmax(), "timestamp"].tz_convert("Asia/Kolkata").strftime("%Y-%m-%d")
+            latest_high = float(latest["high"])
+            return {
+                "at_all_time_high": bool(latest_high >= previous_high * (1 - 1e-6)),
+                "ath_checked": True,
+                "ath_price": round(lifetime_high, 2),
+                "ath_date": high_date,
+                "ath_session_high": round(latest_high, 2),
+                "ath_previous_high": round(previous_high, 2),
+                "ath_error": None,
+            }
+        except Exception as exc:
+            last_error = exc
+            if attempt < 2:
+                time.sleep(attempt + 1)
+    return {"at_all_time_high": False, "ath_checked": False, "ath_error": str(last_error or "Lifetime history unavailable"),
+            "ath_price": None, "ath_date": None, "ath_session_high": None, "ath_previous_high": None}
+
+
 def main():
     universe = get_universe()
     print(f"NSE EQ universe: {len(universe)}")
@@ -75,6 +127,20 @@ def main():
                 print(f"Processed {n}/{len(universe)}")
     selected_100 = select_top100(rows, LIMIT)
     selected_500 = select_top100(rows, LIMIT_52W)
+    print(f"Checking lifetime ATH history for {len(selected_500['stocks'])} shortlisted 52W stocks")
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        ath_jobs = {pool.submit(fetch_all_time_high, stock["symbol"], now_ist()): stock
+                    for stock in selected_500["stocks"]}
+        for n, future in enumerate(as_completed(ath_jobs), 1):
+            stock = ath_jobs[future]
+            try:
+                stock.update(future.result())
+            except Exception as exc:
+                stock.update({"at_all_time_high": False, "ath_checked": False, "ath_error": str(exc),
+                              "ath_price": None, "ath_date": None, "ath_session_high": None})
+            if n % 50 == 0:
+                print(f"ATH history checked {n}/{len(selected_500['stocks'])}")
+
     common = {
         "schema_version": 1,
         "generated_at": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
