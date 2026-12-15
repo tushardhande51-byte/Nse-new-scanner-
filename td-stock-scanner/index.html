@@ -859,7 +859,7 @@ function render52WeekResults(){
  bind52WeekStockActions();
 }
 function buildTD52Top10(){
- const bySymbol=new Map(),sources=[...(td52Rows||[]),...(td52AthRows||[])];
+ const bySymbol=new Map(),sources=[...(td52Diagnostics||[])];
  sources.forEach(x=>{
   const symbol=String(x&&x.symbol||"").trim().toUpperCase();if(!symbol||x.status==="INCOMPLETE"||x.error)return;
   const old=bySymbol.get(symbol)||{...x,categoryTags:[]};
@@ -880,10 +880,19 @@ function buildTD52Top10(){
 }
 function render52WeekDiagnostics(){
  const out=document.getElementById("td52Diagnostics");if(!out)return;
- const rows=td52Diagnostics||[],incomplete=rows.filter(x=>x&&x.status==="INCOMPLETE"),notQualified=rows.filter(x=>x&&!x.eligible&&x.status!=="INCOMPLETE");
+ const rows=td52Diagnostics||[],incomplete=rows.filter(x=>x&&x.status==="INCOMPLETE"),complete=rows.filter(x=>x&&x.status!=="INCOMPLETE"&&!x.error);
+ const confirmed=complete.filter(x=>x.bullishConfirmed===true);
+ const failures={
+  "Trend structure (20>50>200 DMA, rising)":complete.filter(x=>x.trend!==true).length,
+  "Momentum (RSI 55–70, ADX>25, +DI>-DI)":complete.filter(x=>x.momentum!==true).length,
+  "Strong bullish candle close":complete.filter(x=>x.strongBullishCandle!==true).length,
+  "ATR ≤4%":complete.filter(x=>!(Number(x.atrPct)<=4)).length,
+  "Breakout volume / near-high setup":complete.filter(x=>!((x.breakout===true&&Number(x.volumeRatio)>=1.5)||(x.nearSetup===true&&Number(x.volumeRatio)>=.8))).length
+ };
+ const ranked=Object.entries(failures).sort((a,b)=>b[1]-a[1]);
  const reasons=x=>(x.error||((x.factors||[]).filter(f=>!f.pass).map(f=>f.name).join(", "))||x.status||"Not qualified");
  const item=x=>'<div class="td52-diagnostic-row"><b>'+esc(x.symbol||"—")+'</b><span>'+esc(reasons(x))+'</span></div>';
- out.innerHTML='<details class="td52-diagnostic"><summary>Scan diagnostics · '+rows.length+' checked · '+incomplete.length+' incomplete · '+notQualified.length+' no setup</summary><div class="td52-diagnostic-list">'+incomplete.slice(0,30).map(item).join("")+notQualified.slice(0,30).map(item).join("")+'</div></details>';
+ out.innerHTML='<details class="td52-diagnostic"><summary>Scan diagnostics · '+rows.length+' checked · '+complete.length+' complete · '+incomplete.length+' incomplete · '+confirmed.length+' bullish-confirmed</summary><div class="td52-diagnostic-list"><div class="td52-diagnostic-row"><b>Top 10 filter failures</b><span>Count of stocks failing each rule (rules overlap)</span></div>'+ranked.map(([name,count])=>'<div class="td52-diagnostic-row"><b>'+esc(name)+'</b><span>'+count+' / '+complete.length+'</span></div>').join("")+'<div class="td52-diagnostic-row"><b>Incomplete data examples</b><span>'+incomplete.slice(0,20).map(x=>esc((x.symbol||"—")+": "+(x.error||"insufficient candles"))).join(" · ")+'</span></div>'+complete.filter(x=>x.bullishConfirmed!==true).slice(0,20).map(item).join("")+'</div></details>';
 }
 function set52WeekStatus(message){const label=document.getElementById("52weekFyersLabel"),status=document.getElementById("52weekStatus");if(label)label.textContent=message;if(status)status.textContent=message;}
 function update52WeekProgress(done,total,symbol,cacheHits,cacheMisses){
