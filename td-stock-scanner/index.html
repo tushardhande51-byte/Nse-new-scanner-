@@ -869,51 +869,43 @@ function update52WeekProgress(done,total,symbol,cacheHits,cacheMisses){
  if(elapsed)elapsed.textContent="Elapsed: "+(td52StartedAt?Math.max(0,Math.floor((Date.now()-td52StartedAt)/1000))+"s":"—");
  if(cache)cache.textContent="Cache: "+(cacheHits||0)+" hit / "+(cacheMisses||0)+" fetched";
 }
-function bind52WeekCategoryTabs(){
- const body=document.getElementById("moduleBody");
- if(!body)return;
- // Bind each visible tab directly. No delegated click path in Android WebView.
- body.querySelectorAll("#td52Tabs button[data-52tab]").forEach(button=>{
-  if(button.dataset.td52TabBound==="1")return;
-  button.dataset.td52TabBound="1";
-  button.addEventListener("click",function(e){
-   e.preventDefault();
-   const next=button.getAttribute("data-52tab");
+// One stable capture-phase handler survives every innerHTML re-render in Android WebView.
+let td52GlobalActionsInstalled=false;
+function install52WeekGlobalActions(){
+ if(td52GlobalActionsInstalled)return;
+ td52GlobalActionsInstalled=true;
+ document.addEventListener("click",function(event){
+  const tab=event.target&&event.target.closest?event.target.closest("#td52Tabs button[data-52tab]"):null;
+  if(tab){
+   event.preventDefault();event.stopImmediatePropagation();
+   const next=tab.getAttribute("data-52tab");
    if(!["FRESH_BREAKOUT","NEAR_BREAKOUT","STRONG_TREND","ALL_TIME_HIGH"].includes(next))return;
    td52Tab=next;
-   body.querySelectorAll("#td52Tabs button[data-52tab]").forEach(b=>b.classList.toggle("active",b.getAttribute("data-52tab")===next));
+   document.querySelectorAll("#td52Tabs button[data-52tab]").forEach(b=>b.classList.toggle("active",b.getAttribute("data-52tab")===next));
    render52WeekResults();
-  });
- });
-}
-function bind52WeekStockActions(){
- const out=document.getElementById("52weekResults");
- if(!out)return;
- out.querySelectorAll("button[data-52-action]").forEach(button=>{
-  if(button.dataset.td52ActionBound==="1")return;
-  button.dataset.td52ActionBound="1";
-  button.addEventListener("click",function(e){
-   e.preventDefault();
-   const symbol=String(button.getAttribute("data-symbol")||"").trim().toUpperCase();
-   const kind=button.getAttribute("data-52-action");
-   if(!symbol)return;
-   try{
-    if(kind==="chart"){
-     if(!window.TDStockChart||typeof window.TDStockChart.openChart!=="function")throw new Error("Chart module did not load. Check internet and reopen the app.");
-     window.TDStockChart.openChart(symbol,"52W HIGH SCAN");
-    }else if(kind==="fundamental"){
-     const item={symbol,company:button.getAttribute("data-company")||symbol};
-     const handler=window.__tdOpenFundamental;
-     if(typeof handler==="function")handler(item);
-     else window.dispatchEvent(new CustomEvent("td:fundamental",{detail:item}));
-    }
-   }catch(err){
-    console.error("52W stock action failed:",err);
-    set52WeekStatus((kind==="chart"?"Chart":"Fundamental Analysis")+" could not open: "+(err.message||String(err)));
+   return;
+  }
+  const action=event.target&&event.target.closest?event.target.closest("#52weekResults button[data-52-action]"):null;
+  if(!action)return;
+  event.preventDefault();event.stopImmediatePropagation();
+  const symbol=String(action.getAttribute("data-symbol")||"").trim().toUpperCase();
+  const kind=action.getAttribute("data-52-action");
+  if(!symbol)return;
+  try{
+   if(kind==="chart"){
+    if(!window.TDStockChart||typeof window.TDStockChart.openChart!=="function")throw new Error("Chart module did not load. Please refresh the scanner page.");
+    window.TDStockChart.openChart(symbol,"52W HIGH SCAN");
+   }else if(kind==="fundamental"){
+    window.dispatchEvent(new CustomEvent("td:fundamental",{detail:{symbol,company:action.getAttribute("data-company")||symbol}}));
    }
-  });
- });
+  }catch(err){
+   console.error("52W action failed:",err);
+   set52WeekStatus((kind==="chart"?"Chart":"Fundamental Analysis")+" could not open: "+(err.message||String(err)));
+  }
+ },true);
 }
+function bind52WeekCategoryTabs(){install52WeekGlobalActions();}
+function bind52WeekStockActions(){install52WeekGlobalActions();}
 function init52WeekModule(){
  const title=$("#td52ProgressTitle");if(title)title.textContent="Connecting to FYERS…";
  const status=$("#52weekStatus");if(!status)return;
