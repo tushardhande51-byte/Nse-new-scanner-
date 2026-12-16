@@ -1585,6 +1585,13 @@ function stopTDBackgroundScan(){
  try{window.Capacitor?.Plugins?.TDBackgroundScan?.stop?.();}
  catch(error){console.warn("Background service stop failed",error);}
 }
+function startFyersLiveSocket(){
+ const priority=marketData&&Array.isArray(marketData.stocks)?marketData.stocks.slice(0,100).map(x=>x.symbol):watchlist.map(x=>x.symbol);
+ if(!window.TDFyersLiveSocket||typeof window.TDFyersLiveSocket.start!=="function")return;
+ window.TDFyersLiveSocket.start({prioritySymbols:priority}).then(result=>{
+  if(!result.ok)console.warn("FYERS Data Socket not started:",result.error);
+ });
+}
 function updateFyersConnectionIndicator(){
  const connected=/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"");
  const dot=$("#fyersConnectionDot"),label=$("#fyersConnectionLabel"),button=$("#connectFyers");
