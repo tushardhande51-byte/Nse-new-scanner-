@@ -40,7 +40,7 @@ module.exports = async function handler(req, res) {
     if (!accessToken) return res.status(401).json({ error: "FYERS token expired. Login again." });
     // This short-lived response is intended only for the authenticated app runtime
     // to establish the broker's WSS connection. Never log or persist this token client-side.
-    return res.status(200).json({ ok: true, app_id: appId, access_token: accessToken, expires_in: 300 });
+    return res.status(200).json({ ok: true, app_id: appId, access_token: accessToken });
   } catch (error) {
     return res.status(502).json({ error: "Could not authorize the FYERS data socket" });
   }
