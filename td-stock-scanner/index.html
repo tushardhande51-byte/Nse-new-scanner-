@@ -1636,7 +1636,28 @@ window.handleFyersHandoff=async function(code){
   return true;
  }catch(error){alert("FYERS app connection: "+(error.message||"Please connect again."));return false;}
 };
-document.addEventListener("click",async event=>{if(!event.target.closest("#connectFyers"))return;const url="https://td-stock-scanner.vercel.app/api/fyers/login";try{const browser=window.Capacitor?.Plugins?.Browser;if(browser?.open){await browser.open({url});}else{const opened=window.open(url,"_blank","noopener,noreferrer");if(!opened)location.href=url;}}catch(error){const opened=window.open(url,"_blank","noopener,noreferrer");if(!opened)location.href=url;}});
+async function disconnectFyersSession(){
+ const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
+ try{
+  if(/^[a-f0-9]{64}$/.test(session)){
+   await fetch("https://td-stock-scanner.vercel.app/api/fyers/logout",{method:"POST",headers:{"X-TD-Fyers-Session":session}});
+  }
+ }catch(error){console.warn("Server logout unavailable; local session will still be cleared.");}
+ localStorage.removeItem("tdss_fyers_app_session_v1");
+ stopTDBackgroundScan();
+ updateFyersConnectionIndicator();
+ alert("FYERS disconnected from this device. Server-side session revocation was requested. Connect again to resume market data.");
+}
+document.addEventListener("click",async event=>{
+ if(!event.target.closest("#connectFyers"))return;
+ if(updateFyersConnectionIndicator()){
+  if(confirm("FYERS disconnect karna hai? Is device par live quotes aur scanning ruk jayegi."))await disconnectFyersSession();
+  return;
+ }
+ const url="https://td-stock-scanner.vercel.app/api/fyers/login";
+ try{const browser=window.Capacitor?.Plugins?.Browser;if(browser?.open){await browser.open({url});}else{const opened=window.open(url,"_blank","noopener,noreferrer");if(!opened)location.href=url;}}
+ catch(error){const opened=window.open(url,"_blank","noopener,noreferrer");if(!opened)location.href=url;}
+});
 
 document.addEventListener("click",async event=>{const more=event.target.closest("[data-market-more]");if(more){if(more.dataset.marketMore==="UP")marketShowAllUp=!marketShowAllUp;else marketShowAllDown=!marketShowAllDown;renderTrendFolders();return;}const trend=event.target.closest("[data-market-trend]");if(trend){marketTrendFolder=trend.dataset.marketTrend;renderTrendFolders();return;}if(event.target.closest("#runOpeningTrend")){runOpeningTrendVerification(false);return;}if(event.target.closest("#refreshLiveQuotes"))refreshWatchlistQuotes();if(event.target.closest("#exportWatchlist"))exportWatchlist();if(event.target.closest("#runFyersScan"))runLiveModuleScan(page);if(event.target.closest("#runPositionalFyers"))return;if(event.target.closest("#useLiveMtfPrice")){const status=$("#mtfLiveStatus");try{if(!watchlist.length)throw new Error("Watchlist mein pehle stock add karo.");const q=await window.TDLiveScanner.quote(watchlist[0].symbol);const price=Number(q.lp);if(!Number.isFinite(price)||price<=0)throw new Error("Live LTP unavailable.");$("#mtfEntry").value=price.toFixed(2);if(status)status.textContent=watchlist[0].symbol+" live LTP ₹"+price.toFixed(2)+" filled as entry price."; }catch(e){if(status)status.textContent=e.message||"Live price unavailable.";}}if(event.target.closest("#detailLiveButton")){const out=$("#detailLiveResult"),symbol=$("#detailSearch")?.value.trim();try{if(!symbol)throw new Error("NSE symbol enter karo.");if(out)out.textContent="Fetching live quote…";const q=await window.TDLiveScanner.quote(symbol);if(out)out.innerHTML='<article class="result"><div class="result-top"><b>'+esc(symbol.toUpperCase())+' • FYERS live snapshot</b><span class="pill">LIVE</span></div><div class="metrics"><span>LTP<b>₹'+Number(q.lp).toFixed(2)+'</b></span><span>Change<b>'+(q.chp??"—")+'%</b></span><span>Volume<b>'+(q.volume??q.vol_traded_today??"—")+'</b></span><span>Open<b>'+(q.open_price??q.open??"—")+'</b></span><span>High<b>'+(q.high_price??q.high??"—")+'</b></span><span>Low<b>'+(q.low_price??q.low??"—")+'</b></span></div></article>';}catch(e){if(out)out.textContent="Quote error: "+(e.message||"Unavailable");}}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){maybeAutoRunOpeningTrend();refreshIndexQuotes();if(page==="watchlist"&&watchlist.length&&Date.now()-lastQuoteRefreshAt>45000)refreshWatchlistQuotes({silent:true});}});

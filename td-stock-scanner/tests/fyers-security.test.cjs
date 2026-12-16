@@ -21,3 +21,12 @@ test("FYERS quote endpoint accepts only opaque app-session header and resolves t
  assert.match(quotes,/td:fyers:session:/);
  assert.equal(quotes.includes('Access-Control-Allow-Origin", "*"'),false);
 });
+
+const logout=fs.readFileSync(path.join(root,"api/fyers/logout.js"),"utf8");
+test("FYERS logout revokes both opaque app session and server-side access token",()=>{
+ assert.match(logout,/x-td-fyers-session/);
+ assert.match(logout,/td:fyers:app_session:/);
+ assert.match(logout,/\["DEL", `td:fyers:app_session:\$\{appSession\}`\]/);
+ assert.match(logout,/\["DEL", `td:fyers:session:\$\{sessionId\}`\]/);
+ assert.equal(logout.includes('Access-Control-Allow-Origin", "*"'),false);
+});
