@@ -1,0 +1,23 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const root=path.resolve(__dirname,"../../");
+const callback=fs.readFileSync(path.join(root,"api/fyers/callback.js"),"utf8");
+const appSession=fs.readFileSync(path.join(root,"api/fyers/app-session.js"),"utf8");
+const quotes=fs.readFileSync(path.join(root,"api/fyers/quotes.js"),"utf8");
+
+test("FYERS callback never stores a global non-expiring access token",()=>{
+ assert.equal(callback.includes('"td:fyers:access_token"'),false);
+ assert.match(callback,/td:fyers:session:\$\{sessionId\}.*"EX", 86400/s);
+});
+test("FYERS app handoff is single-use and expires",()=>{
+ assert.match(appSession,/\["GETDEL", `td:fyers:handoff:\$\{code\}`\]/);
+ assert.match(appSession,/\["SET", `td:fyers:app_session:\$\{appSession\}`, String\(sessionId\), "EX", 86400\]/);
+});
+test("FYERS quote endpoint accepts only opaque app-session header and resolves token server-side",()=>{
+ assert.match(quotes,/x-td-fyers-session/);
+ assert.match(quotes,/td:fyers:app_session:/);
+ assert.match(quotes,/td:fyers:session:/);
+ assert.equal(quotes.includes('Access-Control-Allow-Origin", "*"'),false);
+});

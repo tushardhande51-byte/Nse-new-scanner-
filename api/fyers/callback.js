@@ -61,19 +61,9 @@ module.exports = async function handler(req, res) {
       return res.status(503).send("Secure token storage is not configured. Check the Upstash environment variables in Vercel.");
     }
 
-    // Store the personal FYERS token only on the server; never send it to the browser.
-    const storeResponse = await fetch(redisUrl, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${redisToken}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(["SET", "td:fyers:access_token", payload.access_token])
-    });
-    const storeResult = await storeResponse.json();
-    if (!storeResponse.ok || storeResult.result !== "OK") {
-      return res.status(502).send("FYERS login succeeded, but secure token storage failed. Please retry login.");
-    }
+    // Never write the FYERS access token to a global Redis key.
+    // It is stored only under the random, expiring browser session created below.
+    // This prevents stale credentials from remaining indefinitely or crossing sessions.
 
     // Bind this browser to its own server-side session; the session ID is random and HttpOnly.
     const sessionId = crypto.randomBytes(32).toString("hex");
