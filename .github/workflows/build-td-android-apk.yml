@@ -1,4 +1,5 @@
 name: Build TD Stock Scanner Android APK
+# Rebuild after correcting Android lifecycle override
 
 on:
   workflow_dispatch:
