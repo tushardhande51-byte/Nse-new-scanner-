@@ -17,7 +17,7 @@
   const response=await fetch(API_URL,{method:"GET",cache:"no-store",headers:{Accept:"application/json"}});
   const raw=await response.text(),contentType=String(response.headers&&response.headers.get("content-type")||"").toLowerCase();
   let payload;try{payload=JSON.parse(raw);}catch(error){
-   const html=/^\\s*(?:<!doctype\\s+html|<html|<head|<body)/i.test(raw);
+   const html=/^\s*(?:<!doctype\s+html|<html|<head|<body)/i.test(raw);
    throw new Error("NSE API returned "+(html?"HTML instead of JSON":"invalid JSON")+" (HTTP "+response.status+", "+(contentType||"unknown content type")+"). Check Vercel API deployment /api/fyers/universe.");
   }
   if(!response.ok)throw new Error(payload.error||"NSE universe request failed ("+response.status+")");
