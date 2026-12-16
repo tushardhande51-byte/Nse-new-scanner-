@@ -16,7 +16,7 @@ test("rotates through all NSE symbols without exceeding 100 slots",()=>{
 test("prioritizes requested symbols and clamps subscription cap",()=>{
  const all=Array.from({length:150},(_,i)=>({symbol:"S"+i}));
  const batch=api().selectBatch(all,500,0,["S149","S148"]);
- assert.equal(batch.stocks.length,100);assert.deepEqual(batch.stocks.slice(0,2).map(x=>x.symbol),["S148","S149"]);
+ assert.equal(batch.stocks.length,100);assert.equal(batch.stocks.slice(0,2).map(x=>x.symbol).join(","),"S148,S149");
 });
 test("reports remaining rotation queue",()=>{const s=api().stats(Array.from({length:150},(_,i)=>({symbol:"S"+i})),100);assert.equal(s.universe_total,150);assert.equal(s.live_batch_count,100);assert.equal(s.rotation_remaining,50);});
 test("loads full universe from backend",async()=>{const r=await api().load({force:true});assert.equal(r.count,2);});
