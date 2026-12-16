@@ -17,7 +17,7 @@
   }
   function setConnected(value){connected=!!value;if(connected)reconnecting=false;}
   function setReconnecting(value){reconnecting=!!value;if(reconnecting)connected=false;}
-  function setError(error){lastError=String(error&&error.message||error||"Feed error");connected=false;}
+  function setError(error){lastError=String(error&&error.message||error||"Feed error");connected=false;reconnecting=false;}
   function setSubscribedSymbols(symbols){
    const seen=new Set();subscribed=(Array.isArray(symbols)?symbols:[]).map(cleanSymbol).filter(s=>/^[A-Z0-9&._-]{1,32}$/.test(s)&&!seen.has(s)&&seen.add(s)).slice(0,100);
    return subscribed.slice();
