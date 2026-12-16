@@ -37,3 +37,14 @@ test("FYERS disconnect UI distinguishes confirmed server revocation from failure
  assert.match(indexHtml,/data\.revoked===false/);
  assert.match(indexHtml,/Server revocation could not be confirmed/);
 });
+
+const socketToken=fs.readFileSync(path.join(root,"api/fyers/socket-token.js"),"utf8");
+test("FYERS socket token endpoint requires opaque app session and resolves token server-side",()=>{
+ assert.match(socketToken,/req\.headers\["x-td-fyers-session"\]/);
+ assert.match(socketToken,/td:fyers:app_session:/);
+ assert.match(socketToken,/td:fyers:session:/);
+ assert.match(socketToken,/access_token: accessToken/);
+ assert.match(socketToken,/Cache-Control", "no-store/);
+ assert.equal(socketToken.includes('Access-Control-Allow-Origin", "*"'),false);
+ assert.equal(socketToken.includes("console.log"),false);
+});
