@@ -310,7 +310,7 @@ jobs:
                   wakeLock.setReferenceCounted(false);
                   wakeLock.acquire();
 
-                  socketRuntime = new WebView(getApplicationContext());
+                  socketRuntime = new WebView(this);
                   WebSettings settings = socketRuntime.getSettings();
                   settings.setJavaScriptEnabled(true);
                   settings.setDomStorageEnabled(true);
