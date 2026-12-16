@@ -34,3 +34,10 @@ test("keeps a small fixed priority set so the remaining slots can rotate across 
  assert.match(socket,/map\(clean\)\.slice\(0,20\)/);
  assert.match(socket,/setInterval\(subscribeBatch,60000\)/);
 });
+
+test("100-stock opening verification uses fresh socket ticks before REST quote fallback",()=>{
+ const scanner=fs.readFileSync(require.resolve("../live-scanner.js"),"utf8");
+ assert.match(scanner,/const quotes=new Map\(\),missing=\[\]/);
+ assert.match(scanner,/TDFyersLiveSocket&&root\.TDFyersLiveSocket\.quote\?root\.TDFyersLiveSocket\.quote\(symbol\):null/);
+ assert.match(scanner,/for\(let i=0;i<missing\.length;i\+=50\)/);
+});
