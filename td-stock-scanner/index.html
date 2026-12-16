@@ -1029,6 +1029,19 @@ function loadSavedMarketScan(){try{const x=JSON.parse(localStorage.getItem("tdss
 function marketStatusText(){if(!marketData)return "First automated market-wide report is not published yet. The scanner will show results after its first successful run.";const n=marketData.universe_counts||{};return "Updated "+new Date(marketData.generated_at).toLocaleString()+" • Cash "+(n.cash_scanned??"—")+" scanned • Eligible "+(n.cash_eligible??"—")+" • "+(marketData.market_data_source||"Source unavailable");}
 const TREND_SHORTLIST_URL="https://raw.githubusercontent.com/tushardhande51-byte/Nse-new-scanner-/td-stock-scanner-v1/td-stock-scanner/data/trend-shortlist-latest.json";
 const TREND_SHORTLIST_500_URL="https://raw.githubusercontent.com/tushardhande51-byte/Nse-new-scanner-/td-stock-scanner-v1/td-stock-scanner/data/trend-shortlist-500-latest.json";
+async function loadAllNSEUniversePanel(force){
+ const status=$("#nseUniverseStatus"),count=$("#nseUniverseCount"),rotation=$("#nseRotationCount");
+ if(!status||!window.TDNSEquityUniverse)return;
+ status.textContent="Loading NSE cash-equity instrument master…";
+ try{
+  const result=await window.TDNSEquityUniverse.load({force:!!force});
+  const st=window.TDNSEquityUniverse.stats(result.stocks,100);
+  if(count)count.textContent=st.universe_total.toLocaleString("en-IN");
+  if(rotation)rotation.textContent=st.rotation_remaining.toLocaleString("en-IN");
+  status.textContent=st.universe_total.toLocaleString("en-IN")+" NSE EQ symbols loaded • "+(result.cached?"device cache":result.source);
+ }catch(e){status.textContent="NSE universe unavailable: "+(e.message||"Retry karein.");}
+ const btn=$("#refreshNseUniverse");if(btn&&!btn.dataset.bound){btn.dataset.bound="1";btn.addEventListener("click",()=>loadAllNSEUniversePanel(true));}
+}
 function renderMarketModule(){
  const body=$("#moduleBody");if(!body)return;
  const ready=marketData&&Array.isArray(marketData.stocks)&&marketData.stocks.length>0;
@@ -1039,6 +1052,8 @@ function renderMarketModule(){
  '<p class="muted">Sirf verified UP TREND aur DOWN TREND stocks dikhaye jayenge. Pehle 10 stocks visible honge; See More se us direction ke sabhi verified stocks dikhenge. No orders are placed.</p>';
  renderOpeningTrendResult();
  body.insertAdjacentHTML("beforeend",shortlistHtml);
+ body.insertAdjacentHTML("afterbegin","<section class=\"home-section\" id=\"allNseUniversePanel\"><div class=\"section-head\"><h2>All NSE Live Universe</h2><span class=\"pill\">FYERS STANDARD</span></div><p class=\"muted\" id=\"nseUniverseStatus\">Loading complete NSE equity list…</p><div class=\"metrics\"><span>All NSE symbols<b id=\"nseUniverseCount\">—</b></span><span>Live slots<b>100</b></span><span>Rotation queue<b id=\"nseRotationCount\">—</b></span></div><button type=\"button\" class=\"chip\" id=\"refreshNseUniverse\">Refresh NSE list</button><p class=\"muted\">All eligible NSE EQ symbols are included in the universe. Standard live subscription is limited to 100 symbols at a time. WebSocket activation and rotation are the next step.</p></section>");
+ loadAllNSEUniversePanel();
 }
 let marketShowAllUp=false,marketShowAllDown=false;
 function renderTrendFolders(){
