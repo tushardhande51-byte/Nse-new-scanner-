@@ -9,7 +9,7 @@
   function record(message,now){
    const at=Number.isFinite(now)?now:Date.now(),row=message&&typeof message==="object"?message:{};
    const raw=row.symbol||row.n||row.v&&row.v.symbol||"";
-   const symbol=cleanSymbol(raw),price=Number(row.ltp??row.lp??row.v&&row.v.lp);
+   const symbol=cleanSymbol(raw),price=Number(row.ltp??row.lp??(row.v&&row.v.lp));
    if(!symbol||!Number.isFinite(price)||price<=0)return false;
    tickTimes.push(at);tickTimes=tickTimes.filter(t=>at-t<1000&&t<=at);
    lastTickAt=at;prices.set(symbol,{symbol,price,receivedAt:at,raw:row});
