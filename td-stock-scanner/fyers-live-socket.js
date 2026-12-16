@@ -7,6 +7,7 @@
  function sdk(){return root.fyersDataSocket||(root.FyersWebSDK&&root.FyersWebSDK.fyersDataSocket)||(root.Fyers&&root.Fyers.fyersDataSocket)||null;}
  function paint(){
   if(!monitor)return;const s=monitor.snapshot();
+  try{if(root.TDServiceBridge&&typeof root.TDServiceBridge.onSocketStatus==="function")root.TDServiceBridge.onSocketStatus(s.status,Number(s.ticksPerSecond)||0,Number(s.subscribedCount)||0);}catch(ignore){}
   const status=root.document.getElementById("nseWsStatus"),speed=root.document.getElementById("nseWsSpeed"),age=root.document.getElementById("nseWsLastTick"),count=root.document.getElementById("nseWsSymbols"),note=root.document.getElementById("nseWsNote"),queue=root.document.getElementById("nseRotationCount");
   if(status)status.textContent=s.status;if(speed)speed.textContent=String(s.ticksPerSecond);
   if(age)age.textContent=s.lastTickAgeMs===null?"—":(s.lastTickAgeMs<1000?s.lastTickAgeMs+" ms":(s.lastTickAgeMs/1000).toFixed(1)+" s");
