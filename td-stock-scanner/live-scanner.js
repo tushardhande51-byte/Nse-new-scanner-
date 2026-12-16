@@ -116,6 +116,8 @@
  }
  async function quote(symbol){
   const clean=String(symbol||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");
+  const streamed=root.TDFyersLiveSocket&&root.TDFyersLiveSocket.quote?root.TDFyersLiveSocket.quote(clean):null;
+  if(streamed)return streamed;
   const data=await fetchJson(API+"/quotes?symbols="+encodeURIComponent("NSE:"+clean+"-EQ"));
   if(!Array.isArray(data.d)||!data.d.length||!data.d[0].v)throw new Error("No live quote returned for "+clean);
   return data.d[0].v;

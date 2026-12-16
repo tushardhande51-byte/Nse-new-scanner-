@@ -22,3 +22,9 @@ test("socket manager only delegates real messages to the tick monitor and handle
  assert.match(source,/setReconnecting\(true\)/);
  assert.match(source,/socket\.on\("error"/);
 });
+
+test("live scanner prefers a fresh FYERS socket tick before REST quote fallback",()=>{
+ const scanner=fs.readFileSync(require.resolve("../live-scanner.js"),"utf8");
+ assert.match(scanner,/TDFyersLiveSocket\.quote\(clean\)/);
+ assert.ok(scanner.indexOf("if(streamed)return streamed;")<scanner.indexOf('fetchJson(API+"/quotes?symbols="'));
+});

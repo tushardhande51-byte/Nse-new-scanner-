@@ -55,7 +55,6 @@
    stocks=universe.stocks;
    const token=auth.app_id+":"+auth.access_token;
    socket=lib.getInstance(token,"");
-   if(typeof socket.mode==="function"&&socket.LiteMode!==undefined)socket.mode(socket.LiteMode);
    socket.on("connect",function(){if(stopping)return;monitor.setConnected(true);subscribeBatch();paint();});
    socket.on("message",receive);
    socket.on("error",function(e){monitor.setError(e);paint();});
@@ -77,6 +76,13 @@
   socket=null;active=[];if(monitor)monitor.reset();paint();
   return true;
  }
+ function quote(symbol){
+  if(!monitor)return null;
+  const item=monitor.quote(symbol);
+  if(!item||Date.now()-item.receivedAt>8000)return null;
+  const raw=item.raw||{};
+  return {...raw,symbol:raw.symbol||("NSE:"+clean(symbol)+"-EQ"),lp:item.price,ltp:item.price,receivedAt:item.receivedAt};
+ }
  function snapshot(){return monitor?monitor.snapshot():{status:"DISCONNECTED",live:false,ticksPerSecond:0,subscribedCount:0,lastTickAgeMs:null};}
- root.TDFyersLiveSocket=Object.freeze({start,stop,snapshot});
+ root.TDFyersLiveSocket=Object.freeze({start,stop,snapshot,quote});
 })(typeof window!=="undefined"?window:globalThis);
