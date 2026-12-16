@@ -1,7 +1,7 @@
 /* Full NSE equity universe loader; separate from the FYERS Standard 100-symbol live cap. */
 (function(root){
  "use strict";
- const CACHE_KEY="tdss_nse_equity_universe_v1", CACHE_MAX_AGE=86400000;
+ const CACHE_KEY="tdss_nse_equity_universe_v1", CACHE_MAX_AGE=86400000, API_URL="https://td-stock-scanner.vercel.app/api/fyers/universe";
  const clean=v=>String(v||"").trim().toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");
  function normalize(payload){
   const rows=Array.isArray(payload)?payload:payload&&payload.stocks;
@@ -14,8 +14,13 @@
  function readCache(){try{const v=JSON.parse(root.localStorage.getItem(CACHE_KEY)||"null");if(v&&Array.isArray(v.stocks)&&v.stocks.length&&Date.now()-Number(v.cached_at)<CACHE_MAX_AGE)return {stocks:normalize(v.stocks),cached:true,cached_at:v.cached_at};}catch(e){}return null;}
  async function load(options){
   const opts=options||{},cached=readCache();if(cached&&!opts.force)return {...cached,source:"device cache",count:cached.stocks.length};
-  const response=await fetch("/api/fyers/universe",{method:"GET",cache:"no-store",headers:{Accept:"application/json"}});
-  const payload=await response.json();if(!response.ok)throw new Error(payload.error||"NSE universe request failed ("+response.status+")");
+  const response=await fetch(API_URL,{method:"GET",cache:"no-store",headers:{Accept:"application/json"}});
+  const raw=await response.text(),contentType=String(response.headers&&response.headers.get("content-type")||"").toLowerCase();
+  let payload;try{payload=JSON.parse(raw);}catch(error){
+   const html=/^\\s*(?:<!doctype\\s+html|<html|<head|<body)/i.test(raw);
+   throw new Error("NSE API returned "+(html?"HTML instead of JSON":"invalid JSON")+" (HTTP "+response.status+", "+(contentType||"unknown content type")+"). Check Vercel API deployment /api/fyers/universe.");
+  }
+  if(!response.ok)throw new Error(payload.error||"NSE universe request failed ("+response.status+")");
   const stocks=normalize(payload),result={stocks,count:stocks.length,source:payload.source||"NSE instrument master",updated_at:payload.updated_at||null,cached:false,cached_at:Date.now()};
   try{root.localStorage.setItem(CACHE_KEY,JSON.stringify({stocks,cached_at:Date.now(),source:result.source}));}catch(e){}
   return result;
