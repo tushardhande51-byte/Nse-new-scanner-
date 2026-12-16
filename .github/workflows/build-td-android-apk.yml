@@ -419,7 +419,7 @@ jobs:
           p='android/app/src/main/java/com/td/stockscanner/MainActivity.java'
           s=open(p,encoding='utf-8').read()
           if 'android.os.Build;' not in s:
-              s=s.replace('import android.os.Bundle;', 'import android.os.Bundle;\\nimport android.os.Build;\\nimport android.content.pm.PackageManager;')
+              s=s.replace('import android.os.Bundle;', 'import android.os.Bundle;\nimport android.os.Build;\nimport android.content.pm.PackageManager;')
           anchor='super.onCreate(savedInstanceState);'
           request='''super.onCreate(savedInstanceState);
                   if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
@@ -431,7 +431,7 @@ jobs:
           p='android/app/src/main/AndroidManifest.xml'
           s=open(p,encoding='utf-8').read()
           if 'android.permission.POST_NOTIFICATIONS' not in s:
-              s=s.replace('<application','<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\\n    <application',1)
+              s=s.replace('<application','<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application',1)
           open(p,'w',encoding='utf-8').write(s)
           PY
 
