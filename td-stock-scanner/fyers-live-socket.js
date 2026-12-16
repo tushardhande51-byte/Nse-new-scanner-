@@ -38,7 +38,7 @@
  }
  async function start(options){
   if(socket||starting)return {ok:!!socket,alreadyStarted:true};
-  starting=true;stopping=false;priority=(options&&Array.isArray(options.prioritySymbols)?options.prioritySymbols:[]).map(clean);
+  starting=true;stopping=false;priority=(options&&Array.isArray(options.prioritySymbols)?options.prioritySymbols:[]).map(clean).slice(0,20);
   monitor=root.TDFyersLiveMonitor.create({staleAfterMs:8000});
   paint();
   try{

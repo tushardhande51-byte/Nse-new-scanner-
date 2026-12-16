@@ -28,3 +28,9 @@ test("live scanner prefers a fresh FYERS socket tick before REST quote fallback"
  assert.match(scanner,/TDFyersLiveSocket\.quote\(clean\)/);
  assert.ok(scanner.indexOf("if(streamed)return streamed;")<scanner.indexOf('fetchJson(API+"/quotes?symbols="'));
 });
+
+test("keeps a small fixed priority set so the remaining slots can rotate across all NSE",()=>{
+ const socket=fs.readFileSync(require.resolve("../fyers-live-socket.js"),"utf8");
+ assert.match(socket,/map\(clean\)\.slice\(0,20\)/);
+ assert.match(socket,/setInterval\(subscribeBatch,60000\)/);
+});
