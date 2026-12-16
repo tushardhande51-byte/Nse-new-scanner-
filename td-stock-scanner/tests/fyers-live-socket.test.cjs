@@ -1,0 +1,24 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const source=fs.readFileSync(require.resolve("../fyers-live-socket.js"),"utf8");
+test("socket manager is single-instance and caps each rotation batch at 100",()=>{
+ assert.match(source,/if\(socket\|\|starting\)return/);
+ assert.match(source,/selectBatch\(stocks,100,cursor,priority\)/);
+ assert.match(source,/socket\.unsubscribe\(active\.slice\(\)\)/);
+ assert.match(source,/socket\.subscribe\(next\)/);
+});
+test("socket manager obtains credentials only from protected endpoint and does not persist token",()=>{
+ assert.match(source,/api\/fyers\/socket-token/);
+ assert.match(source,/X-TD-Fyers-Session/);
+ assert.equal(source.includes("localStorage.setItem"),false);
+ assert.equal(source.includes("console.log"),false);
+});
+test("socket manager only delegates real messages to the tick monitor and handles reconnect",()=>{
+ assert.match(source,/monitor\.record\(row\)/);
+ assert.match(source,/autoReconnect/);
+ assert.match(source,/autoreconnect/);
+ assert.match(source,/setReconnecting\(true\)/);
+ assert.match(source,/socket\.on\("error"/);
+});
