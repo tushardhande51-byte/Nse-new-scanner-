@@ -119,7 +119,7 @@ jobs:
               }
 
               @Override
-              protected void onPause() {
+              public void onPause() {
                   super.onPause();
                   // Keep WebView JavaScript timers active while the foreground scan service holds a WakeLock.
                   if (getBridge() != null && getBridge().getWebView() != null) {
