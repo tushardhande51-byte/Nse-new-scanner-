@@ -608,7 +608,7 @@ nav button{max-width:none;font-size:11px}
 </main>
 <footer>For screening and educational research only. Market data may be delayed or incomplete. Verify data independently. No orders are placed.</footer>
 <nav><button class="active" data-page="dashboard"><i>⌂</i>Home</button><button data-page="market"><i>▦</i>Market</button><button data-page="watchlist"><i>☆</i>Watchlist</button><button data-page="about"><i>ⓘ</i>Profile</button></nav>
-<script src="./scanner-engine.js"></script><script src="./52week-engine.js"></script><script src="./market-wide-engine.js"></script><script src="./nse-live-universe.js"></script><script src="./live-scanner.js"></script><script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script><script src="./stock-chart.js"></script>
+<script src="./scanner-engine.js"></script><script src="./52week-engine.js"></script><script src="./market-wide-engine.js"></script><script src="./nse-live-universe.js"></script><script src="./live-scanner.js"></script><script src="./fyers-live-monitor.js"></script><script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script><script src="./stock-chart.js"></script>
 
 <script>
 const $=s=>document.querySelector(s);let dataset={};let watchSymbolSearchTimer=null;let filter='all';let page='dashboard';let fundamentalRows=[];let fundamentalMode="all";let watchlists=loadWatchlists();let activeWatchlistIndex=0;let watchlist=watchlists[0];let liveQuotes={};let quoteRefreshTimer=null;let quoteRefreshBusy=false;let lastQuoteRefreshAt=0;let marketData=null;let marketCategory="cash";let marketRefreshTimer=null;let marketRefreshBusy=false;
@@ -1638,15 +1638,24 @@ window.handleFyersHandoff=async function(code){
 };
 async function disconnectFyersSession(){
  const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
+ let revokeStatus="unconfirmed";
  try{
   if(/^[a-f0-9]{64}$/.test(session)){
-   await fetch("https://td-stock-scanner.vercel.app/api/fyers/logout",{method:"POST",headers:{"X-TD-Fyers-Session":session}});
-  }
- }catch(error){console.warn("Server logout unavailable; local session will still be cleared.");}
+   const response=await fetch("https://td-stock-scanner.vercel.app/api/fyers/logout",{method:"POST",headers:{"X-TD-Fyers-Session":session},cache:"no-store"});
+   const data=await response.json().catch(()=>({}));
+   if(response.ok&&data.ok&&data.revoked===true)revokeStatus="revoked";
+   else if(response.ok&&data.ok&&data.revoked===false)revokeStatus="expired";
+  }else revokeStatus="expired";
+ }catch(error){console.warn("Server logout could not be confirmed; local session will still be cleared.");}
  localStorage.removeItem("tdss_fyers_app_session_v1");
  stopTDBackgroundScan();
  updateFyersConnectionIndicator();
- alert("FYERS disconnected from this device. Server-side session revocation was requested. Connect again to resume market data.");
+ const message=revokeStatus==="revoked"
+  ?"FYERS disconnected. Server session and access token revoked successfully. Connect again to resume market data."
+  :revokeStatus==="expired"
+   ?"FYERS disconnected from this device. Server session was already expired. Connect again to resume market data."
+   :"FYERS disconnected from this device. Server revocation could not be confirmed; the server session may remain valid until expiry. Connect again to resume market data.";
+ alert(message);
 }
 document.addEventListener("click",async event=>{
  if(!event.target.closest("#connectFyers"))return;

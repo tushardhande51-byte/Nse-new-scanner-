@@ -30,3 +30,10 @@ test("FYERS logout revokes both opaque app session and server-side access token"
  assert.match(logout,/\["DEL", `td:fyers:session:\$\{sessionId\}`\]/);
  assert.equal(logout.includes('Access-Control-Allow-Origin", "*"'),false);
 });
+
+const indexHtml=fs.readFileSync(path.join(root,"td-stock-scanner/index.html"),"utf8");
+test("FYERS disconnect UI distinguishes confirmed server revocation from failure",()=>{
+ assert.match(indexHtml,/data\.revoked===true/);
+ assert.match(indexHtml,/data\.revoked===false/);
+ assert.match(indexHtml,/Server revocation could not be confirmed/);
+});
