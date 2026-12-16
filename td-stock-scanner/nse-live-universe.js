@@ -21,6 +21,19 @@
   return result;
  }
  function liveBatch(stocks,limit){const cap=Math.max(1,Math.min(100,Number(limit)||100));return normalize(stocks).slice(0,cap).map(x=>({...x,subscription_symbol:x.instrument}));}
+ function selectBatch(stocks,limit,cursor,prioritySymbols){
+  const all=normalize(stocks),cap=Math.max(1,Math.min(100,Number(limit)||100));
+  const priority=new Set((Array.isArray(prioritySymbols)?prioritySymbols:[]).map(clean));
+  const preferred=all.filter(x=>priority.has(x.symbol)).slice(0,cap);
+  const chosen=new Set(preferred.map(x=>x.symbol));
+  const rest=all.filter(x=>!chosen.has(x.symbol));
+  const start=rest.length?((Math.max(0,Math.floor(Number(cursor)||0)))%rest.length):0;
+  const need=cap-preferred.length,rotated=[];
+  for(let i=0;i<Math.min(need,rest.length);i++)rotated.push(rest[(start+i)%rest.length]);
+  const stocksOut=[...preferred,...rotated];
+  const nextCursor=rest.length?(start+rotated.length)%rest.length:0;
+  return {stocks:stocksOut.map(x=>({...x,subscription_symbol:x.instrument})),nextCursor,universeTotal:all.length,liveCount:stocksOut.length,rotationRemaining:Math.max(0,all.length-stocksOut.length)};
+ }
  function stats(stocks,limit){const total=Array.isArray(stocks)?stocks.length:0,cap=Math.max(1,Math.min(100,Number(limit)||100));return {universe_total:total,standard_live_limit:cap,live_batch_count:Math.min(total,cap),rotation_remaining:Math.max(0,total-cap)};}
- root.TDNSEquityUniverse=Object.freeze({load,normalize,liveBatch,stats,CACHE_KEY,STANDARD_LIVE_LIMIT:100});
+ root.TDNSEquityUniverse=Object.freeze({load,normalize,liveBatch,selectBatch,stats,CACHE_KEY,STANDARD_LIVE_LIMIT:100});
 })(typeof window!=="undefined"?window:globalThis);
