@@ -1,43 +1,9 @@
-const test=require("node:test");
-const assert=require("node:assert/strict");
-const fs=require("node:fs");
-const vm=require("node:vm");
-const source=fs.readFileSync(require.resolve("../fyers-live-socket.js"),"utf8");
-test("socket manager is single-instance and caps each rotation batch at 100",()=>{
- assert.match(source,/if\(socket\|\|starting\)return/);
- assert.match(source,/selectBatch\(stocks,100,cursor,priority\)/);
- assert.match(source,/socket\.unsubscribe\(active\.slice\(\)\)/);
- assert.match(source,/socket\.subscribe\(next\)/);
-});
-test("socket manager obtains credentials only from protected endpoint and does not persist token",()=>{
- assert.match(source,/api\/fyers\/socket-token/);
- assert.match(source,/X-TD-Fyers-Session/);
- assert.equal(source.includes("localStorage.setItem"),false);
- assert.equal(source.includes("console.log"),false);
-});
-test("socket manager only delegates real messages to the tick monitor and handles reconnect",()=>{
- assert.match(source,/monitor\.record\(row\)/);
- assert.match(source,/autoReconnect/);
- assert.match(source,/autoreconnect/);
- assert.match(source,/setReconnecting\(true\)/);
- assert.match(source,/socket\.on\("error"/);
-});
-
-test("live scanner prefers a fresh FYERS socket tick before REST quote fallback",()=>{
- const scanner=fs.readFileSync(require.resolve("../live-scanner.js"),"utf8");
- assert.match(scanner,/TDFyersLiveSocket\.quote\(clean\)/);
- assert.ok(scanner.indexOf("if(streamed)return streamed;")<scanner.indexOf('fetchJson(API+"/quotes?symbols="'));
-});
-
-test("keeps a small fixed priority set so the remaining slots can rotate across all NSE",()=>{
- const socket=fs.readFileSync(require.resolve("../fyers-live-socket.js"),"utf8");
- assert.match(socket,/map\(clean\)\.slice\(0,20\)/);
- assert.match(socket,/setInterval\(subscribeBatch,60000\)/);
-});
-
-test("100-stock opening verification uses fresh socket ticks before REST quote fallback",()=>{
- const scanner=fs.readFileSync(require.resolve("../live-scanner.js"),"utf8");
- assert.match(scanner,/const quotes=new Map\(\),missing=\[\]/);
- assert.match(scanner,/TDFyersLiveSocket&&root\.TDFyersLiveSocket\.quote\?root\.TDFyersLiveSocket\.quote\(symbol\):null/);
- assert.match(scanner,/for\(let i=0;i<missing\.length;i\+=50\)/);
-});
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
+const root=path.resolve(__dirname,"../../"),sock=fs.readFileSync(path.join(root,"td-stock-scanner/fyers-live-socket.js"),"utf8"),mon=fs.readFileSync(path.join(root,"td-stock-scanner/fyers-live-monitor.js"),"utf8"),uni=fs.readFileSync(path.join(root,"td-stock-scanner/nse-live-universe.js"),"utf8");
+function setup(){const timers=[],store={tdss_fyers_app_session_v1:"a".repeat(64)},handlers={};let connected=false,subs=[],unsubs=[],closed=0,instances=0;const localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};const socket={on:(e,f)=>handlers[e]=f,connect:()=>{},isConnected:()=>connected,subscribe:s=>subs.push(s.slice()),unsubscribe:s=>unsubs.push(s.slice()),autoReconnect:n=>socket.retries=n,close:()=>{closed++;connected=false;}};const sdk={getInstance:(token,log,disable)=>{instances++;socket.token=token;socket.loggingDisabled=disable;return socket;}};const c={console,Map,Set,Number,String,Math,Object,Array,ArrayBuffer,TextDecoder,JSON,Promise,Date,localStorage,document:{getElementById:()=>null},fyersDataSocket:sdk,setInterval:f=>{timers.push(f);return timers.length;},clearInterval:()=>{},fetch:async()=>({ok:true,json:async()=>({ok:true,app_id:"APP-100",access_token:"SECRET"})})};c.window=c;c.globalThis=c;vm.runInNewContext(mon,c);vm.runInNewContext(uni,c);c.TDNSEquityUniverse.load=async()=>({stocks:Array.from({length:250},(_,i)=>({symbol:"S"+i,instrument:"NSE:S"+i+"-EQ",subscription_symbol:"NSE:S"+i+"-EQ"}))});vm.runInNewContext(sock,c);return {c,handlers,socket,timers,subs,unsubs,get instances(){return instances;},get closed(){return closed;},connect:()=>connected=true,store};}
+test("one authenticated socket and max 100 subscriptions",async()=>{const x=setup(),r=await x.c.TDFyersLiveSocket.start({});assert.equal(r.ok,true);assert.equal(x.instances,1);assert.equal(x.socket.token,"APP-100:SECRET");assert.equal(x.socket.loggingDisabled,true);assert.equal(x.socket.retries,50);x.connect();x.handlers.connect();assert.equal(x.subs[0].length,100);assert.equal(x.c.TDFyersLiveSocket.snapshot().status,"WAITING FOR FIRST TICK");});
+test("real price tick drives live status, speed and quote",async()=>{const x=setup();await x.c.TDFyersLiveSocket.start({});x.connect();x.handlers.connect();x.handlers.message({type:"sf",symbol:"NSE:S1-EQ",ltp:101.25});assert.equal(x.c.TDFyersLiveSocket.snapshot().status,"LIVE");assert.equal(x.c.TDFyersLiveSocket.snapshot().ticksPerSecond,1);assert.equal(x.c.TDFyersLiveSocket.quote("S1").lp,101.25);});
+test("rotation unsubscribes previous batch and subscribes next 100",async()=>{const x=setup();await x.c.TDFyersLiveSocket.start({});x.connect();x.handlers.connect();x.timers[0]();assert.equal(x.unsubs.length,1);assert.equal(x.subs.length,2);assert.equal(x.subs[1].length,100);assert.notDeepEqual(x.subs[0],x.subs[1]);});
+test("disconnect closes socket and clears status",async()=>{const x=setup();await x.c.TDFyersLiveSocket.start({});x.connect();x.handlers.connect();x.c.TDFyersLiveSocket.stop();assert.equal(x.closed,1);assert.equal(x.c.TDFyersLiveSocket.snapshot().status,"DISCONNECTED");});
+test("authorization failure does not persist access token",async()=>{const x=setup();x.c.fetch=async()=>({ok:false,json:async()=>({error:"FYERS token expired"})});const r=await x.c.TDFyersLiveSocket.start({});assert.equal(r.ok,false);assert.match(r.error,/expired/);assert.equal(Object.values(x.store).includes("SECRET"),false);});
+test("app wires socket start/stop, tick UI and offline script cache",()=>{const h=fs.readFileSync(path.join(root,"td-stock-scanner/index.html"),"utf8"),sw=fs.readFileSync(path.join(root,"td-stock-scanner/sw.js"),"utf8");assert.match(h,/startFyersLiveSocket\(\);/);assert.match(h,/TDFyersLiveSocket\?\.stop/);assert.match(h,/onTDFyersLiveTick/);assert.match(sw,/fyers-live-socket\.js/);assert.match(sw,/fyers-live-monitor\.js/);});

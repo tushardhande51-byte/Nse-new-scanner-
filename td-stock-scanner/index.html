@@ -1168,7 +1168,8 @@ async function fetchMarketScan(){
   if(!r.ok)throw Error("Previous-day report not published yet");
   const next=await r.json();
   if(next.schema_version!==1||!Array.isArray(next.stocks))throw Error("Trend shortlist format is invalid");
-  marketData=next;try{localStorage.setItem("tdss_market_scan_v1",JSON.stringify(next));}catch(e){}
+  marketData=next;
+  if(/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))startFyersLiveSocket();try{localStorage.setItem("tdss_market_scan_v1",JSON.stringify(next));}catch(e){}
   if(page==="market"){renderMarketModule();refreshMarketLiveQuotes();}else if(page==="positional"){renderPositionalMarketReport();}else{renderHomeMarketLive();refreshMarketLiveQuotes();}maybeAutoRunOpeningTrend();
  }catch(e){
   if(!marketData)marketData=loadSavedMarketScan();
@@ -1188,6 +1189,7 @@ function startMarketAutoRefresh(){stopMarketAutoRefresh();marketRefreshTimer=set
 function renderHomeMarketLive(){renderMarketLiveSnapshot();renderOpeningTrendResult();}
 function startHomeMarketLive(){
  if(!marketData)fetchMarketScan();
+  else if(/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))startFyersLiveSocket();
  startMarketAutoRefresh();
  // Re-check after the dashboard DOM and cached FYERS session are available.
  // The 15-second timer remains a fallback if shortlist loading finishes later.
@@ -1586,12 +1588,26 @@ function stopTDBackgroundScan(){
  catch(error){console.warn("Background service stop failed",error);}
 }
 function startFyersLiveSocket(){
- const priority=marketData&&Array.isArray(marketData.stocks)?marketData.stocks.slice(0,100).map(x=>x.symbol):watchlist.map(x=>x.symbol);
- if(!window.TDFyersLiveSocket||typeof window.TDFyersLiveSocket.start!=="function")return;
- window.TDFyersLiveSocket.start({prioritySymbols:priority}).then(result=>{
-  if(!result.ok)console.warn("FYERS Data Socket not started:",result.error);
- });
+ const priority=marketData&&Array.isArray(marketData.stocks)?marketData.stocks.slice(0,20).map(x=>x.symbol):watchlist.slice(0,20).map(x=>x.symbol);
+ if(!window.TDFyersLiveSocket||typeof window.TDFyersLiveSocket.start!=="function")return Promise.resolve({ok:false,error:"FYERS socket module unavailable"});
+ return window.TDFyersLiveSocket.start({prioritySymbols:priority}).then(result=>{
+  if(!result.ok){const note=$("#nseWsNote");if(note)note.textContent=result.error||"FYERS live socket could not start.";}
+  return result;
+ }).catch(error=>{const note=$("#nseWsNote");if(note)note.textContent=error.message||"FYERS live socket could not start.";return {ok:false,error:error.message};});
 }
+window.onTDFyersLiveTick=function(tick){
+ if(!tick||!marketLiveSnapshot||!Array.isArray(marketLiveSnapshot.rows))return;
+ const symbol=String(tick.symbol||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");
+ const row=marketLiveSnapshot.rows.find(item=>item.symbol===symbol);if(!row)return;
+ const raw=tick.raw||{},ltp=Number(tick.price);if(!Number.isFinite(ltp)||ltp<=0)return;
+ row.quote={...raw,lp:ltp,ltp,source:"WEBSOCKET"};row.direction=ltp>row.previous_close?"UP":ltp<row.previous_close?"DOWN":"FLAT";row.error=null;
+ marketLiveSnapshot.updated_at=new Date().toISOString();
+ marketLiveSnapshot.received_count=marketLiveSnapshot.rows.filter(item=>item.quote).length;
+ marketLiveSnapshot.error_count=marketLiveSnapshot.rows.filter(item=>!item.quote).length;
+ marketLiveSnapshot.up_count=marketLiveSnapshot.rows.filter(item=>item.direction==="UP").length;
+ marketLiveSnapshot.down_count=marketLiveSnapshot.rows.filter(item=>item.direction==="DOWN").length;
+ if(["dashboard","market"].includes(page))renderMarketLiveSnapshot();
+};
 function updateFyersConnectionIndicator(){
  const connected=/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"");
  const dot=$("#fyersConnectionDot"),label=$("#fyersConnectionLabel"),button=$("#connectFyers");
@@ -1618,6 +1634,7 @@ window.handleFyersHandoff=async function(code){
   const scanStatus=$("#homeOpeningTrendStatus")||$("#openingTrendStatus");
   if(scanStatus)scanStatus.textContent="FYERS secure session saved. 100-stock shortlist check ho rahi hai…";
   startTDBackgroundScan();
+  startFyersLiveSocket();
   startMarketAutoRefresh();
   // Wait for any dashboard shortlist request already in flight. The old
   // fire-and-forget call could return early while marketRefreshBusy was true,
@@ -1655,6 +1672,7 @@ async function disconnectFyersSession(){
   }else revokeStatus="expired";
  }catch(error){console.warn("Server logout could not be confirmed; local session will still be cleared.");}
  localStorage.removeItem("tdss_fyers_app_session_v1");
+  try{window.TDFyersLiveSocket?.stop?.();}catch(error){}
  stopTDBackgroundScan();
  updateFyersConnectionIndicator();
  const message=revokeStatus==="revoked"
