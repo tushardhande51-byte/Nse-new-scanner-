@@ -276,6 +276,9 @@ jobs:
           import android.os.Build;
           import android.os.IBinder;
           import android.os.PowerManager;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.webkit.JavascriptInterface;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
@@ -286,12 +289,14 @@ jobs:
               private static final String SESSION_EXTRA = "td_fyers_app_session";
               private PowerManager.WakeLock wakeLock;
               private WebView socketRuntime;
+              private NotificationManager notificationManager;
+              private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
               @Override public void onCreate() {
                   super.onCreate();
-                  NotificationManager manager = getSystemService(NotificationManager.class);
+                  notificationManager = getSystemService(NotificationManager.class);
                   if (Build.VERSION.SDK_INT >= 26) {
-                      manager.createNotificationChannel(new NotificationChannel(CHANNEL, "TD Scanner background", NotificationManager.IMPORTANCE_LOW));
+                      notificationManager.createNotificationChannel(new NotificationChannel(CHANNEL, "TD Scanner background", NotificationManager.IMPORTANCE_LOW));
                   }
                   Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
                   Notification notification = builder.setContentTitle("TD Stock Scanner")
@@ -314,6 +319,11 @@ jobs:
                   settings.setBlockNetworkImage(true);
                   socketRuntime.setBackgroundColor(android.graphics.Color.TRANSPARENT);
                   socketRuntime.setWebViewClient(new WebViewClient());
+                  socketRuntime.addJavascriptInterface(new Object() {
+                      @JavascriptInterface public void onSocketStatus(String status, int ticks, int symbols) {
+                          mainHandler.post(() -> updateNotification(status, ticks, symbols));
+                      }
+                  }, "TDServiceBridge");
                   socketRuntime.onResume();
                   socketRuntime.resumeTimers();
               }
@@ -332,6 +342,23 @@ jobs:
                       socketRuntime.loadUrl(url);
                   });
                   return START_REDELIVER_INTENT;
+              }
+
+              private void updateNotification(String status, int ticks, int symbols) {
+                  String detail;
+                  if ("LIVE".equals(status)) detail = "FYERS LIVE • " + ticks + " ticks/s • " + symbols + "/100 symbols";
+                  else if ("WAITING FOR FIRST TICK".equals(status)) detail = "FYERS connected • waiting for first market tick";
+                  else if ("RECONNECTING".equals(status)) detail = "FYERS reconnecting • background runtime active";
+                  else if ("STALE".equals(status)) detail = "FYERS feed stale • checking connection";
+                  else detail = "FYERS socket: " + status;
+                  Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
+                  notificationManager.notify(7301, builder.setContentTitle("TD Stock Scanner").setContentText(detail)
+                      .setSmallIcon(android.R.drawable.ic_menu_compass).setOngoing(true).build());
+              }
+
+              @Override public void onTimeout(int startId, int foregroundServiceType) {
+                  updateNotification("STOPPED", 0, 0);
+                  stopSelf(startId);
               }
 
               @Override public void onTaskRemoved(Intent rootIntent) {
