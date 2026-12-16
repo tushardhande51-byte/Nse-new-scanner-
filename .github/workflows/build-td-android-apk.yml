@@ -213,7 +213,7 @@ jobs:
                   NotificationManager manager = getSystemService(NotificationManager.class);
                   if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(new NotificationChannel(CHANNEL, "TD Scanner background", NotificationManager.IMPORTANCE_LOW));
                   Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
-                  Notification notification = builder.setContentTitle("TD Stock Scanner").setContentText("52-Week Scan • Background processing active").setSmallIcon(android.R.drawable.ic_menu_compass).setOngoing(true).build();
+                  Notification notification = builder.setContentTitle("TD Stock Scanner").setContentText("Keeping TD Stock Scanner active while a scan is running").setSmallIcon(android.R.drawable.ic_menu_compass).setOngoing(true).build();
                   if (Build.VERSION.SDK_INT >= 29) startForeground(7301, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
                   else startForeground(7301, notification);
                   PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
