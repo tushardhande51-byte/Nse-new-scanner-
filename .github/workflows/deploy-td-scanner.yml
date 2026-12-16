@@ -10,6 +10,7 @@ on:
       - 'td-stock-scanner/manifest.webmanifest'
       - 'td-stock-scanner/icon.svg'
       - 'td-stock-scanner/tests/**'
+      - 'api/fyers/**'
       - '.github/workflows/deploy-td-scanner.yml'
   workflow_dispatch:
 

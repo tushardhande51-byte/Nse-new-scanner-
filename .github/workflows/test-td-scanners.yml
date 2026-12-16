@@ -6,6 +6,7 @@ on:
       - td-stock-scanner-v1
     paths:
       - 'td-stock-scanner/**'
+      - 'api/fyers/**'
       - '.github/workflows/test-td-scanners.yml'
   workflow_dispatch:
 

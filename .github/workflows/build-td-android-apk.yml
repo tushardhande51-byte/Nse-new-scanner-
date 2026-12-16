@@ -12,6 +12,7 @@ on:
       - 'td-stock-scanner/manifest.webmanifest'
       - 'td-stock-scanner/icon.svg'
       - 'td-stock-scanner/tests/**'
+      - 'api/fyers/**'
       - 'package.json'
       - 'capacitor.config.json'
       - '.github/workflows/build-td-android-apk.yml'
