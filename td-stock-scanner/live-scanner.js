@@ -52,7 +52,7 @@
     const r=await fetch(url,{headers:authHeaders(),cache:"no-store",signal:controller.signal});
     let data={};try{data=await r.json();}catch(e){}
     if(r.status===429){
-     const fallback=Math.min(120000,30000*Math.pow(2,attempt));
+     const fallback=Math.min(30000,5000*Math.pow(2,attempt));
      const delay=Math.max(retryAfterMs(r),fallback);
      fyersCooldownUntil=Math.max(fyersCooldownUntil,Date.now()+delay);
      if(attempt===MAX_429_RETRIES-1)throw new Error("FYERS rate limit (429). Shared request queue 30-120 seconds ke cooldown par hai. Thodi der baad scan resume karein.");
