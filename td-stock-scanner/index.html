@@ -1648,10 +1648,10 @@ function updateFyersConnectionIndicator(){
  const dot=$("#fyersConnectionDot"),label=$("#fyersConnectionLabel"),button=$("#connectFyers");
  const scanDot=document.getElementById("52weekFyersDot"),scanLabel=document.getElementById("52weekFyersLabel");
  if(scanDot){scanDot.classList.toggle("connected",connected);scanDot.classList.toggle("disconnected",!connected);scanDot.setAttribute("aria-label",connected?"FYERS session saved":"FYERS disconnected");}
- if(scanLabel)scanLabel.textContent=connected?"FYERS Connected • Session saved":"FYERS disconnected • Connect FYERS before scanning.";
+ if(scanLabel)scanLabel.textContent=connected?"FYERS Session Saved • Socket status shown below":"FYERS disconnected • Connect FYERS before scanning.";
  if(dot){dot.classList.toggle("connected",connected);dot.classList.toggle("disconnected",!connected);}
- if(label)label.textContent=connected?"FYERS Connected":"Connect FYERS";
- if(button){button.setAttribute("aria-label",connected?"FYERS connected. Tap to reconnect":"FYERS disconnected. Tap to connect");button.title=connected?"FYERS app session saved":"FYERS not connected";}
+ if(label)label.textContent=connected?"FYERS Session Saved":"Connect FYERS";
+ if(button){button.setAttribute("aria-label",connected?"FYERS session saved. Tap to reconnect":"FYERS disconnected. Tap to connect");button.title=connected?"FYERS session saved; live socket is reported separately":"FYERS not connected";}
  return connected;
 }
 
