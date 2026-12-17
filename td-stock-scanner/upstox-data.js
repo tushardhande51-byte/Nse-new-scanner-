@@ -4,14 +4,17 @@
  */
 (function(root){
   "use strict";
-  const ENDPOINT="/api/upstox/market-data";
+  const HISTORY_ENDPOINT="/api/fyers/history";
+  const QUOTES_ENDPOINT="/api/fyers/quotes";
   function appHeaders(){
     const session=String(root.localStorage.getItem("tdss_fyers_app_session_v1")||"");
     if(!/^[a-f0-9]{64}$/.test(session)) throw new Error("Connect the existing secure TD/FYERS app session first.");
     return {"X-TD-Fyers-Session":session};
   }
   async function request(params){
-    const url=ENDPOINT+"?"+new URLSearchParams(params).toString();
+    const endpoint=params.action==="history"?HISTORY_ENDPOINT:QUOTES_ENDPOINT;
+    const query={...params,provider:"upstox"};delete query.action;
+    const url=endpoint+"?"+new URLSearchParams(query).toString();
     const response=await root.fetch(url,{method:"GET",headers:appHeaders(),cache:"no-store"});
     let data={};try{data=await response.json();}catch(ignore){}
     if(!response.ok) throw new Error(data.error||"Upstox API request failed ("+response.status+")");
