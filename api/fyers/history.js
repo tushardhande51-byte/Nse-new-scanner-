@@ -18,11 +18,12 @@ module.exports = async function handler(req, res) {
     const redisUrl = process.env.KV_REST_API_URL, redisToken = process.env.KV_REST_API_TOKEN;
     const upstoxToken = process.env.UPSTOX_ANALYTICS_TOKEN;
     if (!redisUrl || !redisToken) return res.status(503).json({ error: "Secure app-session storage is not configured." });
-    if (!upstoxToken) return res.status(503).json({ error: "Upstox Analytics Token is not configured on the secure server yet." });
     try {
       const stored = await fetch(redisUrl, { method:"POST", headers:{Authorization:`Bearer ${redisToken}`,"Content-Type":"application/json"}, body:JSON.stringify(["GET",`td:fyers:app_session:${appSession}`]) });
       const storedJson = await stored.json();
       if (!stored.ok || !/^[a-f0-9]{64}$/.test(String(storedJson.result || ""))) return res.status(401).json({ error:"Secure TD app session is invalid or expired." });
+      if (String(req.query.action || "") === "status") return res.status(200).json({ok:true,configured:Boolean(upstoxToken),provider:"UPSTOX",message:upstoxToken?"Upstox server token is configured.":"Waiting for UPSTOX_ANALYTICS_TOKEN in Vercel environment variables."});
+      if (!upstoxToken) return res.status(503).json({ error: "Upstox Analytics Token is not configured on the secure server yet." });
       const key=String(req.query.instrument_key||""), from=String(req.query.from_date||""), to=String(req.query.to_date||"");
       const validDate=v=>/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00Z"));
       if(!/^NSE_EQ\\|[A-Z0-9]+$/.test(key)||!validDate(from)||!validDate(to)||from<"2000-01-01"||to<from) return res.status(400).json({error:"Valid NSE_EQ instrument_key and YYYY-MM-DD from_date/to_date are required."});
