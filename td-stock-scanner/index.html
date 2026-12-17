@@ -975,6 +975,22 @@ const TD52_OWNER=(window.crypto&&typeof window.crypto.randomUUID==="function")?w
 function read52Lease(){try{return JSON.parse(localStorage.getItem(TD52_LEASE_KEY)||"null");}catch(e){return null;}}
 function owns52Lease(){const lease=read52Lease();return !!(lease&&lease.owner===TD52_OWNER&&Date.now()-Number(lease.heartbeat||0)<TD52_LEASE_MS);}
 function claim52Lease(){const current=read52Lease();if(current&&current.owner!==TD52_OWNER&&Date.now()-Number(current.heartbeat||0)<TD52_LEASE_MS)return false;try{localStorage.setItem(TD52_LEASE_KEY,JSON.stringify({owner:TD52_OWNER,heartbeat:Date.now()}));return owns52Lease();}catch(e){return false;}}
+// When Android sends the foreground WebView to the background, relinquish its
+// scan lease immediately. The dedicated native-service WebView can then claim
+// the same-origin lease and continue the checkpointed scan without waiting for
+// the foreground WebView's throttled timers. Never release the service lease.
+if(!window.TD_BACKGROUND_RUNTIME){
+ document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){
+   const lease=read52Lease();
+   if(lease&&lease.owner===TD52_OWNER){try{localStorage.removeItem(TD52_LEASE_KEY);}catch(e){}}
+  }
+ });
+ window.addEventListener("pagehide",()=>{
+  const lease=read52Lease();
+  if(lease&&lease.owner===TD52_OWNER){try{localStorage.removeItem(TD52_LEASE_KEY);}catch(e){}}
+ });
+}
 async function run52WeekScan(){
  if(td52Busy){set52WeekStatus("Automatic 52W pre-scan already running…");return;}
  if(!claim52Lease()){set52WeekStatus("52W scan background runtime ko hand over ho raha hai…");return;}
