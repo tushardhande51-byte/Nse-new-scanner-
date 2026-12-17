@@ -1,5 +1,5 @@
 /* TD Stock Scanner live FYERS candle adapter.
- * Runs scans only on the user's saved Watchlist (maximum 5 symbols per run).
+ * Runs scans only on requested symbols using completed FYERS candles.
  * Uses completed historical candles and the existing pure calculation engine.
  * No order placement and no market-wide claims.
  */
@@ -239,11 +239,11 @@
   return candles;
  }
  async function scanOpeningTrend(shortlist,onProgress){
-  if(!Array.isArray(shortlist)||!shortlist.length)throw new Error("100-stock trend shortlist is not loaded yet.");
-  if(!/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))throw new Error("Connect FYERS first to verify the 100 stocks.");
+  if(!Array.isArray(shortlist)||!shortlist.length)throw new Error("500-stock trend shortlist is not loaded yet.");
+  if(!/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))throw new Error("Connect FYERS first to verify the 500 stocks.");
   const now=new Date();
   if(timeString(now)<"10:01")throw new Error("10:01 AM se pehle full verification nahi ho sakta. 10:01 ke baad try karein.");
-  const selected=shortlist.filter(x=>x&&x.symbol).slice(0,100),today=dateString(now),out=new Array(selected.length);
+  const selected=shortlist.filter(x=>x&&x.symbol).slice(0,500),today=dateString(now),out=new Array(selected.length);
   if(!selected.length)throw new Error("Shortlist has no valid symbols.");
   const universeKey=selected.map(x=>String(x.symbol).toUpperCase()).join(",");
   const checkpointKey="tdss_intraday_verify_checkpoint_v2";
@@ -262,7 +262,7 @@
     if(typeof onProgress==="function")onProgress(done,selected.length,null,{stage:"quotes",quoteDone,quoteTotal,cacheHits:historyCacheStats.hits,cacheMisses:historyCacheStats.misses});
    });
   }catch(error){
-   // A failed quote batch must not abort all 100 candle checks. Continue
+   // A failed quote batch must not abort all 500 candle checks. Continue
    // verifying candles; missing quote means the existing day-move rule fails
    // closed for that symbol, so no incomplete-data stock can qualify.
    quoteFetchError=error&&error.message?error.message:String(error);
