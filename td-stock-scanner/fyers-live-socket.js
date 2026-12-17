@@ -36,7 +36,12 @@
    const lib=sdk();if(!lib||typeof lib.getInstance!=="function")throw new Error("Official FYERS Web SDK unavailable. Internet check karke app reopen karein.");
    const [response,universe]=await Promise.all([root.fetch(API,{method:"POST",headers:{"X-TD-Fyers-Session":session},cache:"no-store"}),root.TDNSEquityUniverse.load()]);
    const auth=await response.json();if(!response.ok||!auth.ok||!auth.access_token||!auth.app_id)throw new Error(auth.error||"FYERS socket authorization failed. Connect FYERS again.");
-   const claimedPlan=String(auth.plan||auth.subscription_plan||auth.fyers_plan||"").trim().toUpperCase();\n   const claimedLimit=Number(auth.live_symbol_limit??auth.max_symbols??auth.subscription_limit)||0;\n   const verifiedPrime=auth.entitlement_verified===true&&(claimedPlan==="PRIME"||claimedPlan==="FYERS PRIME")&&claimedLimit>=500;\n   liveLimit=verifiedPrime?500:100;planName=verifiedPrime?"PRIME":"STANDARD";\n   monitor=root.TDFyersLiveMonitor.create({staleAfterMs:8000,maxSubscriptions:liveLimit});\n   stocks=universe.stocks;cursor=0;const token=auth.app_id+":"+auth.access_token;
+   const claimedPlan=String(auth.plan||auth.subscription_plan||auth.fyers_plan||"").trim().toUpperCase();
+   const claimedLimit=Number(auth.live_symbol_limit??auth.max_symbols??auth.subscription_limit)||0;
+   const verifiedPrime=auth.entitlement_verified===true&&(claimedPlan==="PRIME"||claimedPlan==="FYERS PRIME")&&claimedLimit>=500;
+   liveLimit=verifiedPrime?500:100;planName=verifiedPrime?"PRIME":"STANDARD";
+   monitor=root.TDFyersLiveMonitor.create({staleAfterMs:8000,maxSubscriptions:liveLimit});
+   stocks=universe.stocks;cursor=0;const token=auth.app_id+":"+auth.access_token;
    const candidate=lib.getInstance(token,"",true);
    if(!candidate||typeof candidate.on!=="function"||typeof candidate.connect!=="function"||typeof candidate.subscribe!=="function")throw new Error("FYERS SDK socket interface incomplete.");
    socket=candidate;

@@ -25,7 +25,8 @@
   try{root.localStorage.setItem(CACHE_KEY,JSON.stringify({stocks,cached_at:Date.now(),source:result.source}));}catch(e){}
   return result;
  }
- function capFor(limit){return Math.max(1,Math.min(MAX_CONFIGURED_LIVE_LIMIT,Math.floor(Number(limit)||100)));}\n function liveBatch(stocks,limit){const cap=capFor(limit);return normalize(stocks).slice(0,cap).map(x=>({...x,subscription_symbol:x.instrument}));}
+ function capFor(limit){return Math.max(1,Math.min(MAX_CONFIGURED_LIVE_LIMIT,Math.floor(Number(limit)||100)));}
+ function liveBatch(stocks,limit){const cap=capFor(limit);return normalize(stocks).slice(0,cap).map(x=>({...x,subscription_symbol:x.instrument}));}
  function selectBatch(stocks,limit,cursor,prioritySymbols){
   const all=normalize(stocks),cap=capFor(limit);
   const priority=new Set((Array.isArray(prioritySymbols)?prioritySymbols:[]).map(clean));

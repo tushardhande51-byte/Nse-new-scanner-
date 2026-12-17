@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - td-stock-scanner-v1
+      - td-stock-scanner-android-fix
     paths:
       - 'td-stock-scanner/index.html'
       - 'td-stock-scanner/*.js'
@@ -47,7 +48,7 @@ jobs:
           packages: platform-tools
 
       - name: Install Android SDK packages
-        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+        run: sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Install Capacitor
         run: npm install
