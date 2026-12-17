@@ -1100,13 +1100,11 @@ function renderMarketModule(){
  const body=$("#moduleBody");if(!body)return;
  const ready=marketData&&Array.isArray(marketData.stocks)&&marketData.stocks.length>0;
  const count=ready?Math.min(500,marketData.stocks.length):0;
- const saved=loadOpeningTrendResult();
- const lastRun=saved&&saved.rows?saved.rows.length:0;
  body.innerHTML='<section class="td-intraday-hero">'+
   '<div class="td-intraday-heading"><div><div class="td-eyebrow">TD STOCK SCANNER</div><h2>Intraday Screener</h2></div><span class="td-ready-pill '+(ready?'is-ready':'is-waiting')+'"><i></i>'+(ready?'READY':'LOADING')+'</span></div>'+
   '<div class="td-intraday-summary"><div><strong>'+(ready?count.toLocaleString("en-IN"):'—')+'</strong><span>Stocks shortlisted</span></div><div><strong>6/6</strong><span>Trend filters</span></div><div><strong>5m</strong><span>Breakout check</span></div></div>'+
   '<div class="td-intraday-runbox"><div class="td-run-title">Opening trend verification</div><p>09:15, 09:30 aur 09:45 ki completed candles ke baad stocks verify honge. Sirf confirmed UP TREND aur DOWN TREND results dikhaye jayenge.</p>'+
-  '<button type="button" class="td-verify-button" id="runOpeningTrend" onclick="runOpeningTrendVerification(false)" '+(ready?'':'disabled')+'><span>↻</span> Verify '+(ready?count:500)+' stocks</button>'+
+  '<button type="button" class="td-verify-button" id="runOpeningTrend" '+(ready?'':'disabled')+'><span>↻</span> Verify '+(ready?count:500)+' stocks</button>'+
   '<div id="openingTrendStatus" class="td-scan-status">'+(ready?(marketIstTime()<"10:01"?"500 stocks ready · Verification 10:01 AM ke baad.":"500 stocks ready · Scan shuru karne ke liye button dabayein."):"500-stock shortlist load ho rahi hai…")+'</div></div>'+
   '<details class="td-rule-details"><summary>Verification rules</summary><ul><li>Monthly + Weekly + Daily shortlist reused.</li><li>3 completed 15-minute candles verify hoti hain.</li><li>Liquidity, volume, movement aur 5-minute breakout filters apply hote hain.</li><li>Missing data ko pass nahi maana jayega. Koi order place nahi hota.</li></ul></details>'+
   '</section><div id="openingTrendResults"></div><div id="trendFolders"></div>';
