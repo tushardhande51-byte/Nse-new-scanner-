@@ -5,7 +5,7 @@ const vm=require("node:vm");
 const source=fs.readFileSync(require.resolve("../nse-live-universe.js"),"utf8");
 function api(){const c={Date,Set,Math,fetch:async()=>({ok:true,status:200,headers:{get:()=>"application/json"},text:async()=>JSON.stringify({source:"test",stocks:[{symbol:"SBIN"},{symbol:"RELIANCE"},{symbol:"SBIN"}]})}),localStorage:{getItem(){return null},setItem(){}}};c.window=c;vm.runInNewContext(source,c);return c.TDNSEquityUniverse;}
 test("normalizes and deduplicates NSE symbols",()=>{assert.equal(api().normalize([{symbol:"sbin"},{symbol:"NSE:TCS-EQ"},{symbol:"SBIN"}]).map(x=>x.symbol).join(","),"SBIN,TCS");});
-test("Standard live batch never exceeds 100",()=>{assert.equal(api().liveBatch(Array.from({length:150},(_,i)=>({symbol:"S"+i})),500).length,100);});
+test("live batch supports a configured cap up to 500",()=>{assert.equal(api().liveBatch(Array.from({length:650},(_,i)=>({symbol:"S"+i})),500).length,500);assert.equal(api().liveBatch(Array.from({length:650},(_,i)=>({symbol:"S"+i})),900).length,500);});
 test("rotates through all NSE symbols without exceeding 100 slots",()=>{
  const apiRef=api(),all=Array.from({length:250},(_,i)=>({symbol:"S"+String(i).padStart(3,"0")}));
  const a=apiRef.selectBatch(all,100,0,[]),b=apiRef.selectBatch(all,100,a.nextCursor,[]),c=apiRef.selectBatch(all,100,b.nextCursor,[]);
@@ -18,7 +18,7 @@ test("prioritizes requested symbols and clamps subscription cap",()=>{
  const batch=api().selectBatch(all,500,0,["S149","S148"]);
  assert.equal(batch.stocks.length,100);assert.equal(batch.stocks.slice(0,2).map(x=>x.symbol).join(","),"S148,S149");
 });
-test("reports remaining rotation queue",()=>{const s=api().stats(Array.from({length:150},(_,i)=>({symbol:"S"+i})),100);assert.equal(s.universe_total,150);assert.equal(s.live_batch_count,100);assert.equal(s.rotation_remaining,50);});
+test("reports remaining rotation queue",()=>{const s=api().stats(Array.from({length:650},(_,i)=>({symbol:"S"+i})),500);assert.equal(s.universe_total,650);assert.equal(s.live_batch_count,500);assert.equal(s.rotation_remaining,150);});
 test("loads full universe from backend",async()=>{const r=await api().load({force:true});assert.equal(r.count,2);});
 
 test("reports HTML deployment response instead of leaking JSON parser error",async()=>{

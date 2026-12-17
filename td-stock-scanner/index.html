@@ -684,7 +684,7 @@ function renderHomeSections(){
  if(home){
   home.textContent="";
   if(!saved.length){const empty=document.createElement("div");empty.className="recent-empty";empty.textContent="Your saved stocks will appear here.";home.appendChild(empty);}
-  saved.slice(0,5).forEach(function(stock){
+  saved.slice(0,20).forEach(function(stock){
    const row=document.createElement("div");row.className="signal-row";
    const left=document.createElement("div");const name=document.createElement("b");name.textContent=stock.symbol||"";
    const detail=document.createElement("small");detail.textContent=stock.company||"Saved stock";left.append(name,detail);
@@ -1067,7 +1067,7 @@ function renderMarketModule(){
  '<p class="muted">Sirf verified UP TREND aur DOWN TREND stocks dikhaye jayenge. Pehle 10 stocks visible honge; See More se us direction ke sabhi verified stocks dikhenge. No orders are placed.</p>';
  renderOpeningTrendResult();
  body.insertAdjacentHTML("beforeend",shortlistHtml);
- body.insertAdjacentHTML("afterbegin","<section class=\"home-section\" id=\"allNseUniversePanel\"><div class=\"section-head\"><h2>All NSE Live Universe</h2><span class=\"pill\">FYERS STANDARD</span></div><p class=\"muted\" id=\"nseUniverseStatus\">Loading complete NSE equity list…</p><div class=\"metrics\"><span>All NSE symbols<b id=\"nseUniverseCount\">—</b></span><span>Live slots<b id=\"nseWsSymbols\">0 / 100</b></span><span>Rotation queue<b id=\"nseRotationCount\">—</b></span></div><div class=\"metrics\"><span>Socket status<b id=\"nseWsStatus\">DISCONNECTED</b></span><span>Ticks / sec<b id=\"nseWsSpeed\">0</b></span><span>Last tick age<b id=\"nseWsLastTick\">—</b></span></div><button type=\"button\" class=\"chip\" id=\"refreshNseUniverse\">Refresh NSE list</button><p class=\"muted\" id=\"nseWsNote\">FYERS Standard: maximum 100 live symbols at a time. Remaining NSE symbols rotate through the queue; not all NSE shares stream simultaneously.</p></section>");
+ body.insertAdjacentHTML("afterbegin","<section class=\"home-section\" id=\"allNseUniversePanel\"><div class=\"section-head\"><h2>All NSE Live Universe</h2><span class=\"pill\" id=\"nseWsPlan\">FYERS STANDARD</span></div><p class=\"muted\" id=\"nseUniverseStatus\">Loading complete NSE equity list…</p><div class=\"metrics\"><span>All NSE symbols<b id=\"nseUniverseCount\">—</b></span><span>Live slots<b id=\"nseWsSymbols\">0 / 100</b></span><span>Rotation queue<b id=\"nseRotationCount\">—</b></span></div><div class=\"metrics\"><span>Socket status<b id=\"nseWsStatus\">DISCONNECTED</b></span><span>Ticks / sec<b id=\"nseWsSpeed\">0</b></span><span>Last tick age<b id=\"nseWsLastTick\">—</b></span></div><button type=\"button\" class=\"chip\" id=\"refreshNseUniverse\">Refresh NSE list</button><p class=\"muted\" id=\"nseWsNote\">FYERS Standard: maximum 100 live symbols. Up to 500 can be enabled only when the server verifies Prime entitlement. Remaining NSE symbols rotate through the queue; not all NSE shares stream simultaneously.</p></section>");
  loadAllNSEUniversePanel();
 }
 let marketShowAllUp=false,marketShowAllDown=false;
@@ -1273,7 +1273,7 @@ function restoreLiveScanResult(mode){
  const result=loadLiveScanResult(mode);if(!result)return false;
  renderLiveScanRows(mode,result);
  const status=$("#liveScanStatus");
- if(status)status.textContent="Saved scan • "+result.scanned+" Watchlist stocks • "+(result.updated_at?new Date(result.updated_at).toLocaleString():"time unavailable")+(result.omitted?" • "+result.omitted+" more not scanned (5-stock limit)":"")+" • Run again to refresh.";
+ if(status)status.textContent="Saved scan • "+result.scanned+" Watchlist stocks • "+(result.updated_at?new Date(result.updated_at).toLocaleString():"time unavailable")+(result.omitted?" • "+result.omitted+" more not scanned (20-stock limit)":"")+" • Run again to refresh.";
  return true;
 }
 function renderLiveScanRows(mode,result){
@@ -1311,7 +1311,7 @@ async function runLiveModuleScan(mode){
   const result=await window.TDLiveScanner.scan(mode,watchlist);
   saveLiveScanResult(mode,result);
   renderLiveScanRows(mode,result);
-  status.textContent="Scanned "+result.scanned+" Watchlist stocks • "+new Date(result.updated_at).toLocaleString()+(result.omitted?" • "+result.omitted+" more not scanned (5-stock limit)":"");
+  status.textContent="Scanned "+result.scanned+" Watchlist stocks • "+new Date(result.updated_at).toLocaleString()+(result.omitted?" • "+result.omitted+" more not scanned (20-stock limit)":"");
  }catch(error){status.textContent="Scan error: "+(error.message||"Could not run live scan");}
  finally{if(button)button.disabled=false;}
 }

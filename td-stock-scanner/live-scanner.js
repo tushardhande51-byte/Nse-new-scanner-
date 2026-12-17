@@ -1,5 +1,5 @@
 /* TD Stock Scanner live FYERS candle adapter.
- * Runs scans only on the user's saved Watchlist (maximum 5 symbols per run).
+ * Runs scans only on the user's saved Watchlist (maximum 20 symbols per run).
  * Uses completed historical candles and the existing pure calculation engine.
  * No order placement and no market-wide claims.
  */
@@ -72,7 +72,7 @@
   fyersRequestQueue=task.catch(()=>{});
   return task;
  }
- async function history(symbol,resolution,days,fromOverride){
+ async function historyUncached(symbol,resolution,days,fromOverride){
   const to=new Date(),from=fromOverride instanceof Date?fromOverride:new Date(to.getTime()-days*86400000);
   const symbolCode="NSE:"+symbol.replace(/^NSE:/,"").replace(/-EQ$/,"")+"-EQ";
   const start=new Date(dateString(from)+"T00:00:00Z"),finish=new Date(dateString(to)+"T00:00:00Z");
@@ -113,6 +113,25 @@
    return {time:time, date, open,high,low,close,volume,completed};
   }).filter(Boolean).filter(c=>c.completed).sort((a,b)=>(a.date+" "+a.time).localeCompare(b.date+" "+b.time));
   return candles;
+ }
+ const historyCache=new Map(),historyInflight=new Map();
+ function historyCacheTtl(resolution){
+  const key=String(resolution);
+  return key==="1M"?900000:key==="1W"||key==="D"||key==="1D"?300000:key==="60"?60000:key==="15"?30000:key==="5"?15000:30000;
+ }
+ function historyCacheKey(symbol,resolution,days,fromOverride){
+  return [String(symbol).toUpperCase(),String(resolution),Number(days)||0,fromOverride instanceof Date?dateString(fromOverride):"",dateString(new Date())].join("|");
+ }
+ async function history(symbol,resolution,days,fromOverride){
+  const key=historyCacheKey(symbol,resolution,days,fromOverride),now=Date.now(),cached=historyCache.get(key);
+  if(cached&&now-cached.savedAt<historyCacheTtl(resolution))return cached.candles;
+  if(historyInflight.has(key))return historyInflight.get(key);
+  const task=historyUncached(symbol,resolution,days,fromOverride).then(candles=>{
+   historyCache.set(key,{savedAt:Date.now(),candles});
+   if(historyCache.size>400)historyCache.delete(historyCache.keys().next().value);
+   return candles;
+  }).finally(()=>historyInflight.delete(key));
+  historyInflight.set(key,task);return task;
  }
  async function quote(symbol){
   const clean=String(symbol||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");
@@ -196,7 +215,7 @@
  async function scan(mode,watchlist){
   if(!Array.isArray(watchlist)||!watchlist.length)throw new Error("Pehle Watchlist mein stocks add karo.");
   if(!localStorage.getItem("tdss_fyers_app_session_v1"))throw new Error("Connect FYERS first.");
-  const selected=watchlist.slice(0,5);
+  const selected=watchlist.slice(0,20);
   const rows=await pool(selected,2,item=>scanOne(item,mode));
   return {rows,scanned:selected.length,omitted:Math.max(0,watchlist.length-selected.length),updated_at:new Date().toISOString()};
  }

@@ -1,7 +1,7 @@
 /* Full NSE equity universe loader; separate from the FYERS Standard 100-symbol live cap. */
 (function(root){
  "use strict";
- const CACHE_KEY="tdss_nse_equity_universe_v1", CACHE_MAX_AGE=86400000, API_URL="https://td-stock-scanner.vercel.app/api/fyers/universe";
+ const CACHE_KEY="tdss_nse_equity_universe_v1", CACHE_MAX_AGE=86400000, API_URL="https://td-stock-scanner.vercel.app/api/fyers/universe", MAX_CONFIGURED_LIVE_LIMIT=500;
  const clean=v=>String(v||"").trim().toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");
  function normalize(payload){
   const rows=Array.isArray(payload)?payload:payload&&payload.stocks;
@@ -25,9 +25,9 @@
   try{root.localStorage.setItem(CACHE_KEY,JSON.stringify({stocks,cached_at:Date.now(),source:result.source}));}catch(e){}
   return result;
  }
- function liveBatch(stocks,limit){const cap=Math.max(1,Math.min(100,Number(limit)||100));return normalize(stocks).slice(0,cap).map(x=>({...x,subscription_symbol:x.instrument}));}
+ function capFor(limit){return Math.max(1,Math.min(MAX_CONFIGURED_LIVE_LIMIT,Math.floor(Number(limit)||100)));}\n function liveBatch(stocks,limit){const cap=capFor(limit);return normalize(stocks).slice(0,cap).map(x=>({...x,subscription_symbol:x.instrument}));}
  function selectBatch(stocks,limit,cursor,prioritySymbols){
-  const all=normalize(stocks),cap=Math.max(1,Math.min(100,Number(limit)||100));
+  const all=normalize(stocks),cap=capFor(limit);
   const priority=new Set((Array.isArray(prioritySymbols)?prioritySymbols:[]).map(clean));
   const preferred=all.filter(x=>priority.has(x.symbol)).slice(0,cap);
   const chosen=new Set(preferred.map(x=>x.symbol));
@@ -39,6 +39,6 @@
   const nextCursor=rest.length?(start+rotated.length)%rest.length:0;
   return {stocks:stocksOut.map(x=>({...x,subscription_symbol:x.instrument})),nextCursor,universeTotal:all.length,liveCount:stocksOut.length,rotationRemaining:Math.max(0,all.length-stocksOut.length)};
  }
- function stats(stocks,limit){const total=Array.isArray(stocks)?stocks.length:0,cap=Math.max(1,Math.min(100,Number(limit)||100));return {universe_total:total,standard_live_limit:cap,live_batch_count:Math.min(total,cap),rotation_remaining:Math.max(0,total-cap)};}
- root.TDNSEquityUniverse=Object.freeze({load,normalize,liveBatch,selectBatch,stats,CACHE_KEY,STANDARD_LIVE_LIMIT:100});
+ function stats(stocks,limit){const total=Array.isArray(stocks)?stocks.length:0,cap=capFor(limit);return {universe_total:total,standard_live_limit:cap,live_batch_count:Math.min(total,cap),rotation_remaining:Math.max(0,total-cap)};}
+ root.TDNSEquityUniverse=Object.freeze({load,normalize,liveBatch,selectBatch,stats,CACHE_KEY,STANDARD_LIVE_LIMIT:100,MAX_CONFIGURED_LIVE_LIMIT});
 })(typeof window!=="undefined"?window:globalThis);

@@ -3,7 +3,7 @@
  "use strict";
  const cleanSymbol=value=>String(value||"").trim().toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");
  function create(options){
-  const opts=options||{},staleAfterMs=Math.max(1000,Number(opts.staleAfterMs)||8000);
+  const opts=options||{},staleAfterMs=Math.max(1000,Number(opts.staleAfterMs)||8000),maxSubscriptions=Math.max(1,Math.min(500,Math.floor(Number(opts.maxSubscriptions)||100)));
   let connected=false,reconnecting=false,lastError=null,lastTickAt=null,tickTimes=[],subscribed=[];
   const prices=new Map();
   function record(message,now){
@@ -30,7 +30,7 @@
   }
   function quote(symbol){return prices.get(cleanSymbol(symbol))||null;}
   function reset(){connected=false;reconnecting=false;lastError=null;lastTickAt=null;tickTimes=[];subscribed=[];prices.clear();}
-  return Object.freeze({record,setConnected,setReconnecting,setError,setSubscribedSymbols,snapshot,quote,reset,STALE_AFTER_MS:staleAfterMs,MAX_SUBSCRIPTIONS:100});
+  return Object.freeze({record,setConnected,setReconnecting,setError,setSubscribedSymbols,snapshot,quote,reset,STALE_AFTER_MS:staleAfterMs,MAX_SUBSCRIPTIONS:maxSubscriptions});
  }
  root.TDFyersLiveMonitor=Object.freeze({create,cleanSymbol});
 })(typeof window!=="undefined"?window:globalThis);
