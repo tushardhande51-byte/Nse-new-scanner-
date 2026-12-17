@@ -414,6 +414,20 @@ jobs:
           }
           JAVA
 
+      - name: Declare Android notification permission
+        run: |
+          python3 - <<'PY'
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p,encoding='utf-8').read()
+          permission='<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
+          if permission not in s:
+              marker='<application'
+              if marker not in s:
+                  raise SystemExit('Android manifest application tag not found')
+              s=s.replace(marker, permission+'\\n    '+marker, 1)
+          open(p,'w',encoding='utf-8').write(s)
+          PY
+
       - name: Request Android notification permission for foreground scan
         run: |
           python3 - <<'PY'
