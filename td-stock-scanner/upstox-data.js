@@ -12,7 +12,7 @@
     return {"X-TD-Fyers-Session":session};
   }
   async function request(params){
-    const endpoint=params.action==="history"?HISTORY_ENDPOINT:QUOTES_ENDPOINT;
+    const endpoint=params.action==="history"||params.action==="status"?HISTORY_ENDPOINT:QUOTES_ENDPOINT;
     const query={...params,provider:"upstox"};delete query.action;
     const url=endpoint+"?"+new URLSearchParams(query).toString();
     const response=await root.fetch(url,{method:"GET",headers:appHeaders(),cache:"no-store"});
