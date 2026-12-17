@@ -12,6 +12,28 @@ module.exports = async function handler(req, res) {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
   }
+  if (String(req.query.provider || "").toLowerCase() === "upstox") {
+    const appSession = String(req.headers["x-td-fyers-session"] || "");
+    if (!/^[a-f0-9]{64}$/.test(appSession)) return res.status(401).json({ error: "Connect your secure TD app session first." });
+    const redisUrl = process.env.KV_REST_API_URL, redisToken = process.env.KV_REST_API_TOKEN;
+    const upstoxToken = process.env.UPSTOX_ANALYTICS_TOKEN;
+    if (!redisUrl || !redisToken) return res.status(503).json({ error: "Secure app-session storage is not configured." });
+    if (!upstoxToken) return res.status(503).json({ error: "Upstox Analytics Token is not configured on the secure server yet." });
+    try {
+      const stored = await fetch(redisUrl, { method:"POST", headers:{Authorization:`Bearer ${redisToken}`,"Content-Type":"application/json"}, body:JSON.stringify(["GET",`td:fyers:app_session:${appSession}`]) });
+      const storedJson = await stored.json();
+      if (!stored.ok || !/^[a-f0-9]{64}$/.test(String(storedJson.result || ""))) return res.status(401).json({ error:"Secure TD app session is invalid or expired." });
+      const key=String(req.query.instrument_key||""), from=String(req.query.from_date||""), to=String(req.query.to_date||"");
+      const validDate=v=>/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00Z"));
+      if(!/^NSE_EQ\\|[A-Z0-9]+$/.test(key)||!validDate(from)||!validDate(to)||from<"2000-01-01"||to<from) return res.status(400).json({error:"Valid NSE_EQ instrument_key and YYYY-MM-DD from_date/to_date are required."});
+      const span=(Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z"))/86400000;
+      if(span>3653) return res.status(400).json({error:"Split history into windows of at most 10 years."});
+      const url="https://api.upstox.com/v3/historical-candle/"+encodeURIComponent(key)+"/days/1/"+encodeURIComponent(to)+"/"+encodeURIComponent(from);
+      const response=await fetch(url,{headers:{Accept:"application/json",Authorization:"Bearer "+upstoxToken},signal:AbortSignal.timeout(20000)});
+      res.setHeader("Cache-Control","no-store");
+      return res.status(response.status).json(await response.json());
+    } catch(error) { return res.status(502).json({error:"Unable to retrieve Upstox historical data."}); }
+  }
   const { symbol, resolution, range_from, range_to } = req.query;
   const allowed = new Set(["1","2","3","5","10","15","20","30","60","120","240","D","1D","1W","1M"]);
   if (!symbol || !/^(NSE|BSE):[A-Z0-9&_-]+-EQ$/.test(String(symbol)) ||
