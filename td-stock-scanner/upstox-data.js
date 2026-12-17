@@ -1,0 +1,56 @@
+/* TD Upstox market-data adapter.
+ * Secrets stay on the server. Uses the existing secure TD app-session header.
+ * Upstox is an additional historical/quote source; FYERS live socket remains untouched.
+ */
+(function(root){
+  "use strict";
+  const ENDPOINT="/api/upstox/market-data";
+  function appHeaders(){
+    const session=String(root.localStorage.getItem("tdss_fyers_app_session_v1")||"");
+    if(!/^[a-f0-9]{64}$/.test(session)) throw new Error("Connect the existing secure TD/FYERS app session first.");
+    return {"X-TD-Fyers-Session":session};
+  }
+  async function request(params){
+    const url=ENDPOINT+"?"+new URLSearchParams(params).toString();
+    const response=await root.fetch(url,{method:"GET",headers:appHeaders(),cache:"no-store"});
+    let data={};try{data=await response.json();}catch(ignore){}
+    if(!response.ok) throw new Error(data.error||"Upstox API request failed ("+response.status+")");
+    return data;
+  }
+  async function status(){return request({action:"status"});}
+  async function dailyHistory(instrumentKey,fromDate,toDate){
+    if(!/^NSE_EQ\\|[A-Z0-9]+$/.test(String(instrumentKey||""))) throw new Error("Invalid Upstox NSE instrument key.");
+    return request({action:"history",instrument_key:instrumentKey,from_date:fromDate,to_date:toDate});
+  }
+  async function quotes(instrumentKeys){
+    if(!Array.isArray(instrumentKeys)||!instrumentKeys.length||instrumentKeys.length>500) throw new Error("Provide 1-500 Upstox instrument keys.");
+    return request({action:"quotes",instrument_key:instrumentKeys.join(",")});
+  }
+  function mount(){
+    if(root.document.getElementById("tdUpstoxIntegrationCard")) return;
+    const main=root.document.querySelector("main");
+    if(!main) return;
+    const card=root.document.createElement("section");
+    card.id="tdUpstoxIntegrationCard";
+    card.style.cssText="margin:10px 0 16px;padding:13px 14px;border:1px solid var(--line,#263952);border-radius:14px;background:var(--panel,#101d30);";
+    card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:13px">Upstox Data Connection</strong><span id="tdUpstoxBadge" style="font-size:10px;padding:4px 8px;border-radius:20px;background:#3b321c;color:#f2d17a">SETUP PENDING</span></div><div id="tdUpstoxMessage" style="font-size:11px;color:var(--muted,#9aabc1);margin:7px 0 10px">Upstox historical-data connector is prepared. Account activation and secure Analytics Token are still required.</div><button id="tdUpstoxCheck" type="button" style="border:1px solid var(--line,#263952);border-radius:9px;padding:8px 12px;background:transparent;color:inherit;font-size:11px;font-weight:700">Check API Setup</button>';
+    main.insertBefore(card,main.firstChild);
+    const button=card.querySelector("#tdUpstoxCheck");
+    button.addEventListener("click",async()=>{
+      button.disabled=true;button.textContent="Checking...";
+      const message=card.querySelector("#tdUpstoxMessage"),badge=card.querySelector("#tdUpstoxBadge");
+      try{
+        const result=await status();
+        badge.textContent=result.configured?"SERVER CONFIGURED":"TOKEN PENDING";
+        badge.style.background=result.configured?"#173b32":"#3b321c";
+        badge.style.color=result.configured?"#82e5bb":"#f2d17a";
+        message.textContent=result.message;
+      }catch(error){
+        badge.textContent="NOT CONNECTED";
+        message.textContent=error.message;
+      }finally{button.disabled=false;button.textContent="Check API Setup";}
+    });
+  }
+  root.TDUpstoxData=Object.freeze({status,dailyHistory,quotes,mount});
+  if(root.document.readyState==="loading")root.document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
+})(typeof window!=="undefined"?window:globalThis);
