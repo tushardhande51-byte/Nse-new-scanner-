@@ -19,7 +19,7 @@
   }
   async function status(){return request({action:"status"});}
   async function dailyHistory(instrumentKey,fromDate,toDate){
-    if(!/^NSE_EQ\\|[A-Z0-9]+$/.test(String(instrumentKey||""))) throw new Error("Invalid Upstox NSE instrument key.");
+    if(!/^NSE_EQ\|[A-Z0-9]+$/.test(String(instrumentKey||""))) throw new Error("Invalid Upstox NSE instrument key.");
     return request({action:"history",instrument_key:instrumentKey,from_date:fromDate,to_date:toDate});
   }
   async function quotes(instrumentKeys){
