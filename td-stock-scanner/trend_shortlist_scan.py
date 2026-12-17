@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Updated shortlist publishing workflow trigger.
+# Rebuild both current-session 100/500 reports for the TD 500-stock Intraday rollout.
 """Build previous-session 100-stock Intraday and 500-stock 52W NSE shortlists.
 
 Both fully aligned directions are retained: UP/UP/UP and DOWN/DOWN/DOWN.
