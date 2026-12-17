@@ -1192,8 +1192,11 @@ async function fetchMarketScan(){
   if(page==="market"){renderMarketModule();refreshMarketLiveQuotes();}else if(page==="positional"){renderPositionalMarketReport();}else{renderHomeMarketLive();refreshMarketLiveQuotes();}maybeAutoRunOpeningTrend();
  }catch(e){
   if(!marketData)marketData=loadSavedMarketScan();
-  if(page==="market")renderMarketModule();
-  else if(page==="positional")renderPositionalMarketReport();
+  if(page==="market"){
+   renderMarketModule();
+   const st=$("#marketScreenerStatus");if(st)st.textContent="500-stock shortlist unavailable: "+(e.message||"Network error")+". Current report publish hone ke baad Refresh karein.";
+   const opening=$("#openingTrendStatus");if(opening)opening.textContent="Waiting for a current, complete 500-stock shortlist.";
+  }else if(page==="positional")renderPositionalMarketReport();
   else if(page==="dashboard"){
    if(marketData)renderHomeMarketLive();
    else{const st=$("#homeMarketLiveStatus");if(st)st.textContent="NSE 500 shortlist load failed: "+(e.message||"Network error")+". Internet connection check karke retry karein.";}
