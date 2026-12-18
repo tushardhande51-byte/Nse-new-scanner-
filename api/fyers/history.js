@@ -27,7 +27,7 @@ module.exports = async function handler(req, res) {
         let masterText; try { masterText = zlib.gunzipSync(compressed).toString("utf8"); } catch (decodeError) { masterText = compressed.toString("utf8"); }
         const rows = JSON.parse(masterText);
         if (!Array.isArray(rows)) return res.status(502).json({ error: "Upstox instrument master format was unexpected." });
-        const instruments = rows.filter(x => x && x.segment === "NSE_EQ" && x.instrument_type === "EQ" && x.exchange === "NSE" && /^[A-Z0-9]+$/.test(String(x.trading_symbol || "")) && /^NSE_EQ\\|[A-Z0-9]+$/.test(String(x.instrument_key || ""))).map(x => ({ symbol: x.trading_symbol, instrument_key: x.instrument_key, isin: x.isin || "", name: x.name || x.short_name || x.trading_symbol }));
+        const instruments = rows.filter(x => x && x.segment === "NSE_EQ" && x.instrument_type === "EQ" && x.exchange === "NSE" && /^[A-Z0-9]+$/.test(String(x.trading_symbol || "")) && /^NSE_EQ\|[A-Z0-9]+$/.test(String(x.instrument_key || ""))).map(x => ({ symbol: x.trading_symbol, instrument_key: x.instrument_key, isin: x.isin || "", name: x.name || x.short_name || x.trading_symbol }));
         if (!instruments.length) return res.status(502).json({ error: "No NSE cash-equity instruments found in Upstox master." });
         res.setHeader("Cache-Control", "private, max-age=3600");
         return res.status(200).json({ ok: true, provider: "UPSTOX", count: instruments.length, instruments });
@@ -36,8 +36,8 @@ module.exports = async function handler(req, res) {
       if (!upstoxToken) return res.status(503).json({ error: "Upstox Analytics Token is not configured on the secure server yet." });
       const key=String(req.query.instrument_key||""), from=String(req.query.from_date||""), to=String(req.query.to_date||"");
       const resolution=String(req.query.resolution||"D").toUpperCase();
-      const validDate=v=>/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00Z"));
-      if(!/^NSE_EQ\\|[A-Z0-9]+$/.test(key)||!validDate(from)||!validDate(to)||from<"2000-01-01"||to<from) return res.status(400).json({error:"Valid NSE_EQ instrument_key and YYYY-MM-DD from_date/to_date are required."});
+      const validDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00Z"));
+      if(!/^NSE_EQ\|[A-Z0-9]+$/.test(key)||!validDate(from)||!validDate(to)||from<"2000-01-01"||to<from) return res.status(400).json({error:"Valid NSE_EQ instrument_key and YYYY-MM-DD from_date/to_date are required."});
       const configs={"5":{unit:"minutes",interval:"5",maxDays:31},"15":{unit:"minutes",interval:"15",maxDays:31},"60":{unit:"hours",interval:"1",maxDays:92},"D":{unit:"days",interval:"1",maxDays:3653},"1D":{unit:"days",interval:"1",maxDays:3653},"1W":{unit:"weeks",interval:"1",maxDays:36500},"1M":{unit:"months",interval:"1",maxDays:36500}};
       const cfg=configs[resolution];
       if(!cfg)return res.status(400).json({error:"Unsupported Upstox candle resolution."});
