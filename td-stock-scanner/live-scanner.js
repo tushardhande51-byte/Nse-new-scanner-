@@ -7,6 +7,7 @@
  "use strict";
  const API="https://td-stock-scanner.vercel.app/api/fyers";
  const finite=v=>typeof v==="number"&&Number.isFinite(v);
+ const providerName=()=>root.TDUpstoxData&&root.TDUpstoxData.getProvider?root.TDUpstoxData.getProvider():"FYERS";
  const pad=n=>String(n).padStart(2,"0");
  function istParts(date){
   const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
@@ -148,6 +149,7 @@
   if(!Array.isArray(symbols)||!symbols.length)throw new Error("No symbols supplied for quote snapshot");
   const clean=symbols.map(x=>String(x&&x.symbol||x||"").trim().toUpperCase()).filter(x=>/^(NSE|BSE):[A-Z0-9&._-]{1,32}(?:-EQ|-INDEX)?$/.test(x));
   if(!clean.length)throw new Error("No valid FYERS symbols supplied for quote snapshot");
+  if(providerName()==="UPSTOX"){const master=await root.TDUpstoxData.instrumentMaster(),mapped=clean.map(name=>{const symbol=name.replace(/^NSE:/,"").replace(/-EQ$/,"");return {name,key:master.bySymbol[symbol]&&master.bySymbol[symbol].instrument_key};}).filter(x=>x.key);const payload=await root.TDUpstoxData.quotes(mapped.map(x=>x.key));return {d:mapped.map(x=>({n:x.name+"-EQ",v:payload.data&&payload.data[x.key]||{}})),source:"UPSTOX"};}
   const data=await fetchJson(API+"/quotes?symbols="+encodeURIComponent(clean.join(",")));
   if(!Array.isArray(data.d))throw new Error("FYERS returned an invalid quote snapshot");
   return data;
@@ -220,9 +222,10 @@
   if(!localStorage.getItem("tdss_fyers_app_session_v1"))throw new Error("Connect FYERS first.");
   const selected=watchlist.slice(0,5);
   const rows=await pool(selected,2,item=>scanOne(item,mode));
-  return {rows,scanned:selected.length,omitted:Math.max(0,watchlist.length-selected.length),updated_at:new Date().toISOString()};
+  return {rows,scanned:selected.length,omitted:Math.max(0,watchlist.length-selected.length),provider:providerName(),updated_at:new Date().toISOString()};
  }
  const OPENING_HISTORY_CACHE_PREFIX="tdss_intraday_history_v1_";
+ function openingCacheKey(symbol,resolution){return OPENING_HISTORY_CACHE_PREFIX+providerName()+"_"+symbol+"_"+resolution;}
  function openingHistoryCacheValid(entry,resolution,now){
   if(!entry||entry.tradeDate!==dateString(now)||!Array.isArray(entry.candles)||!entry.candles.length)return false;
   const phase=timeString(now)>="15:30"?"closed":"open";
@@ -236,11 +239,11 @@
   return true;
  }
  function readOpeningHistoryCache(symbol,resolution,now){
-  try{const entry=JSON.parse(localStorage.getItem(OPENING_HISTORY_CACHE_PREFIX+symbol+"_"+resolution)||"null");return openingHistoryCacheValid(entry,resolution,now)?entry.candles:null;}catch(e){return null;}
+  try{const entry=JSON.parse(localStorage.getItem(openingCacheKey(symbol,resolution))||"null");return openingHistoryCacheValid(entry,resolution,now)?entry.candles:null;}catch(e){return null;}
  }
  function saveOpeningHistoryCache(symbol,resolution,candles,now){
   if(!Array.isArray(candles)||!candles.length||candles.some(c=>!c||c.completed!==true))return;
-  try{localStorage.setItem(OPENING_HISTORY_CACHE_PREFIX+symbol+"_"+resolution,JSON.stringify({tradeDate:dateString(now),phase:timeString(now)>="15:30"?"closed":"open",savedAt:new Date().toISOString(),candles:candles.slice(-500)}));}catch(e){}
+  try{localStorage.setItem(openingCacheKey(symbol,resolution),JSON.stringify({tradeDate:dateString(now),phase:timeString(now)>="15:30"?"closed":"open",savedAt:new Date().toISOString(),candles:candles.slice(-500)}));}catch(e){}
  }
  async function openingHistory(symbol,resolution,days,now,stats){
   const cached=readOpeningHistoryCache(symbol,resolution,now);
@@ -385,15 +388,16 @@
   return result;
  }
 
- function savePositionalResult(result){try{localStorage.setItem("tdss_positional_fyers_v1",JSON.stringify(result));return true;}catch(e){return false;}}
- function loadPositionalResult(){try{const v=JSON.parse(localStorage.getItem("tdss_positional_fyers_v1")||"null");return v&&Array.isArray(v.rows)?v:null;}catch(e){return null;}}
+ function savePositionalResult(result){try{localStorage.setItem("tdss_positional_"+providerName().toLowerCase()+"_v1",JSON.stringify(result));return true;}catch(e){return false;}}
+ function loadPositionalResult(){try{const v=JSON.parse(localStorage.getItem("tdss_positional_"+providerName().toLowerCase()+"_v1")||"null");return v&&Array.isArray(v.rows)?v:null;}catch(e){return null;}}
  let positionalScanPromise=null;
- const POSITIONAL_CHECKPOINT_KEY="tdss_positional_fyers_checkpoint_v2";
+ const POSITIONAL_CHECKPOINT_KEY="tdss_positional_checkpoint_v2";
+ function positionalCheckpointKey(){return POSITIONAL_CHECKPOINT_KEY+"_"+providerName();}
  function readPositionalCheckpoint(){
-  try{const v=JSON.parse(localStorage.getItem(POSITIONAL_CHECKPOINT_KEY)||"null");return v&&Array.isArray(v.rows)?v:null;}catch(e){return null;}
+  try{const v=JSON.parse(localStorage.getItem(positionalCheckpointKey())||"null");return v&&Array.isArray(v.rows)?v:null;}catch(e){return null;}
  }
  function writePositionalCheckpoint(v){
-  try{localStorage.setItem(POSITIONAL_CHECKPOINT_KEY,JSON.stringify(v));return true;}catch(e){return false;}
+  try{localStorage.setItem(positionalCheckpointKey(),JSON.stringify(v));return true;}catch(e){return false;}
  }
  async function scanPositionalUniverse(universe,onProgress){
   if(positionalScanPromise)return positionalScanPromise;
@@ -403,7 +407,7 @@
    const selected=universe.slice(0,100),key=selected.map(x=>String(x.symbol||"").toUpperCase()).join(",");
    let checkpoint=readPositionalCheckpoint();
    if(!checkpoint||checkpoint.universe_key!==key||checkpoint.status==="complete"){
-    checkpoint={source:"FYERS completed Daily + Weekly historical candles",universe_key:key,updated_at:new Date().toISOString(),shortlist_count:selected.length,scanned:0,data_errors:0,status:"running",rows:new Array(selected.length).fill(null)};
+    checkpoint={source:providerName()+" completed Daily + Weekly historical candles",universe_key:key,updated_at:new Date().toISOString(),shortlist_count:selected.length,scanned:0,data_errors:0,status:"running",rows:new Array(selected.length).fill(null)};
    }else{checkpoint.status="running";}
    const rows=checkpoint.rows.slice(0,selected.length);
    let done=rows.filter(Boolean).length,next=0;
@@ -424,7 +428,7 @@
     }
    }
    await Promise.all(Array.from({length:2},worker));
-   const result={source:"FYERS completed Daily + Weekly historical candles",updated_at:new Date().toISOString(),shortlist_count:selected.length,scanned:rows.filter(Boolean).length,data_errors:rows.filter(x=>x&&x.error).length,status:"complete",rows};
+   const result={provider:providerName(),source:providerName()+" completed Daily + Weekly historical candles",updated_at:new Date().toISOString(),shortlist_count:selected.length,scanned:rows.filter(Boolean).length,data_errors:rows.filter(x=>x&&x.error).length,status:"complete",rows};
    writePositionalCheckpoint({...result,universe_key:key});
    savePositionalResult(result);
    return result;
