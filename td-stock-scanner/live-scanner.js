@@ -137,9 +137,9 @@
  }
  async function quote(symbol){
   const clean=String(symbol||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");
+  if(root.TDUpstoxData&&root.TDUpstoxData.getProvider&&root.TDUpstoxData.getProvider()==="UPSTOX"){const key=await root.TDUpstoxData.instrumentKeyFor(clean),payload=await root.TDUpstoxData.quotes([key]),q=payload.data&&payload.data[key];if(!q||!finite(q.lp))throw new Error("No live Upstox quote returned for "+clean);return q;}
   const streamed=root.TDFyersLiveSocket&&root.TDFyersLiveSocket.quote?root.TDFyersLiveSocket.quote(clean):null;
   if(streamed)return streamed;
-  if(root.TDUpstoxData&&root.TDUpstoxData.getProvider&&root.TDUpstoxData.getProvider()==="UPSTOX"){const key=await root.TDUpstoxData.instrumentKeyFor(clean),payload=await root.TDUpstoxData.quotes([key]),q=payload.data&&payload.data[key];if(!q||!finite(q.lp))throw new Error("No live Upstox quote returned for "+clean);return q;}
   const data=await fetchJson(API+"/quotes?symbols="+encodeURIComponent("NSE:"+clean+"-EQ"));
   if(!Array.isArray(data.d)||!data.d.length||!data.d[0].v)throw new Error("No live quote returned for "+clean);
   return data.d[0].v;
@@ -262,6 +262,7 @@
  }
  async function scanOpeningTrend(shortlist,onProgress){
   if(!Array.isArray(shortlist)||!shortlist.length)throw new Error("500-stock trend shortlist is not loaded yet.");
+  if(root.TDUpstoxData&&root.TDUpstoxData.getProvider&&root.TDUpstoxData.getProvider()==="UPSTOX")throw new Error("500-stock opening-trend verification is not enabled for Upstox yet. Switch to FYERS to avoid mixing pre-market shortlist data.");
   if(!/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))throw new Error("Connect FYERS first to verify the 500 stocks.");
   const now=new Date();
   if(timeString(now)<"10:01")throw new Error("10:01 AM se pehle full verification nahi ho sakta. 10:01 ke baad try karein.");
