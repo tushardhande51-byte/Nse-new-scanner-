@@ -2,6 +2,7 @@
  * Runs scans only on requested symbols using completed FYERS candles.
  * Uses completed historical candles and the existing pure calculation engine.
  * No order placement and no market-wide claims.
+ * Provider selection is private-use only; Upstox and FYERS candles are never mixed.
  */
 (function(root){
  "use strict";
