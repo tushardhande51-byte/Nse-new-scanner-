@@ -49,13 +49,23 @@
     if(!item) throw new Error("Upstox instrument key not found for "+clean);
     return item.instrument_key;
   }
-  async function dailyHistory(instrumentKey,fromDate,toDate){
-    if(!/^NSE_EQ\|[A-Z0-9]+$/.test(String(instrumentKey||""))) throw new Error("Invalid Upstox NSE instrument key.");
-    return request({action:"history",instrument_key:instrumentKey,from_date:fromDate,to_date:toDate});
+  async function history(instrumentKey,resolution,fromDate,toDate){
+    if(!/^NSE_EQ\\|[A-Z0-9]+$/.test(String(instrumentKey||""))) throw new Error("Invalid Upstox NSE instrument key.");
+    return request({action:"history",instrument_key:instrumentKey,resolution:String(resolution||"D"),from_date:fromDate,to_date:toDate});
   }
+  async function dailyHistory(instrumentKey,fromDate,toDate){return history(instrumentKey,"D",fromDate,toDate);}
   async function quotes(instrumentKeys){
     if(!Array.isArray(instrumentKeys)||!instrumentKeys.length||instrumentKeys.length>500) throw new Error("Provide 1-500 Upstox instrument keys.");
-    return request({action:"quotes",instrument_key:instrumentKeys.join(",")});
+    const payload=await request({action:"quotes",instrument_key:instrumentKeys.join(",")});
+    const raw=payload&&payload.data&&typeof payload.data==="object"?payload.data:{};
+    const normalized={};
+    Object.keys(raw).forEach(key=>{
+      const q=raw[key]||{},last=Number(q.last_price),previous=Number(q.cp??q.close_price);
+      normalized[key]={lp:Number.isFinite(last)?last:null,ltp:Number.isFinite(last)?last:null,
+        chp:Number.isFinite(last)&&Number.isFinite(previous)&&previous>0?(last-previous)/previous*100:null,
+        prev_close:Number.isFinite(previous)?previous:null,source:"UPSTOX"};
+    });
+    return {ok:payload&&payload.status==="success",data:normalized,raw:payload};
   }
   function mount(){
     if(root.document.getElementById("tdUpstoxIntegrationCard")) return;
@@ -86,6 +96,6 @@
       }finally{button.disabled=false;button.textContent="Check API Setup";}
     });
   }
-  root.TDUpstoxData=Object.freeze({status,instrumentMaster,instrumentKeyFor,dailyHistory,quotes,mount});
+  root.TDUpstoxData=Object.freeze({status,instrumentMaster,instrumentKeyFor,history,dailyHistory,quotes,mount});
   if(root.document.readyState==="loading")root.document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 })(typeof window!=="undefined"?window:globalThis);
