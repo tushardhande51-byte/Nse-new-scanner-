@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - td-stock-scanner-v1
+      - td-dual-provider-integration
     paths:
       - 'td-stock-scanner/**'
       - 'api/fyers/**'
@@ -23,6 +24,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Check changed JavaScript and API syntax
+        run: node --check td-stock-scanner/upstox-data.js && node --check td-stock-scanner/live-scanner.js && node --check api/fyers/history.js && node --check api/fyers/quotes.js
       - name: Test JavaScript engines and app syntax
         run: node --test td-stock-scanner/tests/*.test.cjs
       - name: Set up Python
