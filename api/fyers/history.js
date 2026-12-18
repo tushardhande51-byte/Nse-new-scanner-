@@ -39,7 +39,7 @@ module.exports = async function handler(req, res) {
       if (!upstoxToken) return res.status(503).json({ error: "Upstox Analytics Token is not configured on the secure server yet." });
       const key=String(req.query.instrument_key||""), from=String(req.query.from_date||""), to=String(req.query.to_date||"");
       const resolution=String(req.query.resolution||"D").toUpperCase();
-      const validDate=v=>/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00Z"));
+      const validDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00Z"));
       if(!/^NSE_EQ\|[A-Z0-9]+$/.test(key)||!validDate(from)||!validDate(to)||from<"2000-01-01"||to<from) return res.status(400).json({error:"Valid NSE_EQ instrument_key and YYYY-MM-DD from_date/to_date are required."});
       const configs={"5":{unit:"minutes",interval:"5",maxDays:31},"15":{unit:"minutes",interval:"15",maxDays:31},"60":{unit:"hours",interval:"1",maxDays:92},"D":{unit:"days",interval:"1",maxDays:3653},"1D":{unit:"days",interval:"1",maxDays:3653},"1W":{unit:"weeks",interval:"1",maxDays:36500},"1M":{unit:"months",interval:"1",maxDays:36500}};
       const cfg=configs[resolution];
