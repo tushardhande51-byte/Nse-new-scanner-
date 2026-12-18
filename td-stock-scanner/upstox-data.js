@@ -21,6 +21,34 @@
     return data;
   }
   async function status(){return request({action:"status"});}
+  const MASTER_CACHE_KEY="tdss_upstox_nse_eq_master_v1";
+  async function instrumentMaster(options){
+    const force=!!(options&&options.force);
+    if(!force){
+      try{
+        const cached=JSON.parse(root.localStorage.getItem(MASTER_CACHE_KEY)||"null");
+        if(cached&&Array.isArray(cached.instruments)&&cached.instruments.length&&Date.now()-Number(cached.savedAt)<12*60*60*1000) return cached;
+      }catch(ignore){}
+    }
+    const result=await request({action:"instruments"});
+    if(!result||!result.ok||!Array.isArray(result.instruments)||!result.instruments.length) throw new Error("Upstox NSE instrument master is empty or invalid.");
+    const bySymbol=Object.create(null),byIsin=Object.create(null);
+    result.instruments.forEach(item=>{
+      const symbol=String(item.symbol||"").trim().toUpperCase();
+      if(symbol&&/^NSE_EQ\\|[A-Z0-9]+$/.test(String(item.instrument_key||""))) bySymbol[symbol]=item;
+      const isin=String(item.isin||"").trim().toUpperCase();if(isin)byIsin[isin]=item;
+    });
+    const snapshot={ok:true,provider:"UPSTOX",count:result.instruments.length,savedAt:Date.now(),instruments:result.instruments,bySymbol,byIsin};
+    try{root.localStorage.setItem(MASTER_CACHE_KEY,JSON.stringify(snapshot));}catch(ignore){}
+    return snapshot;
+  }
+  async function instrumentKeyFor(symbol){
+    const master=await instrumentMaster();
+    const clean=String(symbol||"").trim().toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");
+    const item=master.bySymbol&&master.bySymbol[clean];
+    if(!item) throw new Error("Upstox instrument key not found for "+clean);
+    return item.instrument_key;
+  }
   async function dailyHistory(instrumentKey,fromDate,toDate){
     if(!/^NSE_EQ\|[A-Z0-9]+$/.test(String(instrumentKey||""))) throw new Error("Invalid Upstox NSE instrument key.");
     return request({action:"history",instrument_key:instrumentKey,from_date:fromDate,to_date:toDate});
@@ -54,6 +82,6 @@
       }finally{button.disabled=false;button.textContent="Check API Setup";}
     });
   }
-  root.TDUpstoxData=Object.freeze({status,dailyHistory,quotes,mount});
+  root.TDUpstoxData=Object.freeze({status,instrumentMaster,instrumentKeyFor,dailyHistory,quotes,mount});
   if(root.document.readyState==="loading")root.document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 })(typeof window!=="undefined"?window:globalThis);
