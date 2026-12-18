@@ -77,6 +77,27 @@
   const symbolCode="NSE:"+symbol.replace(/^NSE:/,"").replace(/-EQ$/,"")+"-EQ";
   const start=new Date(dateString(from)+"T00:00:00Z"),finish=new Date(dateString(to)+"T00:00:00Z");
   const rawRows=[];let cursor=new Date(start);
+  const provider=root.TDUpstoxData&&root.TDUpstoxData.getProvider?root.TDUpstoxData.getProvider():"FYERS";
+  if(provider==="UPSTOX"){
+   const instrumentKey=await root.TDUpstoxData.instrumentKeyFor(symbol);
+   const limits={"5":30,"15":30,"60":90,"D":3650,"1D":3650,"1W":36500,"1M":36500},maxWindow=(limits[String(resolution)]||30)*86400000;
+   while(cursor<=finish){
+    const segmentEnd=new Date(Math.min(finish.getTime(),cursor.getTime()+maxWindow));
+    const payload=await root.TDUpstoxData.history(instrumentKey,resolution==="1D"?"D":resolution,cursor.toISOString().slice(0,10),segmentEnd.toISOString().slice(0,10));
+    const rows=payload&&payload.data&&Array.isArray(payload.data.candles)?payload.data.candles:[];
+    if(!rows.length)throw new Error("No Upstox "+resolution+" candle history for "+symbol);
+    for(const row of rows){if(!Array.isArray(row)||row.length<6)continue;const stamp=Date.parse(row[0]);if(Number.isFinite(stamp))rawRows.push([Math.floor(stamp/1000),Number(row[1]),Number(row[2]),Number(row[3]),Number(row[4]),Number(row[5])]);}
+    cursor=new Date(segmentEnd.getTime()+86400000);
+   }
+  }else{
+   while(cursor<=finish){
+    const segmentEnd=new Date(Math.min(finish.getTime(),cursor.getTime()+366*86400000));
+    const params=new URLSearchParams({symbol:symbolCode,resolution,range_from:cursor.toISOString().slice(0,10),range_to:segmentEnd.toISOString().slice(0,10)});
+    const data=await fetchJson(API+"/history?"+params.toString());
+    if(!Array.isArray(data.candles))throw new Error(data.message||data.code||"No "+resolution+" candle history for "+symbol);
+    rawRows.push(...data.candles);cursor=new Date(segmentEnd.getTime()+86400000);
+   }
+  }
   while(cursor<=finish){
    const segmentEnd=new Date(Math.min(finish.getTime(),cursor.getTime()+366*86400000));
    const params=new URLSearchParams({symbol:symbolCode,resolution,range_from:cursor.toISOString().slice(0,10),range_to:segmentEnd.toISOString().slice(0,10)});
@@ -118,6 +139,7 @@
   const clean=String(symbol||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");
   const streamed=root.TDFyersLiveSocket&&root.TDFyersLiveSocket.quote?root.TDFyersLiveSocket.quote(clean):null;
   if(streamed)return streamed;
+  if(root.TDUpstoxData&&root.TDUpstoxData.getProvider&&root.TDUpstoxData.getProvider()==="UPSTOX"){const key=await root.TDUpstoxData.instrumentKeyFor(clean),payload=await root.TDUpstoxData.quotes([key]),q=payload.data&&payload.data[key];if(!q||!finite(q.lp))throw new Error("No live Upstox quote returned for "+clean);return q;}
   const data=await fetchJson(API+"/quotes?symbols="+encodeURIComponent("NSE:"+clean+"-EQ"));
   if(!Array.isArray(data.d)||!data.d.length||!data.d[0].v)throw new Error("No live quote returned for "+clean);
   return data.d[0].v;
@@ -130,7 +152,7 @@
   if(!Array.isArray(data.d))throw new Error("FYERS returned an invalid quote snapshot");
   return data;
  }
- async function quoteMany(symbols,onBatch){if(!Array.isArray(symbols)||!symbols.length)throw new Error("No symbols supplied for live quote refresh");const clean=symbols.map(x=>String(x&&x.symbol||x||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"")).filter(x=>/^[A-Z0-9&._-]{1,32}$/.test(x));const quotes=new Map(),missing=[];for(const symbol of clean){const streamed=root.TDFyersLiveSocket&&root.TDFyersLiveSocket.quote?root.TDFyersLiveSocket.quote(symbol):null;if(streamed)quotes.set(symbol,streamed);else missing.push(symbol);}for(let i=0;i<missing.length;i+=50){const chunk=missing.slice(i,i+50),names=chunk.map(x=>"NSE:"+x+"-EQ"),data=await fetchJson(API+"/quotes?symbols="+encodeURIComponent(names.join(",")));if(!Array.isArray(data.d))throw new Error("FYERS returned an invalid batch quote response");for(const item of data.d){const raw=String(item&&(item.n||item.v&&item.v.symbol)||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");if(item&&item.v&&raw)quotes.set(raw,item.v);}if(typeof onBatch==="function")onBatch(clean.length-missing.length+Math.min(i+chunk.length,missing.length),clean.length);}if(typeof onBatch==="function"&&missing.length===0)onBatch(clean.length,clean.length);return clean.map(symbol=>({symbol,quote:quotes.get(symbol)||null,error:quotes.has(symbol)?null:"No live quote returned"}));}
+ async function quoteMany(symbols,onBatch){if(!Array.isArray(symbols)||!symbols.length)throw new Error("No symbols supplied for live quote refresh");const clean=symbols.map(x=>String(x&&x.symbol||x||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"")).filter(x=>/^[A-Z0-9&._-]{1,32}$/.test(x));if(root.TDUpstoxData&&root.TDUpstoxData.getProvider&&root.TDUpstoxData.getProvider()==="UPSTOX"){const master=await root.TDUpstoxData.instrumentMaster(),mapped=clean.map(symbol=>({symbol,key:master.bySymbol[symbol]&&master.bySymbol[symbol].instrument_key})).filter(x=>x.key),quotes=new Map();for(let i=0;i<mapped.length;i+=500){const batch=mapped.slice(i,i+500),payload=await root.TDUpstoxData.quotes(batch.map(x=>x.key));for(const item of batch){const quote=payload.data&&payload.data[item.key];if(quote)quotes.set(item.symbol,quote);}if(typeof onBatch==="function")onBatch(Math.min(i+batch.length,mapped.length),clean.length);}return clean.map(symbol=>({symbol,quote:quotes.get(symbol)||null,error:quotes.has(symbol)?null:"No live Upstox quote returned"}));}const quotes=new Map(),missing=[];for(const symbol of clean){const streamed=root.TDFyersLiveSocket&&root.TDFyersLiveSocket.quote?root.TDFyersLiveSocket.quote(symbol):null;if(streamed)quotes.set(symbol,streamed);else missing.push(symbol);}for(let i=0;i<missing.length;i+=50){const chunk=missing.slice(i,i+50),names=chunk.map(x=>"NSE:"+x+"-EQ"),data=await fetchJson(API+"/quotes?symbols="+encodeURIComponent(names.join(",")));if(!Array.isArray(data.d))throw new Error("FYERS returned an invalid batch quote response");for(const item of data.d){const raw=String(item&&(item.n||item.v&&item.v.symbol)||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");if(item&&item.v&&raw)quotes.set(raw,item.v);}if(typeof onBatch==="function")onBatch(clean.length-missing.length+Math.min(i+chunk.length,missing.length),clean.length);}if(typeof onBatch==="function"&&missing.length===0)onBatch(clean.length,clean.length);return clean.map(symbol=>({symbol,quote:quotes.get(symbol)||null,error:quotes.has(symbol)?null:"No live quote returned"}));}
  async function pool(items,limit,fn){
   const out=new Array(items.length);let next=0;
   async function worker(){while(true){const i=next++;if(i>=items.length)return;try{out[i]=await fn(items[i],i);}catch(e){out[i]={error:e.message||String(e),symbol:items[i].symbol||items[i]};}}}
