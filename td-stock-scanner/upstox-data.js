@@ -35,7 +35,7 @@
     const bySymbol=Object.create(null),byIsin=Object.create(null);
     result.instruments.forEach(item=>{
       const symbol=String(item.symbol||"").trim().toUpperCase();
-      if(symbol&&/^NSE_EQ\\|[A-Z0-9]+$/.test(String(item.instrument_key||""))) bySymbol[symbol]=item;
+      if(symbol&&/^NSE_EQ\|[A-Z0-9]+$/.test(String(item.instrument_key||""))) bySymbol[symbol]=item;
       const isin=String(item.isin||"").trim().toUpperCase();if(isin)byIsin[isin]=item;
     });
     const snapshot={ok:true,provider:"UPSTOX",count:result.instruments.length,savedAt:Date.now(),instruments:result.instruments,bySymbol,byIsin};
