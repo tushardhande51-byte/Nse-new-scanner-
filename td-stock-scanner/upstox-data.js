@@ -76,6 +76,10 @@
         badge.style.background=result.configured?"#173b32":"#3b321c";
         badge.style.color=result.configured?"#82e5bb":"#f2d17a";
         message.textContent=result.message;
+        if(result.configured){
+          const master=await instrumentMaster();
+          message.textContent=result.message+" NSE cash-equity master loaded: "+master.count+" instruments. Symbol mapping is ready for scanner integration.";
+        }
       }catch(error){
         badge.textContent="NOT CONNECTED";
         message.textContent=error.message;
