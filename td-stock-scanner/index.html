@@ -1108,6 +1108,15 @@ function renderMarketModule(){
   '<div id="openingTrendStatus" class="td-scan-status">'+(ready?(marketIstTime()<"10:01"?"500 stocks ready · Verification 10:01 AM ke baad.":"500 stocks ready · Scan shuru karne ke liye button dabayein."):"500-stock shortlist load ho rahi hai…")+'</div></div>'+
   '<details class="td-rule-details"><summary>Verification rules</summary><ul><li>Monthly + Weekly + Daily shortlist reused.</li><li>3 completed 15-minute candles verify hoti hain.</li><li>Liquidity, volume, movement aur 5-minute breakout filters apply hote hain.</li><li>Missing data ko pass nahi maana jayega. Koi order place nahi hota.</li></ul></details>'+
   '</section><div id="openingTrendResults"></div><div id="trendFolders"></div>';
+ const verifyButton=$("#runOpeningTrend");
+ if(verifyButton){
+  verifyButton.addEventListener("click",event=>{
+   event.preventDefault();
+   event.stopPropagation();
+   if(marketOpeningBusy)return;
+   runOpeningTrendVerification(false);
+  });
+ }
  renderOpeningTrendResult();
 }
 let marketShowAllUp=false,marketShowAllDown=false;
@@ -1191,7 +1200,7 @@ async function runOpeningTrendVerification(autoRun=false){
  }catch(error){
   marketOpeningAutoAttempted=false;
   setStatus("VERIFICATION FAILED: "+(error.message||"Unknown error")+". Retry karein; filters unchanged hain.");
- }finally{marketOpeningBusy=false;if(button){button.disabled=false;button.textContent="Verify 500 stocks now";}}
+ }finally{marketOpeningBusy=false;if(button){button.disabled=false;button.innerHTML="<span>↻</span> Verify "+Math.min(500,marketData?.stocks?.length||500)+" stocks";}}
 }
 function maybeAutoRunOpeningTrend(){
  if(marketOpeningBusy||marketOpeningAutoAttempted)return;
