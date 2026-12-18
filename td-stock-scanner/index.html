@@ -1118,6 +1118,8 @@ function renderMarketModule(){
   });
  }
  renderOpeningTrendResult();
+ // Repaint any already-verified matches when returning to Intraday mid-scan.
+ renderTrendFolders();
 }
 let marketShowAllUp=false,marketShowAllDown=false;
 function renderTrendFolders(){
