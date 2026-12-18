@@ -23,7 +23,7 @@ module.exports = async function handler(req, res) {
       const storedJson=await stored.json();
       if(!stored.ok||!/^[a-f0-9]{64}$/.test(String(storedJson.result||""))) return res.status(401).json({error:"Secure TD app session is invalid or expired."});
       const keys=String(req.query.instrument_key||"").split(",").map(x=>x.trim()).filter(Boolean);
-      if(!keys.length||keys.length>500||keys.some(x=>!/^NSE_EQ\\|[A-Z0-9]+$/.test(x))) return res.status(400).json({error:"Provide 1-500 valid NSE_EQ instrument keys."});
+      if(!keys.length||keys.length>500||keys.some(x=>!/^NSE_EQ\|[A-Z0-9]+$/.test(x))) return res.status(400).json({error:"Provide 1-500 valid NSE_EQ instrument keys."});
       const url="https://api.upstox.com/v2/market-quote/ltp?instrument_key="+encodeURIComponent(keys.join(","));
       const response=await fetch(url,{headers:{Accept:"application/json",Authorization:"Bearer "+upstoxToken},signal:AbortSignal.timeout(20000)});
       res.setHeader("Cache-Control","no-store");
