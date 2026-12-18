@@ -1192,11 +1192,14 @@ async function runOpeningTrendVerification(autoRun=false){
   const result=await window.TDLiveScanner.scanOpeningTrend(marketData.stocks,(done,total,row,stats)=>{
    const remaining=Math.max(0,total-done);
    const cache=stats?" • Cache "+stats.cacheHits+" hit / "+stats.cacheMisses+" fetch":"";
-   if(stats&&Array.isArray(stats.partialRows)){
+   if(stats&&Array.isArray(stats.partialRows)&&done>=20){
+    // Publish the first batch after 20 checks, then refresh after every stock.
+    // This avoids waiting for a large batch (e.g. 125) before showing matches.
     const partialRows=stats.partialRows;
     const upCount=partialRows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="UP").length;
     const downCount=partialRows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="DOWN").length;
     marketOpeningResult={session_date:marketIstDate(),updated_at:new Date().toISOString(),shortlist_count:total,checked_count:done,matched_up_count:upCount,matched_down_count:downCount,rows:partialRows,partial:true};
+    try{localStorage.setItem("tdss_opening_trend_v1",JSON.stringify(marketOpeningResult));}catch(e){}
     renderTrendFolders();
    }
    if(stats&&stats.stage==="quotes")setStatus("FETCHING FYERS QUOTES: "+(stats.quoteDone||0)+"/"+(stats.quoteTotal||total)+" symbols prepared • Stock verification will start next.");
