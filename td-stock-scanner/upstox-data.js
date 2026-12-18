@@ -20,6 +20,14 @@
     if(!response.ok) throw new Error(data.error||"Upstox API request failed ("+response.status+")");
     return data;
   }
+  const PROVIDER_KEY="tdss_market_data_provider_v1";
+  function getProvider(){return String(root.localStorage.getItem(PROVIDER_KEY)||"FYERS").toUpperCase()==="UPSTOX"?"UPSTOX":"FYERS";}
+  async function setProvider(value){
+    const next=String(value||"").toUpperCase();
+    if(next!=="FYERS"&&next!=="UPSTOX")throw new Error("Select FYERS or UPSTOX.");
+    if(next==="UPSTOX"){const result=await status();if(!result.configured)throw new Error(result.message||"Upstox token is not configured.");await instrumentMaster();}
+    root.localStorage.setItem(PROVIDER_KEY,next);return next;
+  }
   async function status(){return request({action:"status"});}
   const MASTER_CACHE_KEY="tdss_upstox_nse_eq_master_v1";
   async function instrumentMaster(options){
@@ -75,6 +83,12 @@
     card.id="tdUpstoxIntegrationCard";
     card.style.cssText="margin:10px 0 16px;padding:13px 14px;border:1px solid var(--line,#263952);border-radius:14px;background:var(--panel,#101d30);";
     card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:13px">Upstox Data Connection</strong><span id="tdUpstoxBadge" style="font-size:10px;padding:4px 8px;border-radius:20px;background:#3b321c;color:#f2d17a">SETUP PENDING</span></div><div id="tdUpstoxMessage" style="font-size:11px;color:var(--muted,#9aabc1);margin:7px 0 10px">Upstox historical-data connector is prepared. Account activation and secure Analytics Token are still required.</div><button id="tdUpstoxCheck" type="button" style="border:1px solid var(--line,#263952);border-radius:9px;padding:8px 12px;background:transparent;color:inherit;font-size:11px;font-weight:700">Check API Setup</button>';
+    const selector=root.document.createElement("div");
+    selector.style.cssText="display:flex;align-items:center;gap:8px;margin:8px 0";
+    selector.innerHTML='<label for="tdDataProvider" style="font-size:11px;font-weight:700">Scanner Data Provider</label><select id="tdDataProvider" style="padding:7px 10px;border:1px solid var(--line,#263952);border-radius:8px;background:var(--bg,#0b1524);color:inherit;font-size:11px"><option value="FYERS">FYERS (default)</option><option value="UPSTOX">Upstox (private use)</option></select>';
+    card.appendChild(selector);
+    const providerSelect=selector.querySelector("#tdDataProvider");providerSelect.value=getProvider();
+    providerSelect.addEventListener("change",async()=>{providerSelect.disabled=true;try{providerSelect.value=await setProvider(providerSelect.value);card.querySelector("#tdUpstoxMessage").textContent="Scanner provider set to "+providerSelect.value+". FYERS live socket remains unchanged.";}catch(error){providerSelect.value=getProvider();card.querySelector("#tdUpstoxMessage").textContent=error.message;}finally{providerSelect.disabled=false;}});
     main.insertBefore(card,main.firstChild);
     const button=card.querySelector("#tdUpstoxCheck");
     button.addEventListener("click",async()=>{
@@ -96,6 +110,6 @@
       }finally{button.disabled=false;button.textContent="Check API Setup";}
     });
   }
-  root.TDUpstoxData=Object.freeze({status,instrumentMaster,instrumentKeyFor,history,dailyHistory,quotes,mount});
+  root.TDUpstoxData=Object.freeze({status,getProvider,setProvider,instrumentMaster,instrumentKeyFor,history,dailyHistory,quotes,mount});
   if(root.document.readyState==="loading")root.document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 })(typeof window!=="undefined"?window:globalThis);
