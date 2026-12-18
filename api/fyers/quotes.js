@@ -20,7 +20,7 @@ module.exports = async function handler(req, res) {
     if(!upstoxToken) return res.status(503).json({error:"Upstox Analytics Token is not configured on the secure server yet."});
     try {
       const keys=String(req.query.instrument_key||"").split(",").map(x=>x.trim()).filter(Boolean);
-      if(!keys.length||keys.length>500||keys.some(x=>!/^NSE_EQ\\|[A-Z0-9]+$/.test(x))) return res.status(400).json({error:"Provide 1-500 valid NSE_EQ instrument keys."});
+      if(!keys.length||keys.length>500||keys.some(x=>!/^NSE_EQ\|[A-Z0-9]+$/.test(x))) return res.status(400).json({error:"Provide 1-500 valid NSE_EQ instrument keys."});
       const url="https://api.upstox.com/v3/market-quote/ltp?instrument_key="+encodeURIComponent(keys.join(","));
       const response=await fetch(url,{headers:{Accept:"application/json",Authorization:"Bearer "+upstoxToken},signal:AbortSignal.timeout(20000)});
       res.setHeader("Cache-Control","no-store");
