@@ -345,7 +345,7 @@
     done++;
     const partial={session_date:today,universe_key:universeKey,updated_at:new Date().toISOString(),rows:out};
     try{localStorage.setItem(checkpointKey,JSON.stringify(partial));}catch(e){}
-    if(typeof onProgress==="function")onProgress(done,selected.length,out[index],{cacheHits:historyCacheStats.hits,cacheMisses:historyCacheStats.misses,resumed:done-(next>0?Math.min(next,selected.length):0)});
+    if(typeof onProgress==="function")onProgress(done,selected.length,out[index],{cacheHits:historyCacheStats.hits,cacheMisses:historyCacheStats.misses,resumed:done-(next>0?Math.min(next,selected.length):0),partialRows:out.filter(Boolean)});
    }
   }
   if(typeof onProgress==="function")onProgress(done,selected.length,null,{cacheHits:0,cacheMisses:0,resumed:done});
