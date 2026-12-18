@@ -25,8 +25,8 @@ module.exports = async function handler(req, res) {
       if (String(req.query.action || "") === "status") return res.status(200).json({ok:true,configured:Boolean(upstoxToken),provider:"UPSTOX",message:upstoxToken?"Upstox server token is configured.":"Waiting for UPSTOX_ANALYTICS_TOKEN in Vercel environment variables."});
       if (!upstoxToken) return res.status(503).json({ error: "Upstox Analytics Token is not configured on the secure server yet." });
       const key=String(req.query.instrument_key||""), from=String(req.query.from_date||""), to=String(req.query.to_date||"");
-      const validDate=v=>/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00Z"));
-      if(!/^NSE_EQ\\|[A-Z0-9]+$/.test(key)||!validDate(from)||!validDate(to)||from<"2000-01-01"||to<from) return res.status(400).json({error:"Valid NSE_EQ instrument_key and YYYY-MM-DD from_date/to_date are required."});
+      const validDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00Z"));
+      if(!/^NSE_EQ\|[A-Z0-9]+$/.test(key)||!validDate(from)||!validDate(to)||from<"2000-01-01"||to<from) return res.status(400).json({error:"Valid NSE_EQ instrument_key and YYYY-MM-DD from_date/to_date are required."});
       const span=(Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z"))/86400000;
       if(span>3653) return res.status(400).json({error:"Split history into windows of at most 10 years."});
       const url="https://api.upstox.com/v3/historical-candle/"+encodeURIComponent(key)+"/days/1/"+encodeURIComponent(to)+"/"+encodeURIComponent(from);
