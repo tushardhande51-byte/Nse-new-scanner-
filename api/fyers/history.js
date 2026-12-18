@@ -22,6 +22,19 @@ module.exports = async function handler(req, res) {
       const stored = await fetch(redisUrl, { method:"POST", headers:{Authorization:`Bearer ${redisToken}`,"Content-Type":"application/json"}, body:JSON.stringify(["GET",`td:fyers:app_session:${appSession}`]) });
       const storedJson = await stored.json();
       if (!stored.ok || !/^[a-f0-9]{64}$/.test(String(storedJson.result || ""))) return res.status(401).json({ error:"Secure TD app session is invalid or expired." });
+      if (String(req.query.action || "") === "instruments") {
+        // Official public Upstox BOD NSE instrument master; only cash-equity EQ rows.
+        const masterResponse = await fetch("https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz", { signal: AbortSignal.timeout(30000) });
+        if (!masterResponse.ok) return res.status(502).json({ error: "Unable to download the official Upstox NSE instrument master." });
+        const compressed = Buffer.from(await masterResponse.arrayBuffer());
+        const zlib = require("zlib");
+        const rows = JSON.parse(zlib.gunzipSync(compressed).toString("utf8"));
+        if (!Array.isArray(rows)) return res.status(502).json({ error: "Upstox instrument master format was unexpected." });
+        const instruments = rows.filter(x => x && x.segment === "NSE_EQ" && x.instrument_type === "EQ" && x.exchange === "NSE" && /^[A-Z0-9]+$/.test(String(x.trading_symbol || "")) && /^NSE_EQ\\|[A-Z0-9]+$/.test(String(x.instrument_key || ""))).map(x => ({ symbol: x.trading_symbol, instrument_key: x.instrument_key, isin: x.isin || "", name: x.name || x.short_name || x.trading_symbol }));
+        if (!instruments.length) return res.status(502).json({ error: "No NSE cash-equity instruments found in Upstox master." });
+        res.setHeader("Cache-Control", "private, max-age=3600");
+        return res.status(200).json({ ok: true, provider: "UPSTOX", count: instruments.length, instruments });
+      }
       if (String(req.query.action || "") === "status") return res.status(200).json({ok:true,configured:Boolean(upstoxToken),provider:"UPSTOX",message:upstoxToken?"Upstox server token is configured.":"Waiting for UPSTOX_ANALYTICS_TOKEN in Vercel environment variables."});
       if (!upstoxToken) return res.status(503).json({ error: "Upstox Analytics Token is not configured on the secure server yet." });
       const key=String(req.query.instrument_key||""), from=String(req.query.from_date||""), to=String(req.query.to_date||"");
