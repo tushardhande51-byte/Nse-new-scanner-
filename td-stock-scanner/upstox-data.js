@@ -1,15 +1,15 @@
 /* TD Upstox market-data adapter.
- * Secrets stay on the server. Uses the existing secure TD app-session header.
- * Upstox is an additional historical/quote source; FYERS live socket remains untouched.
- */
+ * Upstox uses a separate private access key; no FYERS session is required.
+ * Analytics token remains server-side. */
 (function(root){
   "use strict";
   const HISTORY_ENDPOINT="/api/fyers/history";
   const QUOTES_ENDPOINT="/api/fyers/quotes";
+  const ACCESS_KEY_STORAGE="tdss_upstox_private_access_key_v1";
   function appHeaders(){
-    const session=String(root.localStorage.getItem("tdss_fyers_app_session_v1")||"");
-    if(!/^[a-f0-9]{64}$/.test(session)) throw new Error("Connect the existing secure TD/FYERS app session first.");
-    return {"X-TD-Fyers-Session":session};
+    const key=String(root.localStorage.getItem(ACCESS_KEY_STORAGE)||"").trim();
+    if(!/^[a-f0-9]{64}$/.test(key)) throw new Error("Enter and save your TD Upstox private access key first.");
+    return {"X-TD-Upstox-Key":key};
   }
   async function request(params){
     const endpoint=params.action==="history"||params.action==="status"||params.action==="instruments"?HISTORY_ENDPOINT:QUOTES_ENDPOINT;
@@ -82,7 +82,7 @@
     const card=root.document.createElement("section");
     card.id="tdUpstoxIntegrationCard";
     card.style.cssText="margin:10px 0 16px;padding:13px 14px;border:1px solid var(--line,#263952);border-radius:14px;background:var(--panel,#101d30);";
-    card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:13px">Upstox Data Connection</strong><span id="tdUpstoxBadge" style="font-size:10px;padding:4px 8px;border-radius:20px;background:#3b321c;color:#f2d17a">SETUP PENDING</span></div><div id="tdUpstoxMessage" style="font-size:11px;color:var(--muted,#9aabc1);margin:7px 0 10px">Upstox historical-data connector is prepared. Account activation and secure Analytics Token are still required.</div><button id="tdUpstoxCheck" type="button" style="border:1px solid var(--line,#263952);border-radius:9px;padding:8px 12px;background:transparent;color:inherit;font-size:11px;font-weight:700">Check API Setup</button>';
+    card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:13px">Upstox Data Connection</strong><span id="tdUpstoxBadge" style="font-size:10px;padding:4px 8px;border-radius:20px;background:#3b321c;color:#f2d17a">PRIVATE KEY NEEDED</span></div><div id="tdUpstoxMessage" style="font-size:11px;color:var(--muted,#9aabc1);margin:7px 0 10px">Upstox works independently of FYERS. Enter your private TD access key after adding the same key to Vercel.</div><input id="tdUpstoxPrivateKey" type="password" autocomplete="off" placeholder="TD Upstox private access key (64 characters)" style="display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid var(--line,#263952);border-radius:9px;background:var(--bg,#0b1524);color:inherit;font-size:11px"><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="tdUpstoxSaveKey" type="button" style="border:1px solid var(--line,#263952);border-radius:9px;padding:8px 12px;background:transparent;color:inherit;font-size:11px;font-weight:700">Save Private Key</button><button id="tdUpstoxCheck" type="button" style="border:1px solid var(--line,#263952);border-radius:9px;padding:8px 12px;background:transparent;color:inherit;font-size:11px;font-weight:700">Check API Setup</button></div>';
     const selector=root.document.createElement("div");
     selector.style.cssText="display:flex;align-items:center;gap:8px;margin:8px 0";
     selector.innerHTML='<label for="tdDataProvider" style="font-size:11px;font-weight:700">Scanner Data Provider</label><select id="tdDataProvider" style="padding:7px 10px;border:1px solid var(--line,#263952);border-radius:8px;background:var(--bg,#0b1524);color:inherit;font-size:11px"><option value="FYERS">FYERS (default)</option><option value="UPSTOX">Upstox (private use)</option></select>';
@@ -90,6 +90,15 @@
     const providerSelect=selector.querySelector("#tdDataProvider");providerSelect.value=getProvider();
     providerSelect.addEventListener("change",async()=>{providerSelect.disabled=true;try{providerSelect.value=await setProvider(providerSelect.value);card.querySelector("#tdUpstoxMessage").textContent="Scanner provider set to "+providerSelect.value+". FYERS live socket remains unchanged.";}catch(error){providerSelect.value=getProvider();card.querySelector("#tdUpstoxMessage").textContent=error.message;}finally{providerSelect.disabled=false;}});
     main.insertBefore(card,main.firstChild);
+    const keyInput=card.querySelector("#tdUpstoxPrivateKey");
+    const savedKey=String(root.localStorage.getItem(ACCESS_KEY_STORAGE)||"");
+    if(savedKey) keyInput.value=savedKey;
+    card.querySelector("#tdUpstoxSaveKey").addEventListener("click",()=>{
+      const key=String(keyInput.value||"").trim();
+      if(!/^[a-f0-9]{64}$/.test(key)){card.querySelector("#tdUpstoxMessage").textContent="Private key must be exactly 64 hexadecimal characters.";return;}
+      root.localStorage.setItem(ACCESS_KEY_STORAGE,key);
+      card.querySelector("#tdUpstoxMessage").textContent="Private key saved on this device. Now tap Check API Setup.";
+    });
     const button=card.querySelector("#tdUpstoxCheck");
     button.addEventListener("click",async()=>{
       button.disabled=true;button.textContent="Checking...";
