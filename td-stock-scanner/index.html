@@ -1171,7 +1171,6 @@ function renderOpeningTrendResult(){
  // is running. Dashboard refreshes and module re-renders call this renderer.
  if(marketOpeningBusy)return;
  const provider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
- const provider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
  let result=marketOpeningResult||loadOpeningTrendResult();
  if(result&&String(result.provider||"FYERS").toUpperCase()!==provider)result=null;
  if(!result){
