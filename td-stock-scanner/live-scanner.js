@@ -401,7 +401,7 @@
   if(positionalScanPromise)return positionalScanPromise;
   positionalScanPromise=(async()=>{
    if(!Array.isArray(universe)||!universe.length)throw new Error("NSE shortlist load nahi hui. Internet check karke refresh karein.");
-   if(!/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))throw new Error("Connect FYERS first.");
+   const provider=providerName();const connected=provider==="UPSTOX"?/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_upstox_private_access_key_v1")||""):/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"");if(!connected)throw new Error("Connect "+provider+" first.");
    const selected=universe.slice(0,100),key=selected.map(x=>String(x.symbol||"").toUpperCase()).join(",");
    let checkpoint=readPositionalCheckpoint();
    if(!checkpoint||checkpoint.universe_key!==key||checkpoint.status==="complete"){
@@ -419,7 +419,7 @@
      try{rows[i]=await scanOne(selected[i],"positional");}
      catch(e){rows[i]={symbol:selected[i].symbol,company:selected[i].company,error:e.message||String(e),eligible:false,score:0,checks:{},missing_inputs:[e.message||String(e)]};}
      done++;
-     const partial={source:"FYERS completed Daily + Weekly historical candles",universe_key:key,updated_at:new Date().toISOString(),shortlist_count:selected.length,scanned:done,data_errors:rows.filter(x=>x&&x.error).length,status:"running",rows};
+     const partial={provider:providerName(),source:providerName()+" completed Daily + Weekly historical candles",universe_key:key,updated_at:new Date().toISOString(),shortlist_count:selected.length,scanned:done,data_errors:rows.filter(x=>x&&x.error).length,status:"running",rows};
      writePositionalCheckpoint(partial);
      try{localStorage.setItem("tdss_positional_fyers_v1",JSON.stringify(partial));}catch(e){}
      if(typeof onProgress==="function")onProgress(done,selected.length,rows[i]);
