@@ -1915,10 +1915,12 @@ syncThemeColor();window.matchMedia?.("(prefers-color-scheme: light)").addEventLi
 
 loadData();
 updateFyersConnectionIndicator();
-if(/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"")){
+const selectedMarketProvider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
+if(selectedMarketProvider==="FYERS"&&/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"")){
+ // Native background scanning and the FYERS socket are FYERS-only.
+ // Do not let the FYERS Android service take the shared 52W lease while Upstox is selected.
  startTDBackgroundScan();
  startFyersLiveSocket();
- // Resume / refresh the 52W scan automatically when app opens with a valid FYERS session.
  Promise.resolve().then(()=>run52WeekScan());
 }
 startIndexAutoRefresh();
