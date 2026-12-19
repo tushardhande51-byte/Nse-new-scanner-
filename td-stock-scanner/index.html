@@ -606,7 +606,7 @@ nav button{max-width:none;font-size:11px}
       <img class="logo-image" src="./icon.svg" alt="TD logo" width="42" height="42">
       <div class="td-brand-copy"><strong>TD <span>SCREENER</span> TERMINAL</strong><small>Market intelligence • NSE scanners</small></div>
     </div>
-    <button class="chip" id="connectFyers" type="button" aria-label="FYERS connection status" style="margin-left:auto;display:flex;align-items:center;gap:7px;border-radius:22px;padding:9px 13px;font-weight:700"><span id="fyersConnectionDot" class="fyers-connection-dot disconnected"></span><span id="fyersConnectionLabel">Connect FYERS</span></button>
+    <button class="chip" id="connectBroker" type="button" aria-label="Connect broker" style="margin-left:auto;display:flex;align-items:center;gap:7px;border-radius:22px;padding:9px 13px;font-weight:700">＋ Connect Broker</button><button class="chip" id="connectFyers" type="button" aria-label="FYERS connection status" style="display:none"><span id="fyersConnectionDot" class="fyers-connection-dot disconnected"></span><span id="fyersConnectionLabel">Connect FYERS</span></button>
     <div class="top-tools">
       <button class="top-tool" id="headerSearch" aria-label="Search stocks">⌕</button>
       <button class="top-tool" id="headerRefresh" aria-label="Refresh">⟳</button>
@@ -614,6 +614,7 @@ nav button{max-width:none;font-size:11px}
     </div>
   </div>
 </header>
+<div id="tdBrokerPicker" class="hidden" style="position:fixed;inset:0;z-index:10000;background:#020812cc;display:flex;align-items:center;justify-content:center;padding:22px"><div style="width:100%;max-width:380px;background:#111e31;border:1px solid #30465e;border-radius:20px;padding:20px;box-shadow:0 20px 60px #0009"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong style="font-size:18px">Connect Broker</strong><button id="tdBrokerClose" type="button" style="background:transparent;border:0;color:#aebdce;font-size:24px">×</button></div><p style="color:#9aabc1;font-size:12px;margin:0 0 16px">Choose your market-data broker.</p><button id="tdChooseFyers" type="button" style="display:block;width:100%;text-align:left;padding:15px;margin:9px 0;border:1px solid #2b435b;border-radius:13px;background:#14243a;color:#f4fbff;font-weight:750">FYERS <small style="display:block;color:#9aabc1;font-weight:500;margin-top:4px">Connect or manage FYERS session</small></button><button id="tdChooseUpstox" type="button" style="display:block;width:100%;text-align:left;padding:15px;margin:9px 0;border:1px solid #2b435b;border-radius:13px;background:#14243a;color:#f4fbff;font-weight:750">Upstox <small style="display:block;color:#9aabc1;font-weight:500;margin-top:4px">Select Upstox and open private connection setup</small></button><p style="font-size:11px;color:#9aabc1;margin:12px 0 0">Selecting a broker changes the scanner data provider; it does not place orders.</p></div></div>
 <div class="market-tape">
   <div class="tape-item"><div class="tape-top"><b>NIFTY 50</b><span class="index-tag">INDEX</span></div><strong id="niftyValue">—</strong><span id="niftyTape" class="index-change neutral">Market feed not connected</span></div>
   <div class="tape-item"><div class="tape-top"><b>SENSEX</b><span class="index-tag">INDEX</span></div><strong id="sensexValue">—</strong><span id="sensexTape" class="index-change neutral">Market feed not connected</span></div>
@@ -1915,6 +1916,11 @@ if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.ser
 // Header shortcuts and system theme synchronization.
 document.getElementById("headerSearch")?.addEventListener("click",()=>{const box=document.getElementById("search");if(box){showPage("dashboard",document.querySelector('nav [data-page="dashboard"]'));box.focus();box.scrollIntoView({behavior:"smooth",block:"center"});}});
 document.getElementById("headerRefresh")?.addEventListener("click",()=>{loadData();if(page==="watchlist"&&watchlist.length)refreshWatchlistQuotes({silent:true});});
+document.getElementById("connectBroker")?.addEventListener("click",()=>document.getElementById("tdBrokerPicker")?.classList.remove("hidden"));
+document.getElementById("tdBrokerClose")?.addEventListener("click",()=>document.getElementById("tdBrokerPicker")?.classList.add("hidden"));
+document.getElementById("tdBrokerPicker")?.addEventListener("click",e=>{if(e.target.id==="tdBrokerPicker")e.currentTarget.classList.add("hidden");});
+document.getElementById("tdChooseFyers")?.addEventListener("click",()=>{document.getElementById("tdBrokerPicker")?.classList.add("hidden");document.getElementById("connectFyers")?.click();});
+document.getElementById("tdChooseUpstox")?.addEventListener("click",()=>{document.getElementById("tdBrokerPicker")?.classList.add("hidden");showPage("52week",document.querySelector('nav [data-page="dashboard"]'));setTimeout(()=>{const select=document.getElementById("tdDataProvider");const card=document.getElementById("tdUpstoxIntegrationCard");if(select){select.value="UPSTOX";select.dispatchEvent(new Event("change",{bubbles:true}));}if(card)card.scrollIntoView({behavior:"smooth",block:"start"});},250);});
 document.getElementById("headerConnection")?.addEventListener("click",()=>showPage("watchlist",document.querySelector('nav [data-page="watchlist"]')));
 const syncThemeColor=()=>{const light=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches;const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",light?"#f3f6fb":"#08111f");};
 syncThemeColor();window.matchMedia?.("(prefers-color-scheme: light)").addEventListener?.("change",syncThemeColor);
