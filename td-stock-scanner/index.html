@@ -1124,7 +1124,9 @@ function renderMarketModule(){
 let marketShowAllUp=false,marketShowAllDown=false;
 function renderTrendFolders(){
  const host=$("#trendFolders");if(!host)return;
- const result=marketOpeningResult||loadOpeningTrendResult();
+ const provider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
+ const candidate=marketOpeningResult||loadOpeningTrendResult();
+ const result=candidate&&String(candidate.provider||"FYERS").toUpperCase()===provider?candidate:null;
  const matched=result&&Array.isArray(result.rows)?result.rows.filter(x=>x.status==="MATCH"):[];
  const up=matched.filter(x=>String(x.candidate_direction||"").toUpperCase()==="UP").sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0));
  const down=matched.filter(x=>String(x.candidate_direction||"").toUpperCase()==="DOWN").sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0));
@@ -1226,8 +1228,9 @@ async function runOpeningTrendVerification(autoRun=false){
    else setStatus("VERIFYING STOCKS: "+done+"/"+total+" complete • "+remaining+" remaining • UP "+(marketOpeningResult?.matched_up_count||0)+" • DOWN "+(marketOpeningResult?.matched_down_count||0)+cache+(row&&row.error?" • Last error: "+row.error:""));
   });
   result.auto_run=!!autoRun;
+  result.provider=provider;
   marketOpeningResult=result;
-  try{localStorage.setItem(openingTrendStorageKey(),JSON.stringify({...result,provider:window.TDUpstoxData?.getProvider?.()||"FYERS"}));}catch(e){}
+  try{localStorage.setItem(openingTrendStorageKey(),JSON.stringify(result));}catch(e){}
   renderOpeningTrendResult();
  }catch(error){
   marketOpeningAutoAttempted=false;
