@@ -266,14 +266,19 @@
  }
  async function scanOpeningTrend(shortlist,onProgress){
   if(!Array.isArray(shortlist)||!shortlist.length)throw new Error("500-stock trend shortlist is not loaded yet.");
-  if(root.TDUpstoxData&&root.TDUpstoxData.getProvider&&root.TDUpstoxData.getProvider()==="UPSTOX")throw new Error("500-stock opening-trend verification is not enabled for Upstox yet. Switch to FYERS to avoid mixing pre-market shortlist data.");
-  if(!/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))throw new Error("Connect FYERS first to verify the 500 stocks.");
+  const provider=providerName();
+  if(provider==="UPSTOX"){
+   if(!root.TDUpstoxData||typeof root.TDUpstoxData.status!=="function")throw new Error("Upstox data adapter is unavailable. Reload the app.");
+   const status=await root.TDUpstoxData.status();
+   if(!status||!status.configured)throw new Error(status&&status.message||"Upstox private data connection is not configured.");
+   await root.TDUpstoxData.instrumentMaster();
+  }else if(!/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))throw new Error("Connect FYERS first to verify the 500 stocks.");
   const now=new Date();
   if(timeString(now)<"10:01")throw new Error("10:01 AM se pehle full verification nahi ho sakta. 10:01 ke baad try karein.");
   const selected=shortlist.filter(x=>x&&x.symbol).slice(0,500),today=dateString(now),out=new Array(selected.length);
   if(!selected.length)throw new Error("Shortlist has no valid symbols.");
   const universeKey=selected.map(x=>String(x.symbol).toUpperCase()).join(",");
-  const checkpointKey="tdss_intraday_verify_checkpoint_v2";
+  const checkpointKey="tdss_intraday_verify_checkpoint_v2_"+provider.toLowerCase();
   let checkpoint=null;
   try{checkpoint=JSON.parse(localStorage.getItem(checkpointKey)||"null");}catch(e){}
   if(!checkpoint||checkpoint.session_date!==today||checkpoint.universe_key!==universeKey||!Array.isArray(checkpoint.rows)){
@@ -378,7 +383,7 @@
   if(typeof onProgress==="function")onProgress(done,selected.length,null,{cacheHits:0,cacheMisses:0,resumed:done});
   await Promise.all(Array.from({length:4},worker));
   const rows=out.filter(Boolean);
-  const result={session_date:today,updated_at:new Date().toISOString(),source:"Pre-market Monthly/Weekly/Daily shortlist + FYERS completed hourly, 15-minute and 5-minute verification",
+  const result={session_date:today,updated_at:new Date().toISOString(),source:"Pre-market Monthly/Weekly/Daily shortlist + "+provider+" completed hourly, 15-minute and 5-minute verification",
    history_cache:historyCacheStats,quote_fetch_error:quoteFetchError,shortlist_count:selected.length,checked_count:rows.length,
    matched_up_count:rows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="UP").length,
    matched_down_count:rows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="DOWN").length,
