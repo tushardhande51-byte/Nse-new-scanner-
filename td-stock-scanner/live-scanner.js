@@ -100,14 +100,6 @@
     rawRows.push(...data.candles);cursor=new Date(segmentEnd.getTime()+86400000);
    }
   }
-  while(cursor<=finish){
-   const segmentEnd=new Date(Math.min(finish.getTime(),cursor.getTime()+366*86400000));
-   const params=new URLSearchParams({symbol:symbolCode,resolution,range_from:cursor.toISOString().slice(0,10),range_to:segmentEnd.toISOString().slice(0,10)});
-   const data=await fetchJson(API+"/history?"+params.toString());
-   if(!Array.isArray(data.candles))throw new Error(data.message||data.code||"No "+resolution+" candle history for "+symbol);
-   rawRows.push(...data.candles);
-   cursor=new Date(segmentEnd.getTime()+86400000);
-  }
   const uniqueRows=[...new Map(rawRows.filter(row=>Array.isArray(row)&&row.length>=6).map(row=>[String(row[0]),row])).values()];
   const now=new Date(),today=dateString(now),todayWeek=weekKey(now),nowTime=timeString(now);
   const marketClosed=nowTime>="15:30";
