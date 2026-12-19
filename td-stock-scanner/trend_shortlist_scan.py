@@ -179,3 +179,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+# Manual refresh trigger: rebuild aligned 100/500 shortlist reports.
