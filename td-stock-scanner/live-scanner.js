@@ -388,6 +388,7 @@
 
  function savePositionalResult(result){try{localStorage.setItem("tdss_positional_"+providerName().toLowerCase()+"_v1",JSON.stringify(result));return true;}catch(e){return false;}}
  function loadPositionalResult(){try{const v=JSON.parse(localStorage.getItem("tdss_positional_"+providerName().toLowerCase()+"_v1")||"null");return v&&Array.isArray(v.rows)?v:null;}catch(e){return null;}}
+ function loadPositionalProgress(){const v=readPositionalCheckpoint();return v&&v.status==="running"?v:null;}
  let positionalScanPromise=null;
  const POSITIONAL_CHECKPOINT_KEY="tdss_positional_checkpoint_v2";
  function positionalCheckpointKey(){return POSITIONAL_CHECKPOINT_KEY+"_"+providerName();}
@@ -433,5 +434,5 @@
   })();
   try{return await positionalScanPromise;}finally{positionalScanPromise=null;}
  }
- root.TDLiveScanner=Object.freeze({scan,quote,quoteMany,quoteSnapshot,history,scanOpeningTrend,scanPositionalUniverse,savePositionalResult,loadPositionalResult});
+ root.TDLiveScanner=Object.freeze({scan,quote,quoteMany,quoteSnapshot,history,scanOpeningTrend,scanPositionalUniverse,savePositionalResult,loadPositionalResult,loadPositionalProgress});
 })(typeof window!=="undefined"?window:globalThis);
