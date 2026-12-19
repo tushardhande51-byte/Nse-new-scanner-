@@ -969,6 +969,7 @@ function bind52WeekStockActions(){}
 function init52WeekModule(){
  const title=$("#td52ProgressTitle");if(title)title.textContent="Preparing scan…";
  const status=$("#52weekStatus");if(!status)return;
+ set52WeekStatus("Scan startup: preparing selected data provider…");
  try{bind52WeekCategoryTabs();}catch(e){console.error("52W tab binding:",e);set52WeekStatus("Startup warning: "+(e.message||String(e)));}
 
  try{updateFyersConnectionIndicator();}catch(e){console.warn("52W connection indicator:",e);}
@@ -1006,11 +1007,13 @@ async function run52WeekScan(){
  td52Busy=true;
  const leaseHeartbeat=setInterval(()=>{if(owns52Lease()){try{localStorage.setItem(TD52_LEASE_KEY,JSON.stringify({owner:TD52_OWNER,heartbeat:Date.now()}));}catch(e){}}},10000);
  const prior52=(()=>{try{return JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");}catch(e){return null;}})();const resume52=!!(prior52&&prior52.in_progress&&prior52.updated_at&&new Date(prior52.updated_at).toDateString()===new Date().toDateString());const savedStart=Number(localStorage.getItem("tdss_52week_started_at_v1")||0);td52StartedAt=resume52&&savedStart?savedStart:Date.now();try{localStorage.setItem("tdss_52week_started_at_v1",String(td52StartedAt));}catch(e){}
- // Keep the native wake lock active while the long foreground history scan runs.
- startTDBackgroundScan();
- set52WeekStatus("Starting 52W High Scan… checking selected data provider and 500-stock NSE shortlist.");updateFyersConnectionIndicator();update52WeekProgress(0,500,null,0,0);
+ // Resolve the selected provider before requesting any native background service.
+ // The native background service is FYERS-session based; Upstox history scans
+ // run in the foreground WebView and must not be gated by a FYERS session.
+ const provider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
+ if(provider==="FYERS")startTDBackgroundScan();
+ set52WeekStatus("Starting 52W High Scan… checking "+provider+" data provider and 500-stock NSE shortlist.");updateFyersConnectionIndicator();update52WeekProgress(0,500,null,0,0);
  try{
-  const provider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
   if(provider==="UPSTOX"){
    if(!window.TDUpstoxData||typeof window.TDUpstoxData.status!=="function")throw Error("Upstox data adapter load nahi hua. App refresh karein.");
    const setup=await window.TDUpstoxData.status();
