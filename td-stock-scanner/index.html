@@ -1150,8 +1150,17 @@ function marketIstDate(){
 function marketIstTime(){
  return new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
 }
+function openingTrendStorageKey(){
+  const provider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
+  return "tdss_opening_trend_"+provider.toLowerCase()+"_v1";
+}
 function loadOpeningTrendResult(){
- try{const x=JSON.parse(localStorage.getItem("tdss_opening_trend_v1")||"null");return x&&x.session_date===marketIstDate()&&Array.isArray(x.rows)?x:null;}catch(e){return null;}
+ try{
+  const key=openingTrendStorageKey();
+  let x=JSON.parse(localStorage.getItem(key)||"null");
+  if(!x&&key==="tdss_opening_trend_fyers_v1")x=JSON.parse(localStorage.getItem("tdss_opening_trend_v1")||"null");
+  return x&&x.session_date===marketIstDate()&&Array.isArray(x.rows)?x:null;
+ }catch(e){return null;}
 }
 function renderOpeningTrendResult(){
  const status=page==="dashboard"?$("#homeOpeningTrendStatus"):$("#openingTrendStatus"),out=page==="dashboard"?$("#homeOpeningTrendResults"):$("#openingTrendResults");
@@ -1161,13 +1170,13 @@ function renderOpeningTrendResult(){
  if(marketOpeningBusy)return;
  const result=marketOpeningResult||loadOpeningTrendResult();
  if(!result){
-  status.textContent=marketOpeningStatusMessage||(marketIstTime()<"10:01"?"10:01 AM par 09:15, 09:30 aur 09:45 ki teenon completed 15-minute candles close hone ke baad verification start hogi.":"Intraday verification abhi start nahi hui. FYERS session aur 100-stock shortlist check ho rahi hai.");
+  status.textContent=marketOpeningStatusMessage||(marketIstTime()<"10:01"?"10:01 AM par 09:15, 09:30 aur 09:45 ki teenon completed 15-minute candles close hone ke baad verification start hogi.":provider+" data connection aur 500-stock shortlist check ho rahi hai.");
   out.innerHTML="";
   renderTrendFolders();
   return;
  }
  marketOpeningResult=result;
- status.textContent=result.partial?"VERIFICATION IN PROGRESS • Verified "+result.checked_count+"/"+result.shortlist_count+" • UP "+(result.matched_up_count||0)+" • DOWN "+(result.matched_down_count||0):((result.quote_fetch_error?"WARNING: FYERS quote batch failed ("+result.quote_fetch_error+"). Candle checks completed, but day-move confirmation remains failed where quote data is missing. • ":"")+"500 Stock Screener Complete • Verified "+result.checked_count+"/"+result.shortlist_count+" • "+new Date(result.updated_at).toLocaleString()+" • "+result.source);
+ status.textContent=result.partial?"VERIFICATION IN PROGRESS • Verified "+result.checked_count+"/"+result.shortlist_count+" • UP "+(result.matched_up_count||0)+" • DOWN "+(result.matched_down_count||0):((result.quote_fetch_error?"WARNING: "+provider+" quote batch failed ("+result.quote_fetch_error+"). Candle checks completed, but day-move confirmation remains failed where quote data is missing. • ":"")+"500 Stock Screener Complete • Verified "+result.checked_count+"/"+result.shortlist_count+" • "+new Date(result.updated_at).toLocaleString()+" • "+result.source);
  out.innerHTML='<div class="stats"><div class="stat"><span>Verified UP</span><strong>'+result.matched_up_count+'</strong></div><div class="stat"><span>Verified DOWN</span><strong>'+result.matched_down_count+'</strong></div><div class="stat"><span>Data errors / no confirmation</span><strong>'+(result.data_error_count+result.no_confirmation_count+result.mismatch_count)+'</strong></div></div>';
  renderTrendFolders();
 }
@@ -1199,17 +1208,17 @@ async function runOpeningTrendVerification(autoRun=false){
     const upCount=partialRows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="UP").length;
     const downCount=partialRows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="DOWN").length;
     marketOpeningResult={session_date:marketIstDate(),updated_at:new Date().toISOString(),shortlist_count:total,checked_count:done,matched_up_count:upCount,matched_down_count:downCount,rows:partialRows,partial:true};
-    try{localStorage.setItem("tdss_opening_trend_v1",JSON.stringify(marketOpeningResult));}catch(e){}
+    try{localStorage.setItem(openingTrendStorageKey(),JSON.stringify({...marketOpeningResult,provider:window.TDUpstoxData?.getProvider?.()||"FYERS"}));}catch(e){}
     renderTrendFolders();
    }
-   if(stats&&stats.stage==="quotes")setStatus("FETCHING FYERS QUOTES: "+(stats.quoteDone||0)+"/"+(stats.quoteTotal||total)+" symbols prepared • Stock verification will start next.");
-   else if(stats&&stats.stage==="quotes_error")setStatus("FYERS QUOTE ERROR: "+(stats.error||"Quote request failed")+". Candle checks continue; missing quote will NOT pass day-move filter.");
-   else if(stats&&stats.stage==="candles")setStatus("QUOTES READY • Starting hourly, 15-minute and 5-minute candle checks…");
+   if(stats&&stats.stage==="quotes")setStatus("FETCHING "+provider+" QUOTES: "+(stats.quoteDone||0)+"/"+(stats.quoteTotal||total)+" symbols prepared • Stock verification will start next.");
+   else if(stats&&stats.stage==="quotes_error")setStatus(provider+" QUOTE ERROR: "+(stats.error||"Quote request failed")+". Candle checks continue; missing quote will NOT pass day-move filter.");
+   else if(stats&&stats.stage==="candles")setStatus(provider+" QUOTES READY • Starting hourly, 15-minute and 5-minute candle checks…");
    else setStatus("VERIFYING STOCKS: "+done+"/"+total+" complete • "+remaining+" remaining • UP "+(marketOpeningResult?.matched_up_count||0)+" • DOWN "+(marketOpeningResult?.matched_down_count||0)+cache+(row&&row.error?" • Last error: "+row.error:""));
   });
   result.auto_run=!!autoRun;
   marketOpeningResult=result;
-  try{localStorage.setItem("tdss_opening_trend_v1",JSON.stringify(result));}catch(e){}
+  try{localStorage.setItem(openingTrendStorageKey(),JSON.stringify({...result,provider:window.TDUpstoxData?.getProvider?.()||"FYERS"}));}catch(e){}
   renderOpeningTrendResult();
  }catch(error){
   marketOpeningAutoAttempted=false;
@@ -1251,7 +1260,7 @@ async function fetchMarketScan(){
   if(latest100.schema_version!==1||!Array.isArray(latest100.stocks)||next.schema_version!==1||!Array.isArray(next.stocks))throw Error("Trend shortlist format is invalid");
   if(String(next.last_completed_session||"")!==String(latest100.last_completed_session||"")||Number(next.limit)<500||next.stocks.length<500)throw Error("500-stock shortlist latest market session se match nahi karti. Stale ya incomplete report ko scan nahi kiya jayega.");
   marketData=next;
-  if(/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))startFyersLiveSocket();try{localStorage.setItem("tdss_market_scan_v1",JSON.stringify(next));}catch(e){}
+  if((window.TDUpstoxData?.getProvider?.()||"FYERS")==="FYERS"&&/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))startFyersLiveSocket();try{localStorage.setItem("tdss_market_scan_v1",JSON.stringify(next));}catch(e){}
   if(page==="market"){renderMarketModule();refreshMarketLiveQuotes();}else if(page==="positional"){renderPositionalMarketReport();}else{renderHomeMarketLive();refreshMarketLiveQuotes();}maybeAutoRunOpeningTrend();
  }catch(e){
   if(!marketData)marketData=loadSavedMarketScan();
