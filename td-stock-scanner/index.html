@@ -1008,11 +1008,19 @@ async function run52WeekScan(){
  const prior52=(()=>{try{return JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");}catch(e){return null;}})();const resume52=!!(prior52&&prior52.in_progress&&prior52.updated_at&&new Date(prior52.updated_at).toDateString()===new Date().toDateString());const savedStart=Number(localStorage.getItem("tdss_52week_started_at_v1")||0);td52StartedAt=resume52&&savedStart?savedStart:Date.now();try{localStorage.setItem("tdss_52week_started_at_v1",String(td52StartedAt));}catch(e){}
  // Keep the native wake lock active while the long foreground history scan runs.
  startTDBackgroundScan();
- set52WeekStatus("Starting 52W High Scan… checking FYERS connection and 500-stock NSE shortlist.");updateFyersConnectionIndicator();update52WeekProgress(0,500,null,0,0);
+ set52WeekStatus("Starting 52W High Scan… checking selected data provider and 500-stock NSE shortlist.");updateFyersConnectionIndicator();update52WeekProgress(0,500,null,0,0);
  try{
-  const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
-  if(!/^[a-f0-9]{64}$/.test(session))throw Error("FYERS connected nahi hai. Profile / Connection se FYERS connect karke retry karein.");
-  if(!window.TDLiveScanner||typeof window.TDLiveScanner.history!=="function")throw Error("FYERS history module load nahi hua. App ko close karke dobara open karein.");
+  const provider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
+  if(provider==="UPSTOX"){
+   if(!window.TDUpstoxData||typeof window.TDUpstoxData.status!=="function")throw Error("Upstox data adapter load nahi hua. App refresh karein.");
+   const setup=await window.TDUpstoxData.status();
+   if(!setup||!setup.configured)throw Error(setup&&setup.message||"Upstox API setup complete nahi hai.");
+   await window.TDUpstoxData.instrumentMaster();
+  }else{
+   const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
+   if(!/^[a-f0-9]{64}$/.test(session))throw Error("FYERS connected nahi hai. Profile / Connection se FYERS connect karke retry karein.");
+  }
+  if(!window.TDLiveScanner||typeof window.TDLiveScanner.history!=="function")throw Error(provider+" history module load nahi hua. App ko close karke dobara open karein.");
   if(!window.TD52WeekEngine||typeof window.TD52WeekEngine.analyze!=="function")throw Error("52W calculation engine load nahi hua. App update/reopen karein.");
   set52WeekStatus("500-stock NSE 52W shortlist load ho rahi hai…");
   let shortlist500=null;
