@@ -979,7 +979,7 @@ function init52WeekModule(){
  const search=document.getElementById("td52Search");if(search&&!search.dataset.bound){search.dataset.bound="1";search.value=td52Query;search.addEventListener("input",()=>{td52Query=search.value;render52WeekResults();});}
  const sort=document.getElementById("td52Sort");if(sort&&!sort.dataset.bound){sort.dataset.bound="1";sort.value=td52Sort;sort.addEventListener("change",()=>{td52Sort=sort.value;render52WeekResults();});}
  if(td52Busy)set52WeekStatus("Automatic pre-scan running • qualified stocks appear as each check completes.");
- else Promise.resolve().then(()=>run52WeekScan()).catch(e=>{td52Busy=false;set52WeekStatus("Scan could not start: "+(e.message||String(e)));});
+ else run52WeekScan().catch(e=>{td52Busy=false;set52WeekStatus("Scan could not start: "+(e.message||String(e)));});
 }
 const TD52_LEASE_KEY="tdss_52week_scan_lease_v1";
 const TD52_LEASE_MS=60000;
@@ -1665,7 +1665,7 @@ document.querySelectorAll("button[data-filter]").forEach(control=>control.addEve
  document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===control));
  render();
 }));
-document.querySelectorAll("button[data-tab]").forEach(control=>control.addEventListener("click",()=>openModule(control.dataset.tab)));
+// Tab buttons are handled by the delegated document click listener above. Avoid opening a module twice.
 document.querySelectorAll("[data-home-tab]").forEach(control=>control.addEventListener("click",()=>{document.querySelectorAll("[data-home-tab]").forEach(x=>x.classList.toggle("active",x===control));showPage("dashboard",document.querySelector('nav [data-page="dashboard"]'));}));
 document.querySelector("[data-tools-more]")?.addEventListener("click",()=>document.querySelector(".quick-tools")?.scrollIntoView({behavior:"smooth",block:"center"}));
 document.querySelectorAll("nav button[data-page]").forEach(control=>control.addEventListener("click",()=>showPage(control.dataset.page,control)));
