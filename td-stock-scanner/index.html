@@ -1168,7 +1168,9 @@ function renderOpeningTrendResult(){
  // Do not overwrite the live STARTING/VERIFYING/FAILED message while a scan
  // is running. Dashboard refreshes and module re-renders call this renderer.
  if(marketOpeningBusy)return;
- const result=marketOpeningResult||loadOpeningTrendResult();
+ const provider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
+ let result=marketOpeningResult||loadOpeningTrendResult();
+ if(result&&String(result.provider||"FYERS").toUpperCase()!==provider)result=null;
  if(!result){
   status.textContent=marketOpeningStatusMessage||(marketIstTime()<"10:01"?"10:01 AM par 09:15, 09:30 aur 09:45 ki teenon completed 15-minute candles close hone ke baad verification start hogi.":provider+" data connection aur 500-stock shortlist check ho rahi hai.");
   out.innerHTML="";
@@ -1186,17 +1188,23 @@ async function runOpeningTrendVerification(autoRun=false){
  const setStatus=message=>{marketOpeningStatusMessage=message;const current=document.querySelector(statusSelector());if(current)current.textContent=message;};
  if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){setStatus("WAITING: 500-stock shortlist load nahi hui. Network check karke Refresh karein.");return;}
  if(marketIstTime()<"10:01"){setStatus("WAITING: 10:01 AM ke baad 3 completed 15-minute candles verify hongi.");return;}
- const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
- if(!/^[a-f0-9]{64}$/.test(session)){setStatus("FYERS SESSION INVALID / EXPIRED: Disconnect karke FYERS dobara Connect karein.");marketOpeningAutoAttempted=false;return;}
+ const provider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
+ if(provider==="UPSTOX"){
+  try{
+   const connection=await window.TDUpstoxData.status();
+   if(!connection||!connection.configured)throw new Error(connection&&connection.message||"Upstox connection is not configured.");
+   await window.TDUpstoxData.instrumentMaster();
+  }catch(error){setStatus("UPSTOX CONNECTION ERROR: "+(error.message||"Check private key and server setup."));marketOpeningAutoAttempted=false;return;}
+ }else{
+  const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
+  if(!/^[a-f0-9]{64}$/.test(session)){setStatus("FYERS SESSION INVALID / EXPIRED: Disconnect karke FYERS dobara Connect karein.");marketOpeningAutoAttempted=false;return;}
+ }
  if(autoRun){const saved=loadOpeningTrendResult();if(saved&&saved.auto_run===true){marketOpeningResult=saved;marketOpeningAutoAttempted=true;renderOpeningTrendResult();return;}}
  marketOpeningBusy=true;if(autoRun)marketOpeningAutoAttempted=true;
- // Keep progress visible when the user leaves and reopens this module.
  const paintBusy=()=>{const button=document.querySelector("#runOpeningTrend");if(button){button.disabled=true;button.innerHTML="<span>↻</span> Verifying…";}};
  paintBusy();
- // Match the 52-Week scanner: request the native foreground service before
- // starting the long-running Intraday FYERS candle verification.
- startTDBackgroundScan();
- setStatus("STARTING: FYERS connection verified. Background service requested • 500 stocks ke candles load ho rahe hain…");
+ if(provider==="FYERS")startTDBackgroundScan();
+ setStatus("STARTING: "+provider+" connection verified. 500 stocks ke completed candles load ho rahe hain…");
  try{
   const result=await window.TDLiveScanner.scanOpeningTrend(marketData.stocks,(done,total,row,stats)=>{
    const remaining=Math.max(0,total-done);
@@ -1207,7 +1215,7 @@ async function runOpeningTrendVerification(autoRun=false){
     const partialRows=stats.partialRows;
     const upCount=partialRows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="UP").length;
     const downCount=partialRows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="DOWN").length;
-    marketOpeningResult={session_date:marketIstDate(),updated_at:new Date().toISOString(),shortlist_count:total,checked_count:done,matched_up_count:upCount,matched_down_count:downCount,rows:partialRows,partial:true};
+    marketOpeningResult={session_date:marketIstDate(),updated_at:new Date().toISOString(),provider,shortlist_count:total,checked_count:done,matched_up_count:upCount,matched_down_count:downCount,rows:partialRows,partial:true};
     try{localStorage.setItem(openingTrendStorageKey(),JSON.stringify({...marketOpeningResult,provider:window.TDUpstoxData?.getProvider?.()||"FYERS"}));}catch(e){}
     renderTrendFolders();
    }
@@ -1238,9 +1246,12 @@ function maybeAutoRunOpeningTrend(){
    return;
   }
  }
- const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
- if(!/^[a-f0-9]{64}$/.test(session)){
-  marketOpeningStatusMessage="FYERS session token missing/invalid. FYERS ko Disconnect karke dobara Connect karein.";
+ const provider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
+ const ready=provider==="UPSTOX"
+  ?/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_upstox_private_access_key_v1")||"")
+  :/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"");
+ if(!ready){
+  marketOpeningStatusMessage=provider==="UPSTOX"?"Upstox private key missing. Save the TD Upstox private key first.":"FYERS session token missing/invalid. FYERS ko Disconnect karke dobara Connect karein.";
   const status=page==="dashboard"?$("#homeOpeningTrendStatus"):$("#openingTrendStatus");if(status)status.textContent=marketOpeningStatusMessage;
   return;
  }
