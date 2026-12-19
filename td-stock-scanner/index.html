@@ -853,6 +853,8 @@ function openModule(p){if(page==='dashboard')history.pushState({tdModule:p},'', 
 
 
 let td52Rows=[],td52AthRows=[],td52Diagnostics=[],td52Tab="FRESH_BREAKOUT",td52Busy=false,td52StartedAt=0,td52Query="",td52Sort="score";
+let td52LeaseRetryTimer=null;
+function schedule52WeekLeaseRetry(){if(td52LeaseRetryTimer)return;td52LeaseRetryTimer=setTimeout(()=>{td52LeaseRetryTimer=null;if(page==="52week"&&!td52Busy)run52WeekScan().catch(e=>set52WeekStatus("Scan retry failed: "+(e.message||String(e))));},5000);}
 function render52WeekResults(){
  const out=document.getElementById("52weekResults");if(!out)return;
  const groups=[["FRESH_BREAKOUT","Fresh Breakout"],["NEAR_BREAKOUT","Near Breakout"],["STRONG_TREND","Strong Trend"],["ALL_TIME_HIGH","All-Time High"]];
@@ -1003,7 +1005,8 @@ if(!window.TD_BACKGROUND_RUNTIME){
 }
 async function run52WeekScan(){
  if(td52Busy){set52WeekStatus("Automatic 52W pre-scan already running…");return;}
- if(!claim52Lease()){set52WeekStatus("52W scan background runtime ko hand over ho raha hai…");return;}
+ if(!claim52Lease()){set52WeekStatus("Another scanner tab is using the scan slot. Automatically retrying in 5 seconds…");schedule52WeekLeaseRetry();return;}
+ if(td52LeaseRetryTimer){clearTimeout(td52LeaseRetryTimer);td52LeaseRetryTimer=null;}
  td52Busy=true;
  const leaseHeartbeat=setInterval(()=>{if(owns52Lease()){try{localStorage.setItem(TD52_LEASE_KEY,JSON.stringify({owner:TD52_OWNER,heartbeat:Date.now()}));}catch(e){}}},10000);
  const prior52=(()=>{try{return JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");}catch(e){return null;}})();const resume52=!!(prior52&&prior52.in_progress&&prior52.updated_at&&new Date(prior52.updated_at).toDateString()===new Date().toDateString());const savedStart=Number(localStorage.getItem("tdss_52week_started_at_v1")||0);td52StartedAt=resume52&&savedStart?savedStart:Date.now();try{localStorage.setItem("tdss_52week_started_at_v1",String(td52StartedAt));}catch(e){}
