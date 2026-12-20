@@ -15,10 +15,32 @@
     const endpoint=params.action==="history"||params.action==="status"||params.action==="instruments"?HISTORY_ENDPOINT:QUOTES_ENDPOINT;
     const query={...params,provider:"upstox"};
     const url=endpoint+"?"+new URLSearchParams(query).toString();
-    const response=await root.fetch(url,{method:"GET",headers:appHeaders(),cache:"no-store"});
-    let data={};try{data=await response.json();}catch(ignore){}
-    if(!response.ok) throw new Error(data.error||"Upstox API request failed ("+response.status+")");
-    return data;
+    const headers=appHeaders();
+    let lastError=null;
+    for(let attempt=0;attempt<3;attempt++){
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),25000);
+      try{
+        const response=await root.fetch(url,{method:"GET",headers,cache:"no-store",signal:controller.signal});
+        let data={};try{data=await response.json();}catch(ignore){}
+        if(response.ok)return data;
+        const message=data.error||data.message||"Upstox API request failed ("+response.status+")";
+        if([429,502,503,504].includes(response.status)&&attempt<2){
+          await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)*2));
+          continue;
+        }
+        throw new Error(message);
+      }catch(error){
+        lastError=error;
+        if(error&&error.name==="AbortError")lastError=new Error("Upstox "+String(params.resolution||params.action||"data")+" request timed out after 25 seconds.");
+        if(attempt<2&&lastError&&/timed out|network|fetch/i.test(lastError.message||"")){
+          await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)*2));
+          continue;
+        }
+        throw lastError;
+      }finally{clearTimeout(timer);}
+    }
+    throw lastError||new Error("Upstox request failed.");
   }
   const PROVIDER_KEY="tdss_market_data_provider_v1";
   function getProvider(){return String(root.localStorage.getItem(PROVIDER_KEY)||"FYERS").toUpperCase()==="UPSTOX"?"UPSTOX":"FYERS";}
