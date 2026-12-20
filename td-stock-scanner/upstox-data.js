@@ -98,14 +98,13 @@
     return {ok:payload&&payload.status==="success",data:normalized,raw:payload};
   }
   function mount(){
-    if(root.document.getElementById("tdUpstoxIntegrationCard")) return;
-    const main=root.document.querySelector("main");
-    if(!main) return;
+    const host=root.document.getElementById("tdUpstoxSetup");
+    if(!host||root.document.getElementById("tdUpstoxIntegrationCard")) return;
     const card=root.document.createElement("section");
     card.id="tdUpstoxIntegrationCard";
-    card.style.cssText="margin:10px 0 16px;padding:13px 14px;border:1px solid var(--line,#263952);border-radius:14px;background:var(--panel,#101d30);";
-    card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:13px">Upstox Data Connection</strong><span id="tdUpstoxBadge" style="font-size:10px;padding:4px 8px;border-radius:20px;background:#3b321c;color:#f2d17a">PRIVATE KEY NEEDED</span></div><div id="tdUpstoxMessage" style="font-size:11px;color:var(--muted,#9aabc1);margin:7px 0 10px">Upstox works independently of FYERS. Enter your private TD access key after adding the same key to Vercel.</div><input id="tdUpstoxPrivateKey" type="password" autocomplete="off" placeholder="TD Upstox private access key (64 characters)" style="display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid var(--line,#263952);border-radius:9px;background:var(--bg,#0b1524);color:inherit;font-size:11px"><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="tdUpstoxSaveKey" type="button" style="border:1px solid var(--line,#263952);border-radius:9px;padding:8px 12px;background:transparent;color:inherit;font-size:11px;font-weight:700">Save Private Key</button><button id="tdUpstoxCheck" type="button" style="border:1px solid var(--line,#263952);border-radius:9px;padding:8px 12px;background:transparent;color:inherit;font-size:11px;font-weight:700">Check API Setup</button></div>';
-    main.insertBefore(card,main.firstChild);
+    card.style.cssText="margin:12px 0 0;padding:13px 14px;border:1px solid #30465e;border-radius:14px;background:#0d1929;";
+    card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:13px">Upstox API Setup</strong><span id="tdUpstoxBadge" style="font-size:10px;padding:4px 8px;border-radius:20px;background:#3b321c;color:#f2d17a">PRIVATE KEY NEEDED</span></div><div id="tdUpstoxMessage" style="font-size:11px;color:#9aabc1;margin:7px 0 10px">Add your TD private access key. It is stored only on this device; the matching server key must already be configured.</div><input id="tdUpstoxPrivateKey" type="password" autocomplete="off" placeholder="TD Upstox private access key (64 characters)" style="display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid #30465e;border-radius:9px;background:#081321;color:inherit;font-size:11px"><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="tdUpstoxSaveKey" type="button" style="border:1px solid #30465e;border-radius:9px;padding:8px 12px;background:#14243a;color:inherit;font-size:11px;font-weight:700">Save Private Key</button><button id="tdUpstoxCheck" type="button" style="border:1px solid #30465e;border-radius:9px;padding:8px 12px;background:#14243a;color:inherit;font-size:11px;font-weight:700">Check API Setup</button></div><button id="tdUpstoxBack" type="button" style="margin-top:10px;border:0;background:transparent;color:#9aabc1;padding:5px 0;font-size:11px">← Back to brokers</button>';
+    host.appendChild(card);
     const keyInput=card.querySelector("#tdUpstoxPrivateKey");
     const savedKey=String(root.localStorage.getItem(ACCESS_KEY_STORAGE)||"");
     if(savedKey) keyInput.value=savedKey;
@@ -127,12 +126,19 @@
         message.textContent=result.message;
         if(result.configured){
           const master=await instrumentMaster();
-          message.textContent=result.message+" NSE cash-equity master loaded: "+master.count+" instruments. Symbol mapping is ready for scanner integration.";
+          await setProvider("UPSTOX");
+          message.textContent=result.message+" Connected as scanner provider. NSE cash-equity master: "+master.count+" instruments.";
+          const picker=root.document.getElementById("tdBrokerPicker");
+          if(picker)picker.classList.add("hidden");
         }
       }catch(error){
         badge.textContent="NOT CONNECTED";
         message.textContent=error.message;
       }finally{button.disabled=false;button.textContent="Check API Setup";}
+    });
+    card.querySelector("#tdUpstoxBack").addEventListener("click",()=>{
+      const setup=root.document.getElementById("tdUpstoxSetup");
+      if(setup)setup.classList.add("hidden");
     });
   }
   root.TDUpstoxData=Object.freeze({status,getProvider,setProvider,instrumentMaster,instrumentKeyFor,history,dailyHistory,quotes,mount});
