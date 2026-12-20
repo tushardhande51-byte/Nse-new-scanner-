@@ -7,6 +7,7 @@ on:
     branches:
       - td-stock-scanner-v1
       - td-stock-scanner-android-fix
+      - td-dual-provider-integration
     paths:
       - 'td-stock-scanner/index.html'
       - 'td-stock-scanner/*.js'
