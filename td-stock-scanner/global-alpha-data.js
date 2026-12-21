@@ -35,7 +35,7 @@
  async function getFundamental(symbol,options){
   const force=!!(options&&options.force),key=CACHE+String(symbol).toUpperCase();
   if(!force){try{const saved=JSON.parse(root.localStorage.getItem(key)||"null");if(saved&&saved.value&&Date.now()-saved.savedAt<TTL)return {...saved.value,cached:true};}catch(ignore){}}
-  const response=await root.fetch("https://td-stock-scanner.vercel.app/api/mcapital/company?symbol="+encodeURIComponent(symbol),{cache:"no-store"});
+  const response=await root.fetch("/api/mcapital/company?symbol="+encodeURIComponent(symbol),{cache:"no-store"});
   let envelope={};try{envelope=await response.json();}catch(ignore){}
   if(!response.ok||envelope.status!=="success")throw new Error(envelope.error||"MCapital data unavailable for "+symbol);
   const value=unwrap(envelope);if(!value)throw new Error("MCapital fundamental fields missing for "+symbol);
