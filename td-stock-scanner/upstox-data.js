@@ -89,7 +89,7 @@
     throw new Error("Upstox NSE index instrument not found for "+name);
   }
   async function history(instrumentKey,resolution,fromDate,toDate){
-    if(!/^(?:NSE_EQ\\|[A-Z0-9]+|NSE_INDEX\\|[A-Za-z0-9 .&_-]+)$/.test(String(instrumentKey||""))) throw new Error("Invalid Upstox NSE instrument key.");
+    if(!/^(?:NSE_EQ\|[A-Z0-9]+|NSE_INDEX\|[A-Za-z0-9 .&_-]+)$/.test(String(instrumentKey||""))) throw new Error("Invalid Upstox NSE instrument key.");
     return request({action:"history",instrument_key:instrumentKey,resolution:String(resolution||"D"),from_date:fromDate,to_date:toDate});
   }
   async function dailyHistory(instrumentKey,fromDate,toDate){return history(instrumentKey,"D",fromDate,toDate);}
