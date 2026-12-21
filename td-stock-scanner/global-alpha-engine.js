@@ -2,7 +2,7 @@
  "use strict";
  const num=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
  const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
- const sma=(a,n)=>a.length>=n?avg(a.slice(-n)):null;
+ const sma=(a,n)=>a.length>=n?avg(a.slice(-n).map(x=>Number(x.close))):null;
  function analyze(input){
   input=input||{};
   const rows=(Array.isArray(input.candles)?input.candles:[]).filter(c=>c&&c.completed!==false&&["open","high","low","close","volume"].every(k=>num(c[k])!==null)).slice(-260);
@@ -51,7 +51,7 @@
   if(atrPct>8)hardReject.push("ATR above 8%");
   if(fAvail&&num(f.debtToEquity)>2)hardReject.push("Debt/equity above 2");
   if(liq!==null&&liq<1)hardReject.push("Average turnover below ₹1 crore");
-  if(!trend&&!breakout)hardReject.push("No confirmed trend or breakout");
+  if(!trend&&!breakout&&!preBreakout&&!retest)hardReject.push("No confirmed trend or breakout");
   const complete=missing.length===0;
   const grade=!complete||hardReject.length?"—":score>=90?"S":score>=80?"A":score>=70?"B":"C";
   const setup=breakout?"FRESH_BREAKOUT":retest?"BREAKOUT_RETEST":preBreakout?"PRE_BREAKOUT_WATCHLIST":trend?"STRONG_TREND":"NO_SETUP";
