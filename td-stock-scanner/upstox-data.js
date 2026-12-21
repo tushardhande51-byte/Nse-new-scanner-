@@ -9,38 +9,29 @@
   const API_BASE=isRemoteWeb?root.location.origin:"https://td-stock-scanner-59x29tzu8-tushardhande51-byte.vercel.app";
   const HISTORY_ENDPOINT=API_BASE+"/api/fyers/history";
   const QUOTES_ENDPOINT=API_BASE+"/api/fyers/quotes";
-  const ACCESS_KEY_STORAGE="tdss_upstox_private_access_key_v1";
+  const APP_SESSION_STORAGE="tdss_upstox_app_session_v1";
   function appHeaders(){
-    const key=String(root.localStorage.getItem(ACCESS_KEY_STORAGE)||"").trim();
-    if(!/^[a-f0-9]{64}$/.test(key)) throw new Error("Enter and save your TD Upstox private access key first.");
-    return {"X-TD-Upstox-Key":key};
+    const session=String(root.localStorage.getItem(APP_SESSION_STORAGE)||"").trim();
+    if(!/^[a-f0-9]{64}$/.test(session)) throw new Error("Connect Upstox securely first.");
+    return {"X-TD-Upstox-Session":session};
   }
   async function request(params){
     const endpoint=params.action==="history"||params.action==="status"||params.action==="instruments"?HISTORY_ENDPOINT:QUOTES_ENDPOINT;
     const query={...params,provider:"upstox"};
     const url=endpoint+"?"+new URLSearchParams(query).toString();
-    const headers=appHeaders();
-    let lastError=null;
+    const headers=appHeaders(); let lastError=null;
     for(let attempt=0;attempt<3;attempt++){
-      const controller=new AbortController();
-      const timer=setTimeout(()=>controller.abort(),25000);
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
       try{
         const response=await root.fetch(url,{method:"GET",headers,cache:"no-store",signal:controller.signal});
         let data={};try{data=await response.json();}catch(ignore){}
         if(response.ok)return data;
         const message=data.error||data.message||"Upstox API request failed ("+response.status+")";
-        if([429,502,503,504].includes(response.status)&&attempt<2){
-          await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)*2));
-          continue;
-        }
+        if([429,502,503,504].includes(response.status)&&attempt<2){await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)*2));continue;}
         throw new Error(message);
       }catch(error){
-        lastError=error;
-        if(error&&error.name==="AbortError")lastError=new Error("Upstox "+String(params.resolution||params.action||"data")+" request timed out after 25 seconds.");
-        if(attempt<2&&lastError&&/timed out|network|fetch/i.test(lastError.message||"")){
-          await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)*2));
-          continue;
-        }
+        lastError=error;if(error&&error.name==="AbortError")lastError=new Error("Upstox request timed out.");
+        if(attempt<2&&/timed out|network|fetch/i.test(lastError.message||"")){await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)*2));continue;}
         throw lastError;
       }finally{clearTimeout(timer);}
     }
@@ -112,47 +103,31 @@
   }
   function mount(){
     const host=root.document.getElementById("tdUpstoxSetup");
-    if(!host||root.document.getElementById("tdUpstoxIntegrationCard")) return;
-    const card=root.document.createElement("section");
-    card.id="tdUpstoxIntegrationCard";
-    card.style.cssText="margin:12px 0 0;padding:13px 14px;border:1px solid #30465e;border-radius:14px;background:#0d1929;";
-    card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:13px">Upstox API Setup</strong><span id="tdUpstoxBadge" style="font-size:10px;padding:4px 8px;border-radius:20px;background:#3b321c;color:#f2d17a">PRIVATE KEY NEEDED</span></div><div id="tdUpstoxMessage" style="font-size:11px;color:#9aabc1;margin:7px 0 10px">Add your TD private access key. It is stored only on this device; the matching server key must already be configured.</div><input id="tdUpstoxPrivateKey" type="password" autocomplete="off" placeholder="TD Upstox private access key (64 characters)" style="display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid #30465e;border-radius:9px;background:#081321;color:inherit;font-size:11px"><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="tdUpstoxSaveKey" type="button" style="border:1px solid #30465e;border-radius:9px;padding:8px 12px;background:#14243a;color:inherit;font-size:11px;font-weight:700">Save Private Key</button><button id="tdUpstoxCheck" type="button" style="border:1px solid #30465e;border-radius:9px;padding:8px 12px;background:#14243a;color:inherit;font-size:11px;font-weight:700">Check API Setup</button></div><button id="tdUpstoxBack" type="button" style="margin-top:10px;border:0;background:transparent;color:#9aabc1;padding:5px 0;font-size:11px">← Back to brokers</button>';
+    if(!host||root.document.getElementById("tdUpstoxIntegrationCard"))return;
+    const card=root.document.createElement("section");card.id="tdUpstoxIntegrationCard";
+    card.style.cssText="margin:12px 0 0;padding:13px 14px;border:1px solid #30465e;border-radius:14px;background:#0d1929;color:#f4f7fb;";
+    card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:13px">Upstox Secure Login</strong><span id="tdUpstoxBadge" style="font-size:10px;padding:4px 8px;border-radius:20px;background:#3b321c;color:#f2d17a">NOT CONNECTED</span></div><div id="tdUpstoxMessage" style="font-size:11px;color:#9aabc1;margin:7px 0 10px">Connect with your Upstox account. Your API secret stays on the secure server.</div><button id="tdUpstoxLogin" type="button" style="width:100%;border:1px solid #2868a8;border-radius:9px;padding:11px 12px;background:#1765ad;color:white;font-size:12px;font-weight:750">Connect Upstox</button><button id="tdUpstoxCheck" type="button" style="margin-top:8px;border:1px solid #30465e;border-radius:9px;padding:8px 12px;background:#14243a;color:inherit;font-size:11px;font-weight:700">Check Connection</button><button id="tdUpstoxBack" type="button" style="display:block;margin-top:10px;border:0;background:transparent;color:#9aabc1;padding:5px 0;font-size:11px">← Back to brokers</button>';
     host.appendChild(card);
-    const keyInput=card.querySelector("#tdUpstoxPrivateKey");
-    const savedKey=String(root.localStorage.getItem(ACCESS_KEY_STORAGE)||"");
-    if(savedKey) keyInput.value=savedKey;
-    card.querySelector("#tdUpstoxSaveKey").addEventListener("click",()=>{
-      const key=String(keyInput.value||"").trim();
-      if(!/^[a-f0-9]{64}$/.test(key)){card.querySelector("#tdUpstoxMessage").textContent="Private key must be exactly 64 hexadecimal characters.";return;}
-      root.localStorage.setItem(ACCESS_KEY_STORAGE,key);
-      card.querySelector("#tdUpstoxMessage").textContent="Private key saved on this device. Now tap Check API Setup.";
+    const message=card.querySelector("#tdUpstoxMessage"),badge=card.querySelector("#tdUpstoxBadge");
+    card.querySelector("#tdUpstoxLogin").addEventListener("click",()=>{
+      const base=API_BASE+"/api/upstox/login";
+      root.location.href=base;
     });
-    const button=card.querySelector("#tdUpstoxCheck");
-    button.addEventListener("click",async()=>{
-      button.disabled=true;button.textContent="Checking...";
-      const message=card.querySelector("#tdUpstoxMessage"),badge=card.querySelector("#tdUpstoxBadge");
-      try{
-        const result=await status();
-        badge.textContent=result.configured?"SERVER CONFIGURED":"TOKEN PENDING";
-        badge.style.background=result.configured?"#173b32":"#3b321c";
-        badge.style.color=result.configured?"#82e5bb":"#f2d17a";
-        message.textContent=result.message;
-        if(result.configured){
-          const master=await instrumentMaster();
-          await setProvider("UPSTOX");
-          message.textContent=result.message+" Connected as scanner provider. NSE cash-equity master: "+master.count+" instruments.";
-          const picker=root.document.getElementById("tdBrokerPicker");
-          if(picker)picker.classList.add("hidden");
-        }
-      }catch(error){
-        badge.textContent="NOT CONNECTED";
-        message.textContent=error.message;
-      }finally{button.disabled=false;button.textContent="Check API Setup";}
+    card.querySelector("#tdUpstoxCheck").addEventListener("click",async()=>{
+      const button=card.querySelector("#tdUpstoxCheck");button.disabled=true;button.textContent="Checking...";
+      try{const result=await status();if(!result.configured)throw new Error(result.message||"Upstox is not connected.");
+        const master=await instrumentMaster();await setProvider("UPSTOX");
+        badge.textContent="CONNECTED";badge.style.background="#173b32";badge.style.color="#82e5bb";
+        message.textContent="Upstox secure session active. NSE cash-equity master: "+master.count+" instruments.";
+        root.document.getElementById("tdBrokerPicker")?.classList.add("hidden");
+        root.dispatchEvent(new CustomEvent("td-upstox-connected"));
+      }catch(error){badge.textContent="NOT CONNECTED";message.textContent=error.message||"Upstox connection check failed.";}
+      finally{button.disabled=false;button.textContent="Check Connection";}
     });
-    card.querySelector("#tdUpstoxBack").addEventListener("click",()=>{
-      const setup=root.document.getElementById("tdUpstoxSetup");
-      if(setup)setup.classList.add("hidden");
-    });
+    card.querySelector("#tdUpstoxBack").addEventListener("click",()=>host.classList.add("hidden"));
+    if(/^[a-f0-9]{64}$/.test(root.localStorage.getItem(APP_SESSION_STORAGE)||"")){
+      status().then(r=>{if(r.configured){badge.textContent="SESSION SAVED";badge.style.background="#173b32";badge.style.color="#82e5bb";message.textContent="Secure Upstox session saved on this device. Tap Check Connection.";}}).catch(()=>{});
+    }
   }
   root.TDUpstoxData=Object.freeze({status,getProvider,setProvider,instrumentMaster,instrumentKeyFor,indexInstrumentKeyFor,history,dailyHistory,quotes,mount});
   if(root.document.readyState==="loading")root.document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
