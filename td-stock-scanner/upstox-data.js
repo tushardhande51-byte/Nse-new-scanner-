@@ -81,8 +81,15 @@
     if(!item) throw new Error("Upstox instrument key not found for "+clean);
     return item.instrument_key;
   }
+  async function indexInstrumentKeyFor(name){
+    const master=await instrumentMaster();
+    const clean=String(name||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+    const aliases=clean==="NIFTY50"?["NIFTY50","NIFTY50INDEX"]:clean==="NIFTYBANK"?["NIFTYBANK","BANKNIFTY"]:clean==="NIFTYIT"?["NIFTYIT","NIFTYITINDEX"]:[clean];
+    for(const alias of aliases){if(master.byIndex&&master.byIndex[alias])return master.byIndex[alias];}
+    throw new Error("Upstox NSE index instrument not found for "+name);
+  }
   async function history(instrumentKey,resolution,fromDate,toDate){
-    if(!/^NSE_EQ\|[A-Z0-9]+$/.test(String(instrumentKey||""))) throw new Error("Invalid Upstox NSE instrument key.");
+    if(!/^(?:NSE_EQ\\|[A-Z0-9]+|NSE_INDEX\\|[A-Za-z0-9 .&_-]+)$/.test(String(instrumentKey||""))) throw new Error("Invalid Upstox NSE instrument key.");
     return request({action:"history",instrument_key:instrumentKey,resolution:String(resolution||"D"),from_date:fromDate,to_date:toDate});
   }
   async function dailyHistory(instrumentKey,fromDate,toDate){return history(instrumentKey,"D",fromDate,toDate);}
@@ -143,6 +150,6 @@
       if(setup)setup.classList.add("hidden");
     });
   }
-  root.TDUpstoxData=Object.freeze({status,getProvider,setProvider,instrumentMaster,instrumentKeyFor,history,dailyHistory,quotes,mount});
+  root.TDUpstoxData=Object.freeze({status,getProvider,setProvider,instrumentMaster,instrumentKeyFor,indexInstrumentKeyFor,history,dailyHistory,quotes,mount});
   if(root.document.readyState==="loading")root.document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 })(typeof window!=="undefined"?window:globalThis);
