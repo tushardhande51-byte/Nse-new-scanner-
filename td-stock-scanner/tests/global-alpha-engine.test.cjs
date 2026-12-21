@@ -48,7 +48,6 @@ test("pre-breakout setup is watchlist-only and not treated as a buy signal",()=>
  input.candles=input.candles.map((c,i)=>({...c,close:100+i*.1,open:100+i*.1,high:100.5+i*.1,low:99.5+i*.1,volume:100000}));
  const last=input.candles.at(-1);last.close=125;last.open=124.9;last.high=125.2;last.low=124.8;last.volume=100000;
  const r=E.analyze(input);
- assert.notEqual(r.setup,"FRESH_BREAKOUT");
- assert.notEqual(r.setup,"BREAKOUT_RETEST");
- assert.notEqual(r.setup,"PRE_BREAKOUT_WATCHLIST"==="FRESH_BREAKOUT"?"FRESH_BREAKOUT":"");
+ assert.equal(r.setup,"PRE_BREAKOUT_WATCHLIST");
+ assert.equal(r.eligible,false);
 });
