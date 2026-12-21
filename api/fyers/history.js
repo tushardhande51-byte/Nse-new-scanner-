@@ -30,7 +30,7 @@ module.exports = async function handler(req, res) {
         const instruments = rows.filter(x => x && x.segment === "NSE_EQ" && x.instrument_type === "EQ" && x.exchange === "NSE" && /^[A-Z0-9]+$/.test(String(x.trading_symbol || "")) && /^NSE_EQ\|[A-Z0-9]+$/.test(String(x.instrument_key || ""))).map(x => ({ symbol: x.trading_symbol, instrument_key: x.instrument_key, isin: x.isin || "", name: x.name || x.short_name || x.trading_symbol }));
         if (!instruments.length) return res.status(502).json({ error: "No NSE cash-equity instruments found in Upstox master." });
         res.setHeader("Cache-Control", "private, max-age=3600");
-        return res.status(200).json({ ok: true, provider: "UPSTOX", count: instruments.length, instruments });
+        return res.status(200).json({ ok: true, provider: "UPSTOX", count: instruments.length, index_count: indexes.length, instruments, indexes });
       }
       if (String(req.query.action || "") === "status") return res.status(200).json({ok:true,configured:Boolean(upstoxToken),provider:"UPSTOX",message:upstoxToken?"Private access verified. Upstox Analytics Token is configured.":"Private access verified, but UPSTOX_ANALYTICS_TOKEN is missing in Vercel."});
       if (!upstoxToken) return res.status(503).json({ error: "Upstox Analytics Token is not configured on the secure server yet." });
