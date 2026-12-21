@@ -51,7 +51,7 @@
     root.localStorage.setItem(PROVIDER_KEY,next);return next;
   }
   async function status(){return request({action:"status"});}
-  const MASTER_CACHE_KEY="tdss_upstox_nse_eq_master_v1";
+  const MASTER_CACHE_KEY="tdss_upstox_nse_eq_master_v2";
   async function instrumentMaster(options){
     const force=!!(options&&options.force);
     if(!force){
@@ -62,13 +62,15 @@
     }
     const result=await request({action:"instruments"});
     if(!result||!result.ok||!Array.isArray(result.instruments)||!result.instruments.length) throw new Error("Upstox NSE instrument master is empty or invalid.");
-    const bySymbol=Object.create(null),byIsin=Object.create(null);
+    const bySymbol=Object.create(null),byIsin=Object.create(null),byIndex=Object.create(null);
     result.instruments.forEach(item=>{
       const symbol=String(item.symbol||"").trim().toUpperCase();
       if(symbol&&/^NSE_EQ\|[A-Z0-9]+$/.test(String(item.instrument_key||""))) bySymbol[symbol]=item;
       const isin=String(item.isin||"").trim().toUpperCase();if(isin)byIsin[isin]=item;
     });
-    const snapshot={ok:true,provider:"UPSTOX",count:result.instruments.length,savedAt:Date.now(),instruments:result.instruments,bySymbol,byIsin};
+    const indexes=Array.isArray(result.indexes)?result.indexes:[];
+    indexes.forEach(item=>{const key=String(item.instrument_key||"");const names=[item.symbol,item.name].map(v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"")).filter(Boolean);names.forEach(name=>{byIndex[name]=key;});});
+    const snapshot={ok:true,provider:"UPSTOX",count:result.instruments.length,indexCount:indexes.length,savedAt:Date.now(),instruments:result.instruments,indexes,bySymbol,byIsin,byIndex};
     try{root.localStorage.setItem(MASTER_CACHE_KEY,JSON.stringify(snapshot));}catch(ignore){}
     return snapshot;
   }
