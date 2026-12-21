@@ -13,7 +13,6 @@ async function login(req, res) {
 };
 
 
-const crypto=require("node:crypto");
 async function callback(req,res){
  if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).send("Method not allowed");}
  const clientId=process.env.UPSTOX_API_KEY,secret=process.env.UPSTOX_API_SECRET,redirectUri=process.env.UPSTOX_REDIRECT_URI;
