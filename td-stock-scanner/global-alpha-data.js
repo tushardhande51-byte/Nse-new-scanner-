@@ -1,0 +1,95 @@
+(function(root){
+ "use strict";
+ const CACHE="tdss_global_alpha_fundamental_v1_",TTL=24*60*60*1000;
+ const finite=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
+ const clean=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+ function pctReturn(candles,period){
+  if(!Array.isArray(candles)||candles.length<=period)return null;
+  const end=finite(candles[candles.length-1].close),start=finite(candles[candles.length-1-period].close);
+  return end!==null&&start!==null&&start>0?(end/start-1)*100:null;
+ }
+ function unwrap(envelope){
+  const d=envelope&&(envelope.structuredContent||envelope.data);
+  if(!d||!d.fundamentals)return null;
+  const f=d.fundamentals,g=f.growth||{},annual=Array.isArray(f.annual)?f.annual:[];
+  const summary=d.summary||{},latest=annual[annual.length-1]||{};
+  const holding=f.shareholding||d.shareholding||{};
+  const fcfs=annual.slice(-3).map(x=>finite(x.fcfCr??x.freeCashFlow??x.freeCashFlowCr));
+  const fcfPositiveYears=fcfs.length===3?fcfs.filter(x=>x!==null&&x>0).length:null;
+  const sector=d.company?.sector||d.company?.industry||summary.sector||summary.industry||f.sector||f.industry||null;
+  return {
+   fundamentals:{
+    salesGrowth3y:finite(g.salesCagr3y??g.salesGrowth3y??summary.salesGrowth3y??f.salesGrowth3y),
+    profitGrowth3y:finite(g.profitCagr3y??g.profitGrowth3y??summary.profitGrowth3y??f.profitGrowth3y),
+    roce:finite(summary.roce??summary.ROCE??latest.roce??latest.ROCE??f.roce),
+    roe:finite(g.roeLatest??summary.roe??latest.roe??latest.ROE??f.roe),
+    debtToEquity:finite(summary.debt_to_equity??summary.debtToEquity??latest.debt_to_equity??latest.debtToEquity??latest.debtEquity??f.debtToEquity),
+    fcfPositiveYears
+   },
+   sector:String(sector||"").trim(),
+   company:d.company?.name||null,
+   asOf:envelope.data?.meta?.as_of||summary.quote?.asOf||f.provenance?.latestFiscalYear?.period||null
+  };
+ }
+ async function getFundamental(symbol,options){
+  const force=!!(options&&options.force),key=CACHE+String(symbol).toUpperCase();
+  if(!force){try{const saved=JSON.parse(root.localStorage.getItem(key)||"null");if(saved&&saved.value&&Date.now()-saved.savedAt<TTL)return {...saved.value,cached:true};}catch(ignore){}}
+  const response=await root.fetch("https://td-stock-scanner.vercel.app/api/mcapital/company?symbol="+encodeURIComponent(symbol),{cache:"no-store"});
+  let envelope={};try{envelope=await response.json();}catch(ignore){}
+  if(!response.ok||envelope.status!=="success")throw new Error(envelope.error||"MCapital data unavailable for "+symbol);
+  const value=unwrap(envelope);if(!value)throw new Error("MCapital fundamental fields missing for "+symbol);
+  try{root.localStorage.setItem(key,JSON.stringify({savedAt:Date.now(),value}));}catch(ignore){}
+  return {...value,cached:false};
+ }
+ function turnoverCr(candles){
+  const rows=candles.slice(-20),values=rows.map(x=>finite(x.close)*finite(x.volume)).filter(Number.isFinite);
+  const value=avg(values);return value===null?null:value/1e7;
+ }
+ function sectorCandidates(sector){
+  const s=clean(sector);
+  const map=[
+   [/PHARMA|PHARMACEUT|DRUG|HEALTHCARE|HOSPITAL/,"NIFTYPHARMA"],
+   [/INFORMATIONTECH|SOFTWARE|IT SERVICES|TECHNOLOGY/,"NIFTYIT"],
+   [/AUTOMOBILE|AUTOANCILLARY|AUTO COMPONENT/,"NIFTYAUTO"],
+   [/METAL|STEEL|MINING/,"NIFTYMETAL"],
+   [/REALTY|REAL ESTATE/,"NIFTYREALTY"],
+   [/FMCG|CONSUMER STAPLES/,"NIFTYFMCG"],
+   [/MEDIA|ENTERTAINMENT/,"NIFTYMEDIA"],
+   [/ENERGY|OIL|GAS|POWER/,"NIFTYENERGY"],
+   [/PRIVATE BANK|PRIVATEBANK/,"NIFTYPRIVATEBANK"],
+   [/PSU BANK|PUBLIC BANK|PSUBANK/,"NIFTYPSUBANK"],
+   [/BANK/,"NIFTYBANK"]
+  ];
+  for(const [pattern,index] of map)if(pattern.test(String(sector||"").toUpperCase())||pattern.test(s))return [index];
+  return s?[s]:[];
+ }
+ async function loadIndexCandles(indexName,fromDate,toDate){
+  const key="tdss_global_alpha_index_"+clean(indexName)+"_v1";
+  try{const cached=JSON.parse(root.localStorage.getItem(key)||"null");if(cached&&Array.isArray(cached.candles)&&cached.candles.length>=253&&Date.now()-cached.savedAt<6*60*60*1000)return cached.candles;}catch(ignore){}
+  const instrumentKey=await root.TDUpstoxData.indexInstrumentKeyFor(indexName);
+  const payload=await root.TDUpstoxData.history(instrumentKey,"D",fromDate,toDate);
+  const raw=payload&&payload.data&&Array.isArray(payload.data.candles)?payload.data.candles:[];
+  const candles=raw.map(row=>{if(!Array.isArray(row)||row.length<6)return null;const d=new Date(row[0]);if(!Number.isFinite(d.getTime()))return null;const vals=row.slice(1,6).map(Number);if(!vals.every(Number.isFinite))return null;return {date:d.toISOString().slice(0,10),open:vals[0],high:vals[1],low:vals[2],close:vals[3],volume:vals[4],completed:true};}).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date));
+  if(candles.length>=253)try{root.localStorage.setItem(key,JSON.stringify({savedAt:Date.now(),candles:candles.slice(-260)}));}catch(ignore){}
+  return candles;
+ }
+ async function analyzeStock(symbol,candles,market,options){
+  const end=new Date(),start=new Date(end.getTime()-420*86400000),fromDate=start.toISOString().slice(0,10),toDate=end.toISOString().slice(0,10);
+  const [fund,nifty]=await Promise.all([getFundamental(symbol,options),loadIndexCandles("NIFTY50",fromDate,toDate)]);
+  let sectorCandles=null,sectorName=null,sectorError=null;
+  for(const candidate of sectorCandidates(fund.sector)){
+   try{sectorCandles=await loadIndexCandles(candidate,fromDate,toDate);if(sectorCandles.length>=253){sectorName=candidate;break;}}catch(error){sectorError=error.message||String(error);}
+  }
+  const relativeStrength={};
+  for(const period of ["3m","6m","12m"]){
+   const n=period==="3m"?63:period==="6m"?126:252;
+   relativeStrength["stock"+period]=pctReturn(candles,n);
+   relativeStrength["benchmark"+period]=pctReturn(nifty,n);
+   relativeStrength["sector"+period]=sectorCandles?pctReturn(sectorCandles,n):null;
+  }
+  const result=root.TDGlobalAlpha.analyze({candles,relativeStrength,fundamentals:fund.fundamentals,marketRegime:market,averageTurnoverCr:turnoverCr(candles)});
+  return {...result,sector:fund.sector||null,sectorIndex:sectorName,company:fund.company||symbol,fundamentalAsOf:fund.asOf||null,sectorError:sectorError||null};
+ }
+ root.TDGlobalAlphaData=Object.freeze({getFundamental,analyzeStock,loadIndexCandles,unwrap,pctReturn,turnoverCr,sectorCandidates});
+})(typeof window!=="undefined"?window:globalThis);
