@@ -18,7 +18,7 @@
   const rising=s20>s20prev&&s50>s50prev&&s200>s200prev;
   const trend=close>s20&&s20>s50&&s50>s200&&rising;
   const breakout=close>high52||(close>prior20&&volumeRatio!==null&&volumeRatio>=1.5);
-  const retest=!breakout&&distHigh>=-3&&distHigh<=1&&close>s20&&baseRange<=12;
+  const retest=!breakout&&input.retestConfirmed===true&&distHigh>=-3&&distHigh<=1&&close>s20&&baseRange<=12;
   const preBreakout=!breakout&&!retest&&distHigh>=-5&&distHigh<=0&&baseRange<=8&&close>s20;
   const f=input.fundamentals||{},rs=input.relativeStrength||{},market=input.marketRegime||{},liq=num(input.averageTurnoverCr);
   const missing=[];
