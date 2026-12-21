@@ -12,7 +12,7 @@ test("Global Alpha produces a complete 100-point result only with every data dom
  const r=E.analyze(sample());
  assert.equal(r.status,"COMPLETE");
  assert.equal(r.complete,true);
- assert.equal(r.score,100);
+ assert.equal(r.score,100,JSON.stringify(r.factors));
  assert.equal(r.grade,"S");
  assert.equal(r.setup,"FRESH_BREAKOUT");
  assert.equal(r.eligible,true);
@@ -48,6 +48,6 @@ test("pre-breakout setup is watchlist-only and not treated as a buy signal",()=>
  input.candles=input.candles.map((c,i)=>({...c,close:100+i*.1,open:100+i*.1,high:100.5+i*.1,low:99.5+i*.1,volume:100000}));
  const last=input.candles.at(-1);last.close=125;last.open=124.9;last.high=125.2;last.low=124.8;last.volume=100000;
  const r=E.analyze(input);
- assert.equal(r.setup,"PRE_BREAKOUT_WATCHLIST");
+ assert.equal(r.setup,"PRE_BREAKOUT_WATCHLIST",JSON.stringify({distHigh:r.distHigh,baseRange:r.baseRange,trend:r.trend,breakout:r.breakout,score:r.score}));
  assert.equal(r.eligible,false);
 });
