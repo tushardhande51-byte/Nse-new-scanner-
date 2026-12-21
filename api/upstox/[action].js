@@ -2,7 +2,7 @@ const crypto = require("node:crypto");
 async function login(req, res) {
   if (req.method !== "GET") { res.setHeader("Allow","GET"); return res.status(405).send("Method not allowed"); }
   const clientId=process.env.UPSTOX_API_KEY, redirectUri=process.env.UPSTOX_REDIRECT_URI;
-  if(!clientId||!redirectUri) return res.status(503).send("Upstox OAuth is not configured on this Preview deployment.");
+  if(!clientId||!redirectUri) return res.status(503).send("Upstox OAuth is not configured on this deployment.");
   const state=crypto.randomBytes(24).toString("hex");
   res.setHeader("Cache-Control","no-store"); res.setHeader("Referrer-Policy","no-referrer");
   res.setHeader("Set-Cookie",`td_upstox_state=${state}; HttpOnly; Secure; SameSite=Lax; Path=/api/upstox; Max-Age=600`);
@@ -18,7 +18,7 @@ async function callback(req,res){
  if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).send("Method not allowed");}
  const clientId=process.env.UPSTOX_API_KEY,secret=process.env.UPSTOX_API_SECRET,redirectUri=process.env.UPSTOX_REDIRECT_URI;
  const redisUrl=process.env.KV_REST_API_URL,redisToken=process.env.KV_REST_API_TOKEN;
- if(!clientId||!secret||!redirectUri||!redisUrl||!redisToken)return res.status(503).send("Upstox OAuth or secure session storage is not configured on Preview.");
+ if(!clientId||!secret||!redirectUri||!redisUrl||!redisToken)return res.status(503).send("Upstox OAuth or secure session storage is not configured.");
  const cookies=Object.fromEntries(String(req.headers.cookie||"").split(";").map(p=>{const i=p.indexOf("=");return i<0?[p.trim(),""]:[p.slice(0,i).trim(),decodeURIComponent(p.slice(i+1).trim())];}).filter(x=>x[0]));
  const expected=cookies.td_upstox_state||"",received=String(req.query.state||""),code=String(req.query.code||"");
  res.setHeader("Cache-Control","no-store, no-cache, must-revalidate, private");res.setHeader("Referrer-Policy","no-referrer");res.setHeader("X-Content-Type-Options","nosniff");
