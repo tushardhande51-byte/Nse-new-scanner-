@@ -1,6 +1,6 @@
 module.exports = async function handler(req, res) {
   const origin = String(req.headers.origin || "");
-  if (origin === "https://localhost" || origin === "capacitor://localhost") {
+  if (origin === "https://localhost" || origin === "http://localhost" || origin === "capacitor://localhost") {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Headers", "X-TD-Fyers-Session, X-TD-Upstox-Key");
