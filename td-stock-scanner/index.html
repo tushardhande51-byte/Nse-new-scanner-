@@ -1997,7 +1997,7 @@ document.getElementById("connectBroker")?.addEventListener("click",()=>document.
 document.getElementById("tdBrokerClose")?.addEventListener("click",()=>document.getElementById("tdBrokerPicker")?.classList.add("hidden"));
 document.getElementById("tdBrokerPicker")?.addEventListener("click",e=>{if(e.target.id==="tdBrokerPicker")e.currentTarget.classList.add("hidden");});
 document.getElementById("tdChooseFyers")?.addEventListener("click",async()=>{document.getElementById("tdUpstoxSetup")?.classList.add("hidden");try{await window.TDUpstoxData?.setProvider("FYERS");document.getElementById("tdBrokerPicker")?.classList.add("hidden");document.getElementById("connectFyers")?.click();}catch(error){alert(error.message||"Could not select FYERS."); }});
-document.getElementById("tdChooseUpstox")?.addEventListener("click",()=>{const setup=document.getElementById("tdUpstoxSetup");if(setup)setup.classList.remove("hidden");});
+document.getElementById("tdChooseUpstox")?.addEventListener("click",()=>{const setup=document.getElementById("tdUpstoxSetup");if(setup){setup.classList.remove("hidden");if(window.TDUpstoxData?.mount)window.TDUpstoxData.mount();}});
 document.getElementById("headerConnection")?.addEventListener("click",()=>showPage("watchlist",document.querySelector('nav [data-page="watchlist"]')));
 const syncThemeColor=()=>{const light=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches;const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",light?"#f3f6fb":"#08111f");};
 syncThemeColor();window.matchMedia?.("(prefers-color-scheme: light)").addEventListener?.("change",syncThemeColor);
@@ -2015,5 +2015,5 @@ if(selectedMarketProvider==="FYERS"&&/^[a-f0-9]{64}$/.test(localStorage.getItem(
 startIndexAutoRefresh();
 startHomeMarketLive();
 window.addEventListener("popstate",()=>{if(page!=="dashboard"){page="dashboard";$("#module").classList.add("hidden");$("#dashboard").classList.remove("hidden");startHomeMarketLive();}});
-</script><script src="./upstox-data.js"></script></body></html>
+</script><script src="./upstox-data.js?v=oauth2"></script></body></html>
 
