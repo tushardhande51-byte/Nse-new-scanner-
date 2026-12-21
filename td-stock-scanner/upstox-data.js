@@ -3,8 +3,10 @@
  * Analytics token remains server-side. */
 (function(root){
   "use strict";
-  const HISTORY_ENDPOINT="/api/fyers/history";
-  const QUOTES_ENDPOINT="/api/fyers/quotes";
+  // Native Capacitor builds must call the deployed Preview API, not localhost.
+  const API_BASE=(root.location&&/^https?:$/.test(root.location.protocol))?root.location.origin:"https://td-stock-scanner-59x29tzu8-tushardhande51-byte.vercel.app";
+  const HISTORY_ENDPOINT=API_BASE+"/api/fyers/history";
+  const QUOTES_ENDPOINT=API_BASE+"/api/fyers/quotes";
   const ACCESS_KEY_STORAGE="tdss_upstox_private_access_key_v1";
   function appHeaders(){
     const key=String(root.localStorage.getItem(ACCESS_KEY_STORAGE)||"").trim();
