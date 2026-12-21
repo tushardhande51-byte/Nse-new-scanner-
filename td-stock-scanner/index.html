@@ -1026,6 +1026,7 @@ async function run52WeekScan(){
    const setup=await window.TDUpstoxData.status();
    if(!setup||!setup.configured)throw Error(setup&&setup.message||"Upstox API setup complete nahi hai.");
    await window.TDUpstoxData.instrumentMaster();
+   await window.TDUpstoxData.setProvider("UPSTOX");
   }else{
    const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
    if(!/^[a-f0-9]{64}$/.test(session))throw Error("FYERS connected nahi hai. Profile / Connection se FYERS connect karke retry karein.");
