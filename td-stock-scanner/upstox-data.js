@@ -3,8 +3,8 @@
  * Analytics token remains server-side. */
 (function(root){
   "use strict";
-  const HISTORY_ENDPOINT="https://td-stock-scanner.vercel.app/api/fyers/history";
-  const QUOTES_ENDPOINT="https://td-stock-scanner.vercel.app/api/fyers/quotes";
+  const HISTORY_ENDPOINT="/api/fyers/history";
+  const QUOTES_ENDPOINT="/api/fyers/quotes";
   const ACCESS_KEY_STORAGE="tdss_upstox_private_access_key_v1";
   function appHeaders(){
     const key=String(root.localStorage.getItem(ACCESS_KEY_STORAGE)||"").trim();
@@ -51,7 +51,7 @@
     root.localStorage.setItem(PROVIDER_KEY,next);return next;
   }
   async function status(){return request({action:"status"});}
-  const MASTER_CACHE_KEY="tdss_upstox_nse_eq_master_v2";
+  const MASTER_CACHE_KEY="tdss_upstox_nse_eq_master_v3";
   async function instrumentMaster(options){
     const force=!!(options&&options.force);
     if(!force){
