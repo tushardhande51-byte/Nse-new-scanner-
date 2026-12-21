@@ -55,7 +55,7 @@
   const complete=missing.length===0;
   const grade=!complete||hardReject.length?"—":score>=90?"S":score>=80?"A":score>=70?"B":"C";
   const setup=breakout?"FRESH_BREAKOUT":retest?"BREAKOUT_RETEST":preBreakout?"PRE_BREAKOUT_WATCHLIST":trend?"STRONG_TREND":"NO_SETUP";
-  return {status:hardReject.length?"REJECTED":complete?"COMPLETE":"INCOMPLETE",eligible:complete&&!hardReject.length&&score>=70,complete,score,grade,setup,missing,hardReject,close,high52,distHigh,volumeRatio,atrPct,baseRange,trend,breakout,factors,relativeStrength:{excess3m:e3,excess6m:e6,excess12m:e12},fundamentalChecks:fChecks};
+  return {status:hardReject.length?"REJECTED":complete?"COMPLETE":"INCOMPLETE",eligible:complete&&!hardReject.length&&score>=70&&setup!=="PRE_BREAKOUT_WATCHLIST",complete,score,grade,setup,missing,hardReject,close,high52,distHigh,volumeRatio,atrPct,baseRange,trend,breakout,factors,relativeStrength:{excess3m:e3,excess6m:e6,excess12m:e12},fundamentalChecks:fChecks};
  }
  root.TDGlobalAlpha=Object.freeze({analyze});
 })(typeof window!=="undefined"?window:globalThis);
