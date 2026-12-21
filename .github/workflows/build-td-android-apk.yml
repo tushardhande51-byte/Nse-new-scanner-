@@ -122,6 +122,7 @@ jobs:
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   dispatchFyersHandoff(getIntent());
+                  dispatchUpstoxHandoff(getIntent());
               }
 
               @Override
@@ -138,6 +139,31 @@ jobs:
                   super.onNewIntent(intent);
                   setIntent(intent);
                   dispatchFyersHandoff(intent);
+                  dispatchUpstoxHandoff(intent);
+              }
+
+              private void dispatchUpstoxHandoff(Intent intent) {
+                  Uri uri = intent == null ? null : intent.getData();
+                  if (uri == null || !"tdstockscanner".equals(uri.getScheme()) ||
+                      !"upstox-connected".equals(uri.getHost())) return;
+                  String code = uri.getQueryParameter("code");
+                  if (code == null || !code.matches("[a-f0-9]{64}")) return;
+                  String javascript = "window.handleUpstoxHandoff && window.handleUpstoxHandoff('" + code + "')";
+                  Handler handler = new Handler(Looper.getMainLooper());
+                  Runnable[] retry = new Runnable[1];
+                  final int[] attempts = {0};
+                  retry[0] = () -> {
+                      if (getBridge() != null && getBridge().getWebView() != null) {
+                          getBridge().getWebView().evaluateJavascript(
+                              "(typeof window.handleUpstoxHandoff === 'function') ? 'READY' : 'WAIT'",
+                              value -> {
+                                  if (value != null && value.contains("READY")) {
+                                      getBridge().getWebView().evaluateJavascript(javascript, null);
+                                  } else if (++attempts[0] < 20) handler.postDelayed(retry[0], 750);
+                              });
+                      } else if (++attempts[0] < 20) handler.postDelayed(retry[0], 750);
+                  };
+                  handler.postDelayed(retry[0], 500);
               }
 
               private void dispatchFyersHandoff(Intent intent) {
@@ -190,6 +216,12 @@ jobs:
                       <category android:name="android.intent.category.DEFAULT" />
                       <category android:name="android.intent.category.BROWSABLE" />
                       <data android:scheme="tdstockscanner" android:host="fyers-connected" />
+                  </intent-filter>
+                  <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data android:scheme="tdstockscanner" android:host="upstox-connected" />
                   </intent-filter>'''
           xml = xml[:match.start()] + tag + intent_filter + xml[match.end():]
           with open(path, "w", encoding="utf-8") as f:
