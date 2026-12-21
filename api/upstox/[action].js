@@ -48,7 +48,6 @@ async function callback(req,res){
 };
 
 
-const crypto=require("node:crypto");
 async function appSession(req,res){
  const origin=String(req.headers.origin||"");
  if(["https://localhost","http://localhost","capacitor://localhost"].includes(origin)){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");res.setHeader("Access-Control-Allow-Headers","Content-Type");res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");}
