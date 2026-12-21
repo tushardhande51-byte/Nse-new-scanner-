@@ -1323,10 +1323,10 @@ function maybeAutoRunOpeningTrend(){
  }
  const provider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
  const ready=provider==="UPSTOX"
-  ?/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_upstox_private_access_key_v1")||"")
+  ?/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_upstox_app_session_v1")||"")
   :/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"");
  if(!ready){
-  marketOpeningStatusMessage=provider==="UPSTOX"?"Upstox private key missing. Save the TD Upstox private key first.":"FYERS session token missing/invalid. FYERS ko Disconnect karke dobara Connect karein.";
+  marketOpeningStatusMessage=provider==="UPSTOX"?"Upstox session missing. Connect Upstox securely first.":"FYERS session token missing/invalid. FYERS ko Disconnect karke dobara Connect karein.";
   const status=page==="dashboard"?$("#homeOpeningTrendStatus"):$("#openingTrendStatus");if(status)status.textContent=marketOpeningStatusMessage;
   return;
  }
@@ -1820,6 +1820,29 @@ function updateFyersConnectionIndicator(){
  return connected;
 }
 
+window.handleUpstoxHandoff=async function(code){
+ try{
+  if(!/^[a-f0-9]{64}$/.test(String(code||"")))throw new Error("Invalid Upstox return link");
+  const apiBase=window.location.hostname==="localhost"||window.location.hostname==="127.0.0.1"||window.location.protocol==="https:"&&window.location.hostname==="localhost"?"https://td-stock-scanner-59x29tzu8-tushardhande51-byte.vercel.app":window.location.origin;
+  const response=await fetch(apiBase+"/api/upstox/app-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})});
+  const data=await response.json();
+  if(!response.ok||!data.ok||!/^[a-f0-9]{64}$/.test(String(data.session||"")))throw new Error(data.error||"Secure Upstox connection failed");
+  localStorage.setItem("tdss_upstox_app_session_v1",data.session);
+  document.getElementById("tdBrokerPicker")?.classList.remove("hidden");
+  document.getElementById("tdUpstoxSetup")?.classList.remove("hidden");
+  if(window.TDUpstoxData){const status=await window.TDUpstoxData.status();if(status.configured){await window.TDUpstoxData.setProvider("UPSTOX");await window.TDUpstoxData.instrumentMaster();document.getElementById("tdBrokerPicker")?.classList.add("hidden");}}
+  const msg=document.getElementById("tdUpstoxMessage");if(msg)msg.textContent="Upstox secure session saved. Market data connection verified.";
+  const badge=document.getElementById("tdUpstoxBadge");if(badge){badge.textContent="CONNECTED";badge.style.background="#173b32";badge.style.color="#82e5bb";}
+  window.dispatchEvent(new CustomEvent("td-upstox-connected"));
+  return true;
+ }catch(error){alert(error.message||"Upstox connection failed.");return false;}
+};
+(function(){
+ const handle=url=>{try{const u=new URL(url);if(u.hostname==="upstox-connected"||u.pathname.includes("upstox-connected")){const code=u.searchParams.get("code");if(code)window.handleUpstoxHandoff(code);}}catch(e){}};
+ try{const App=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(App&&App.addListener)App.addListener("appUrlOpen",event=>handle(event&&event.url));}catch(e){}
+ window.addEventListener("appUrlOpen",event=>handle(event&&event.detail&&event.detail.url||event&&event.url));
+ try{if(window.location.protocol==="tdstockscanner:")handle(window.location.href);}catch(e){}
+})();
 window.handleFyersHandoff=async function(code){
  try{
   if(!/^[a-f0-9]{64}$/.test(String(code||"")))throw new Error("Invalid FYERS return link");
@@ -1974,7 +1997,7 @@ document.getElementById("connectBroker")?.addEventListener("click",()=>document.
 document.getElementById("tdBrokerClose")?.addEventListener("click",()=>document.getElementById("tdBrokerPicker")?.classList.add("hidden"));
 document.getElementById("tdBrokerPicker")?.addEventListener("click",e=>{if(e.target.id==="tdBrokerPicker")e.currentTarget.classList.add("hidden");});
 document.getElementById("tdChooseFyers")?.addEventListener("click",async()=>{document.getElementById("tdUpstoxSetup")?.classList.add("hidden");try{await window.TDUpstoxData?.setProvider("FYERS");document.getElementById("tdBrokerPicker")?.classList.add("hidden");document.getElementById("connectFyers")?.click();}catch(error){alert(error.message||"Could not select FYERS."); }});
-document.getElementById("tdChooseUpstox")?.addEventListener("click",()=>{const setup=document.getElementById("tdUpstoxSetup");if(setup)setup.classList.remove("hidden");document.getElementById("tdUpstoxPrivateKey")?.focus();});
+document.getElementById("tdChooseUpstox")?.addEventListener("click",()=>{const setup=document.getElementById("tdUpstoxSetup");if(setup)setup.classList.remove("hidden");});
 document.getElementById("headerConnection")?.addEventListener("click",()=>showPage("watchlist",document.querySelector('nav [data-page="watchlist"]')));
 const syncThemeColor=()=>{const light=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches;const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",light?"#f3f6fb":"#08111f");};
 syncThemeColor();window.matchMedia?.("(prefers-color-scheme: light)").addEventListener?.("change",syncThemeColor);
