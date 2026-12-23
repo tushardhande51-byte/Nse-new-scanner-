@@ -13,7 +13,7 @@ test("Upstox NSE index instrument keys accept documented index names",()=>{
 });
 test("Upstox history dates require real YYYY-MM-DD calendar dates",()=>{
  assert.equal(isValidDate("2026-12-23"),true);
- assert.equal(isValidDate("2026-02-30"),true); // Date.parse normalizes; strict calendar validation is covered below.
+ assert.equal(isValidDate("2026-02-30"),false);
  assert.equal(isValidDate("23-12-2026"),false);
  assert.equal(isValidDate("2026/12/23"),false);
 });
