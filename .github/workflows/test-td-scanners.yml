@@ -26,7 +26,7 @@ jobs:
         with:
           node-version: 24
       - name: Check changed JavaScript and API syntax
-        run: node --check td-stock-scanner/upstox-data.js && node --check td-stock-scanner/live-scanner.js && node --check td-stock-scanner/sw.js && node --check api/fyers/history.js && node --check api/fyers/quotes.js
+        run: node --check api/upstox-history-validation.js && node --check td-stock-scanner/upstox-data.js && node --check td-stock-scanner/live-scanner.js && node --check td-stock-scanner/sw.js && node --check api/fyers/history.js && node --check api/fyers/quotes.js
       - name: Test JavaScript engines and app syntax
         run: node --test td-stock-scanner/tests/*.test.cjs
       - name: Set up Python
