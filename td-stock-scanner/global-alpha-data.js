@@ -54,7 +54,7 @@
   return {niftyTrend:last>s50&&s50>s200?"BULLISH":"BEARISH",breadthPct:breadth};
  }
  function turnoverCr(candles){
-  const rows=candles.slice(-20),values=rows.map(x=>finite(x.close)*finite(x.volume)).filter(Number.isFinite);
+  const rows=candles.slice(-20),values=rows.map(x=>{const close=finite(x&&x.close),volume=finite(x&&x.volume);return close!==null&&volume!==null&&close>0&&volume>=0?close*volume:null;}).filter(x=>x!==null);
   const value=avg(values);return value===null?null:value/1e7;
  }
  function sectorCandidates(sector){
