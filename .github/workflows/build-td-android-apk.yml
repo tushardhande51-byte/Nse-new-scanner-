@@ -147,8 +147,10 @@ jobs:
                   if (uri == null || !"tdstockscanner".equals(uri.getScheme()) ||
                       !"upstox-connected".equals(uri.getHost())) return;
                   String code = uri.getQueryParameter("code");
+                  String api = uri.getQueryParameter("api");
                   if (code == null || !code.matches("[a-f0-9]{64}")) return;
-                  String javascript = "window.handleUpstoxHandoff && window.handleUpstoxHandoff('" + code + "')";
+                  if (api == null || !api.matches("https://td-stock-scanner(?:-[a-z0-9-]+)?\\.vercel\\.app")) return;
+                  String javascript = "window.handleUpstoxHandoff && window.handleUpstoxHandoff('" + code + "','" + api + "')";
                   Handler handler = new Handler(Looper.getMainLooper());
                   Runnable[] retry = new Runnable[1];
                   final int[] attempts = {0};
