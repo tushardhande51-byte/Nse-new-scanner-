@@ -1,4 +1,4 @@
-const {isValidInstrumentKey,isValidEquityInstrumentKey,isValidDate}=require("../upstox-history-validation");
+const {isValidInstrumentKey,isValidEquityInstrumentKey,isValidDate}=require("../../lib/upstox-history-validation");
 module.exports = async function handler(req, res) {
   const origin = String(req.headers.origin || "");
   if (origin === "https://localhost" || origin === "http://localhost" || origin === "capacitor://localhost") {
