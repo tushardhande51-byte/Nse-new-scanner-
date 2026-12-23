@@ -37,7 +37,7 @@
   if(!force){try{const saved=JSON.parse(root.localStorage.getItem(key)||"null");if(saved&&saved.value&&Date.now()-saved.savedAt<TTL)return {...saved.value,cached:true};}catch(ignore){}}
   const host=String(root.location&&root.location.hostname||"").toLowerCase();
       const isRemoteWeb=!!(root.location&&/^https?:$/.test(root.location.protocol)&&host!=="localhost"&&host!=="127.0.0.1");
-      const apiBase=isRemoteWeb?root.location.origin:(root.TD_API_BASE||"https://td-stock-scanner.vercel.app");
+      const apiBase=isRemoteWeb?root.location.origin:(root.TD_API_BASE||"https://td-stock-scanner-git-td-global-alpha-ae2f6d-tushardhande51-byte.vercel.app");
   const response=await root.fetch(apiBase+"/api/mcapital/company?symbol="+encodeURIComponent(symbol),{cache:"no-store"});
   let envelope={};try{envelope=await response.json();}catch(ignore){}
   if(!response.ok||envelope.status!=="success")throw new Error(envelope.error||"MCapital data unavailable for "+symbol);
@@ -60,11 +60,12 @@
  function sectorCandidates(sector){
   const s=clean(sector);
   const map=[
-   [/PHARMA|PHARMACEUT|DRUG|HEALTHCARE|HOSPITAL/,"NIFTYPHARMA"],
-   [/INFORMATIONTECH|SOFTWARE|IT SERVICES|TECHNOLOGY/,"NIFTYIT"],
+   [/PHARMA|PHARMACEUT|DRUG/,"NIFTYPHARMA"],
+   [/HEALTHCARE|HOSPITAL/,"NIFTYHEALTHCARE"],
+   [/INFORMATIONTECH|SOFTWARE|ITSERVICES|TECHNOLOGY/,"NIFTYIT"],
    [/AUTOMOBILE|AUTOANCILLARY|AUTO COMPONENT/,"NIFTYAUTO"],
    [/METAL|STEEL|MINING/,"NIFTYMETAL"],
-   [/REALTY|REAL ESTATE/,"NIFTYREALTY"],
+   [/REALTY|REALESTATE/,"NIFTYREALTY"],
    [/FMCG|CONSUMER STAPLES/,"NIFTYFMCG"],
    [/MEDIA|ENTERTAINMENT/,"NIFTYMEDIA"],
    [/ENERGY|OIL|GAS|POWER/,"NIFTYENERGY"],
