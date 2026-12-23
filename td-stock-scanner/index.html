@@ -569,6 +569,15 @@ nav button{max-width:none;font-size:11px}
 .td52-tools .search{margin:0;min-width:0;padding:11px 12px;font-size:12px;border-radius:11px}
 .td52-tools select{max-width:170px;min-height:40px;font-size:10px;padding:8px 9px}
 @media(max-width:360px){.td52-tools{grid-template-columns:1fr}.td52-tools select{max-width:none;width:100%}}
+
+/* Compact Intraday screener UI */
+.td-intraday-hero{color:#f4f7fb;margin:12px 0 20px;padding:17px;background:linear-gradient(155deg,#171f30,#101722);border:1px solid #29364a;border-radius:20px;box-shadow:0 10px 28px #00000024}
+.td-intraday-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.td-eyebrow{font-size:9px;letter-spacing:1.3px;color:#8998ad;font-weight:800}.td-intraday-heading h2{color:inherit;margin:4px 0 0;font-size:21px;letter-spacing:-.6px}.td-ready-pill{display:inline-flex;align-items:center;gap:6px;border-radius:30px;padding:7px 10px;font-size:10px;font-weight:800;white-space:nowrap}.td-ready-pill i{width:6px;height:6px;border-radius:50%;background:currentColor}.td-ready-pill.is-ready{background:#123b30;color:#47d7a0}.td-ready-pill.is-waiting{background:#3a301c;color:#edc66d}
+.td-intraday-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:17px 0}.td-intraday-summary>div{padding:11px 10px;background:#0c1420;border:1px solid #263348;border-radius:13px;min-width:0}.td-intraday-summary strong{color:inherit;display:block;font-size:21px;line-height:1.2;font-weight:800;font-variant-numeric:tabular-nums}.td-intraday-summary span{display:block;margin-top:5px;color:#91a0b5;font-size:10px;line-height:1.3}
+.td-intraday-runbox{color:#f4f7fb;padding:14px;background:#0c1420;border:1px solid #29374b;border-radius:15px}.td-run-title{font-size:14px;font-weight:800}.td-intraday-runbox p{margin:7px 0 13px;color:#9ba9bc;font-size:11px;line-height:1.55}.td-verify-button{width:100%;min-height:48px;border:0;border-radius:13px;background:linear-gradient(110deg,#5268ef,#7562ed);color:#fff;font-size:14px;font-weight:800;box-shadow:0 6px 18px #5268ef30}.td-verify-button:disabled{opacity:.55}.td-verify-button span{font-size:18px;margin-right:6px}.td-scan-status{margin-top:10px;color:#9eabc0;font-size:10px;line-height:1.5;text-align:center}
+.td-rule-details{margin-top:13px;border-top:1px solid #29364a;padding-top:11px;color:#aab6c7;font-size:11px}.td-rule-details summary{cursor:pointer;font-weight:700;color:#c5d0df}.td-rule-details ul{padding-left:18px;line-height:1.7;margin:9px 0 0}.td-intraday-stock-card{margin-bottom:9px}
+@media(prefers-color-scheme:light){.td-intraday-hero{color:#172338;background:linear-gradient(155deg,#fff,#f4f7fc);border-color:#e1e7f0;box-shadow:0 8px 24px #263b530d}.td-eyebrow{color:#718096}.td-intraday-summary>div,.td-intraday-runbox{color:#172338;background:#f7f9fc;border-color:#e3e9f2}.td-intraday-summary span,.td-intraday-runbox p,.td-scan-status{color:#68778d}.td-rule-details{border-color:#e3e9f2;color:#63728a}.td-rule-details summary{color:#34445c}}
+@media(max-width:360px){.td-intraday-hero{padding:13px}.td-intraday-heading h2{font-size:19px}.td-intraday-summary{gap:6px}.td-intraday-summary>div{padding:9px 7px}.td-intraday-summary strong{font-size:19px}}
 </style><style>
 .td-stock-popup{position:fixed;inset:0;z-index:9998;background:#000b;display:grid;place-items:center;padding:20px}.td-stock-popup-card{width:min(100%,340px);background:#111c2a;border:1px solid #34465b;border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:12px;position:relative;color:#f4fbff}.td-stock-popup-card small{color:#9aa9b8;font-size:10px;letter-spacing:1px}.td-stock-popup-card>b{font-size:24px}.td-stock-popup-card span{font-size:12px;font-weight:800}.td-stock-popup-card .up{color:#00d68f}.td-stock-popup-card .down{color:#ff6577}.td-stock-popup-card>button:last-child{border:0;border-radius:12px;background:#42d9d0;color:#041014;font-weight:800;padding:14px}.td-popup-close{position:absolute;right:12px;top:10px;border:0;background:transparent;color:#fff;font-size:20px}.td-chart-modal{position:fixed;inset:0;z-index:99999;background:#0c131d;display:flex;align-items:stretch;justify-content:stretch;width:100vw;height:100vh;height:100dvh;overflow:hidden}.td-chart-modal.hidden{display:none!important}.td-chart-sheet{width:100%;height:100%;min-height:0;display:flex;flex-direction:column;box-sizing:border-box;background:#0c131d;border:0;border-radius:0;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));color:#f4fbff;overflow:hidden}.td-chart-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex:0 0 auto}.td-chart-head b{display:block;font-size:18px}.td-chart-head small{display:block;color:#9aa9b8;font-size:11px;margin-top:4px}.td-chart-head button{background:#1b2735;border:0;border-radius:10px;color:#fff;padding:9px 12px}.td-chart-tools{display:flex;gap:8px;margin-bottom:12px;flex:0 0 auto}.td-chart-tools button{flex:1;border:1px solid #2b3a4c;border-radius:9px;background:#141e2b;color:#bdc9d7;padding:9px;font-weight:700}.td-chart-tools button.active{background:#173c3a;border-color:#00a982;color:#6ff0c0}#tdChartCanvas{width:100%;height:auto;min-height:0;flex:1 1 auto;position:relative;overflow:hidden}.td-chart-status{font-size:11px;color:#9aa9b8;padding-top:10px;flex:0 0 auto}
 
@@ -597,7 +606,7 @@ nav button{max-width:none;font-size:11px}
       <img class="logo-image" src="./icon.svg" alt="TD logo" width="42" height="42">
       <div class="td-brand-copy"><strong>TD <span>SCREENER</span> TERMINAL</strong><small>Market intelligence • NSE scanners</small></div>
     </div>
-    <button class="chip" id="connectFyers" type="button" aria-label="FYERS connection status" style="margin-left:auto;display:flex;align-items:center;gap:7px;border-radius:22px;padding:9px 13px;font-weight:700"><span id="fyersConnectionDot" class="fyers-connection-dot disconnected"></span><span id="fyersConnectionLabel">Connect FYERS</span></button>
+    <button class="chip" id="connectBroker" type="button" aria-label="Connect broker" style="margin-left:auto;display:flex;align-items:center;gap:7px;border-radius:22px;padding:9px 13px;font-weight:700">＋ Connect Broker</button><button class="chip" id="connectFyers" type="button" aria-label="FYERS connection status" style="display:none"><span id="fyersConnectionDot" class="fyers-connection-dot disconnected"></span><span id="fyersConnectionLabel">Connect FYERS</span></button>
     <div class="top-tools">
       <button class="top-tool" id="headerSearch" aria-label="Search stocks">⌕</button>
       <button class="top-tool" id="headerRefresh" aria-label="Refresh">⟳</button>
@@ -605,6 +614,7 @@ nav button{max-width:none;font-size:11px}
     </div>
   </div>
 </header>
+<div id="tdBrokerPicker" class="hidden" style="position:fixed;inset:0;z-index:10000;background:#020812cc;display:flex;align-items:center;justify-content:center;padding:22px"><div style="width:100%;max-width:380px;max-height:88vh;overflow:auto;background:#111e31;border:1px solid #30465e;border-radius:20px;padding:20px;box-shadow:0 20px 60px #0009"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong style="font-size:18px">Connect Broker</strong><button id="tdBrokerClose" type="button" style="background:transparent;border:0;color:#aebdce;font-size:24px">×</button></div><p style="color:#9aabc1;font-size:12px;margin:0 0 16px">Choose and connect your market-data broker here.</p><button id="tdChooseFyers" type="button" style="display:block;width:100%;text-align:left;padding:15px;margin:9px 0;border:1px solid #2b435b;border-radius:13px;background:#14243a;color:#f4fbff;font-weight:750">FYERS <small style="display:block;color:#9aabc1;font-weight:500;margin-top:4px">Connect or manage FYERS session</small></button><button id="tdChooseUpstox" type="button" style="display:block;width:100%;text-align:left;padding:15px;margin:9px 0;border:1px solid #2b435b;border-radius:13px;background:#14243a;color:#f4fbff;font-weight:750">Upstox <small style="display:block;color:#9aabc1;font-weight:500;margin-top:4px">Secure Upstox OAuth login — no private key</small></button><div id="tdUpstoxSetup" class="hidden"></div><p style="font-size:11px;color:#9aabc1;margin:12px 0 0">Your selected broker supplies scanner market data. TD Stock Scanner does not place orders.</p></div></div>
 <div class="market-tape">
   <div class="tape-item"><div class="tape-top"><b>NIFTY 50</b><span class="index-tag">INDEX</span></div><strong id="niftyValue">—</strong><span id="niftyTape" class="index-change neutral">Market feed not connected</span></div>
   <div class="tape-item"><div class="tape-top"><b>SENSEX</b><span class="index-tag">INDEX</span></div><strong id="sensexValue">—</strong><span id="sensexTape" class="index-change neutral">Market feed not connected</span></div>
@@ -623,7 +633,7 @@ nav button{max-width:none;font-size:11px}
 </main>
 <footer>For screening and educational research only. Market data may be delayed or incomplete. Verify data independently. No orders are placed.</footer>
 <nav><button class="active" data-page="dashboard"><i>⌂</i>Home</button><button data-page="market"><i>▦</i>Market</button><button data-page="watchlist"><i>☆</i>Watchlist</button><button data-page="about"><i>ⓘ</i>Profile</button></nav>
-<script src="./scanner-engine.js"></script><script src="./52week-engine.js"></script><script src="./market-wide-engine.js"></script><script src="./nse-live-universe.js"></script><script src="./live-scanner.js"></script><script src="./fyers-live-monitor.js"></script><script src="https://cdn.fyers.in/js/sdk/1.3.0/fyers-web-sdk-v3/index.min.js"></script><script src="./fyers-live-socket.js"></script><script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script><script src="./stock-chart.js"></script>
+<script src="./scanner-engine.js"></script><script src="./52week-engine.js"></script><script src="./global-alpha-engine.js"></script><script src="./global-alpha-data.js"></script><script src="./market-wide-engine.js"></script><script src="./nse-live-universe.js"></script><script src="./live-scanner.js"></script><script src="./fyers-live-monitor.js"></script><script src="https://cdn.fyers.in/js/sdk/1.3.0/fyers-web-sdk-v3/index.min.js"></script><script src="./fyers-live-socket.js"></script><script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script><script src="./stock-chart.js"></script>
 
 <script>
 const $=s=>document.querySelector(s);let dataset={};let watchSymbolSearchTimer=null;let filter='all';let page='dashboard';let fundamentalRows=[];let fundamentalMode="all";let watchlists=loadWatchlists();let activeWatchlistIndex=0;let watchlist=watchlists[0];let liveQuotes={};let quoteRefreshTimer=null;let quoteRefreshBusy=false;let lastQuoteRefreshAt=0;let marketData=null;let marketCategory="cash";let marketRefreshTimer=null;let marketRefreshBusy=false;
@@ -827,9 +837,9 @@ function parseCSV(input){
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function openStockChat(symbol){const key=String(symbol||"").trim().toUpperCase();if(!key)return;page="stockchat";$("#dashboard").classList.add("hidden");$("#module").classList.remove("hidden");$("#moduleTitle").textContent=key+" • Chat";$("#moduleBody").innerHTML='<div class="result"><div class="symbol">'+esc(key)+'</div><p class="muted">Stock-specific Chat option. Chat service abhi connect nahi hai.</p></div><button class="chip" id="back">← Back to Stocks</button>';document.querySelectorAll("[data-page]").forEach(x=>x.classList.remove("active"));}
 function decorateStockCards(root){if(!root)return;root.querySelectorAll(".result").forEach(card=>{if(card.querySelector("[data-stock-chat]"))return;const symbol=card.querySelector(".symbol")?.textContent?.trim();if(!symbol)return;const b=document.createElement("button");b.className="stock-chat-btn";b.type="button";b.dataset.stockChat=symbol;b.textContent="Chat";card.appendChild(b);});}
-function openModule(p){if(page==='dashboard')history.pushState({tdModule:p},'', '#'+p);page=p;$('#dashboard').classList.add('hidden');$('#module').classList.remove('hidden');$('#moduleTitle').textContent=({market:'NSE Market-wide Scanner',trend:'Free EOD Trend Scanner',swing:'Swing / EOD Scanner',breakout:'Breakout Scanner',positional:'Positional Scanner','52week':'Advanced 52-Week High Scanner',mtf:'MTF Opportunities',intraday:'6/6 Intraday Scanner',stockdetail:'Stock Details',fundamental:'Fundamental Scanner',watchlist:'My Watchlist',about:'About TD Stock Scanner'})[p]||'Scanner';$('#moduleBody').innerHTML=({trend:'<b>Free EOD personal scan</b><p>Monthly • Weekly • Daily trend direction from completed candles, using your candle-colour trend-flip rule. Liquidity filter uses 20 completed sessions: HIGH ≥ ₹10 crore, MEDIUM ₹2–10 crore, LOW below ₹2 crore (excluded).</p><p class="muted">This free mode does not include 1H, 15m, 5m breakout or intraday RVOL checks. Those belong to the full 6/6 intraday mode and need a suitable data source.</p><p>Run: GitHub → Actions → TD Stock Scanner - Free EOD Personal Scan → Run workflow. Download the CSV artifact and import it on Home.</p>',breakout:'<b>Breakout scanner • FYERS 5-minute candles</b><p class="muted">Runs on up to 5 saved Watchlist stocks. Uses completed 5-minute candles from 09:15–09:55 and later close confirmation. If the market is closed or the opening window is incomplete, no signal is fabricated.</p><button class="chip active" id="runFyersScan">Run live 5-minute breakout scan</button><div id="liveScanStatus" class="muted" style="margin-top:10px">Connect FYERS and add stocks to Watchlist first.</div><div id="breakoutResults" style="margin-top:12px"></div><details style="margin-top:12px"><summary>Import candle CSV instead</summary><button class="chip" id="downloadBreakoutTemplate">Download CSV template</button><label class="chip" for="breakoutCsv">Import 5m candles CSV</label><input id="breakoutCsv" type="file" accept=".csv,text/csv" hidden></details>','52week':'<div class="td52-progress"><div class="td52-progress-top"><b id="td52ProgressTitle">Preparing scan…</b><span id="td52ProgressAction">⟳ Rescan</span></div><div class="td52-track"><i id="td52ProgressBar"></i></div><div class="td52-progress-bottom"><span id="td52Elapsed">Elapsed: —</span><span id="td52Cache">Cache: —</span></div></div><div class="td52-tabs" id="td52Tabs"><button class="active" type="button" data-52tab="FRESH_BREAKOUT" onclick="window.TD52SelectTab(&quot;FRESH_BREAKOUT&quot;)">Fresh Breakout <b id="td52FreshCount">0</b></button><button type="button" data-52tab="NEAR_BREAKOUT" onclick="window.TD52SelectTab(&quot;NEAR_BREAKOUT&quot;)">Near Breakout <b id="td52NearCount">0</b></button><button type="button" data-52tab="STRONG_TREND" onclick="window.TD52SelectTab(&quot;STRONG_TREND&quot;)">Strong Trend <b id="td52TrendCount">0</b></button><button type="button" data-52tab="ALL_TIME_HIGH" onclick="window.TD52SelectTab(&quot;ALL_TIME_HIGH&quot;)">All-Time High <b id="td52AthCount">0</b></button><button type="button" data-52tab="TOP_10_QUALITY" onclick="window.TD52SelectTab(&quot;TOP_10_QUALITY&quot;)">Top 10 Bullish <b id="td52Top10Count">0</b></button></div><div id="52weekStatus" class="td52-status">Scan automatically starts when this section opens. Qualified stocks appear as checks finish.</div><div class="td52-tools"><input id="td52Search" type="search" class="search" placeholder="Search NSE symbol or company…" aria-label="Search 52-week scan results"><select id="td52Sort" class="chip" aria-label="Sort 52-week results"><option value="score">Sort: Highest score</option><option value="distance">Sort: Nearest to 52W high</option><option value="symbol">Sort: Symbol A–Z</option></select></div><div id="52weekResults" class="td52-results"></div><div id="td52Diagnostics" class="td52-diagnostics"></div><p class="td52-footnote">Scoring: 8 transparent technical factors / 100. All-Time High uses full available lifetime daily history and flags a latest completed session that touches/breaks the previous lifetime high. Missing history is INCOMPLETE, never PASS. ATH history uses Yahoo Finance data and may be unavailable for some symbols.</p>',fundamental:'<b>Fundamental quality filter (11 checks)</b><p>MCapital se annual financials, ratios aur shareholding data automatically fetch hoga. Positional Scanner se stock select karte hi yahan aa jayega. Data EOD/filing based hai, live market feed nahi.</p><div id="fundQueue" class="panel" style="margin:12px 0"></div><div class="td-fundamental-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" class="chip active" data-fundamental-mode="all">All Stocks</button><button type="button" class="chip" data-fundamental-mode="bank">Banking</button><button type="button" class="chip" data-fundamental-mode="other">Other Companies</button></div><div id="fundSummary" class="muted">MCapital data ka intezar hai…</div><div id="fundResults" style="margin-top:12px"></div><p class="muted" style="margin-top:12px">Checks: Sales growth, profit growth aur EPS growth (3Y) &gt;15%; ROCE &gt;15%; ROE &gt;15%; debt/equity &lt;0.5; operating margin &gt;10%; 3 saal ke har saal positive FCF; promoter holding &gt;35%; pledge &lt;5%; P/E comparable peer median se kam OR PEG &lt;1.5. Missing data ko PASS nahi maana jayega.</p><p class="muted">Source: MCapital • Filing and end-of-day data. Public display rights alag se lagu hote hain.</p>',watchlist:'<b>My Watchlist</b><p class="muted">Your saved symbols on this device.</p>',about:'<b>TD Stock Scanner — Version 0.1</b><p>NSE stock screening interface. No broker integration and no automatic orders.</p><p>Data status, timestamp and provider attribution will be shown with every published scan.</p>'})[p]||'';
+function openModule(p){if(page==='dashboard')history.pushState({tdModule:p},'', '#'+p);page=p;$('#dashboard').classList.add('hidden');$('#module').classList.remove('hidden');$('#moduleTitle').textContent=({market:'NSE Market-wide Scanner',trend:'Free EOD Trend Scanner',swing:'Swing / EOD Scanner',breakout:'Breakout Scanner',positional:'Positional Scanner','52week':'Advanced 52-Week High Scanner',mtf:'MTF Opportunities',intraday:'6/6 Intraday Scanner',stockdetail:'Stock Details',fundamental:'Fundamental Scanner',watchlist:'My Watchlist',about:'About TD Stock Scanner'})[p]||'Scanner';$('#moduleBody').innerHTML=({trend:'<b>Free EOD personal scan</b><p>Monthly • Weekly • Daily trend direction from completed candles, using your candle-colour trend-flip rule. Liquidity filter uses 20 completed sessions: HIGH ≥ ₹10 crore, MEDIUM ₹2–10 crore, LOW below ₹2 crore (excluded).</p><p class="muted">This free mode does not include 1H, 15m, 5m breakout or intraday RVOL checks. Those belong to the full 6/6 intraday mode and need a suitable data source.</p><p>Run: GitHub → Actions → TD Stock Scanner - Free EOD Personal Scan → Run workflow. Download the CSV artifact and import it on Home.</p>',breakout:'<b>Breakout scanner • FYERS 5-minute candles</b><p class="muted">Runs on up to 5 saved Watchlist stocks. Uses completed 5-minute candles from 09:15–09:55 and later close confirmation. If the market is closed or the opening window is incomplete, no signal is fabricated.</p><button class="chip active" id="runFyersScan">Run live 5-minute breakout scan</button><div id="liveScanStatus" class="muted" style="margin-top:10px">Connect FYERS and add stocks to Watchlist first.</div><div id="breakoutResults" style="margin-top:12px"></div><details style="margin-top:12px"><summary>Import candle CSV instead</summary><button class="chip" id="downloadBreakoutTemplate">Download CSV template</button><label class="chip" for="breakoutCsv">Import 5m candles CSV</label><input id="breakoutCsv" type="file" accept=".csv,text/csv" hidden></details>','52week':'<div class="td52-progress"><div class="td52-progress-top"><b id="td52ProgressTitle">Preparing scan…</b><button type="button" id="td52ProgressAction" class="chip" onclick="window.TD52Rescan()">⟳ Rescan</button></div><div class="td52-track"><i id="td52ProgressBar"></i></div><div class="td52-progress-bottom"><span id="td52Elapsed">Elapsed: —</span><span id="td52Cache">Cache: —</span></div></div><div class="td52-tabs" id="td52Tabs"><button class="active" type="button" data-52tab="FRESH_BREAKOUT" onclick="window.TD52SelectTab(&quot;FRESH_BREAKOUT&quot;)">Fresh Breakout <b id="td52FreshCount">0</b></button><button type="button" data-52tab="NEAR_BREAKOUT" onclick="window.TD52SelectTab(&quot;NEAR_BREAKOUT&quot;)">Near Breakout <b id="td52NearCount">0</b></button><button type="button" data-52tab="STRONG_TREND" onclick="window.TD52SelectTab(&quot;STRONG_TREND&quot;)">Strong Trend <b id="td52TrendCount">0</b></button><button type="button" data-52tab="ALL_TIME_HIGH" onclick="window.TD52SelectTab(&quot;ALL_TIME_HIGH&quot;)">All-Time High <b id="td52AthCount">0</b></button><button type="button" data-52tab="TOP_10_QUALITY" onclick="window.TD52SelectTab(&quot;TOP_10_QUALITY&quot;)">Top 10 Bullish <b id="td52Top10Count">0</b></button></div><div id="52weekStatus" class="td52-status">Scan automatically starts when this section opens. Qualified stocks appear as checks finish.</div><section class="panel" style="margin:10px 0;padding:12px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>TD Global Alpha · Quality Momentum</b><button type="button" class="chip active" id="runGlobalAlpha">Calculate Global Alpha</button></div><p class="muted" style="font-size:10px;margin:7px 0">Uses Upstox daily candles, MCapital fundamentals, Nifty and mapped NSE sector indices. Missing data stays INCOMPLETE and cannot receive a grade.</p><div id="globalAlphaStatus" class="muted" style="font-size:10px">Ready after the 52W technical scan completes.</div><div id="globalAlphaResults" style="margin-top:10px"></div></section><div class="td52-tools"><input id="td52Search" type="search" class="search" placeholder="Search NSE symbol or company…" aria-label="Search 52-week scan results"><select id="td52Sort" class="chip" aria-label="Sort 52-week results"><option value="score">Sort: Highest score</option><option value="distance">Sort: Nearest to 52W high</option><option value="symbol">Sort: Symbol A–Z</option></select></div><div id="52weekResults" class="td52-results"></div><div id="td52Diagnostics" class="td52-diagnostics"></div><p class="td52-footnote">Scoring: 8 transparent technical factors / 100. All-Time High uses full available lifetime daily history and flags a latest completed session that touches/breaks the previous lifetime high. Missing history is INCOMPLETE, never PASS. ATH history uses Yahoo Finance data and may be unavailable for some symbols.</p>',fundamental:'<b>Fundamental quality filter (11 checks)</b><p>MCapital se annual financials, ratios aur shareholding data automatically fetch hoga. Positional Scanner se stock select karte hi yahan aa jayega. Data EOD/filing based hai, live market feed nahi.</p><div id="fundQueue" class="panel" style="margin:12px 0"></div><div class="td-fundamental-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" class="chip active" data-fundamental-mode="all">All Stocks</button><button type="button" class="chip" data-fundamental-mode="bank">Banking</button><button type="button" class="chip" data-fundamental-mode="other">Other Companies</button></div><div id="fundSummary" class="muted">MCapital data ka intezar hai…</div><div id="fundResults" style="margin-top:12px"></div><p class="muted" style="margin-top:12px">Checks: Sales growth, profit growth aur EPS growth (3Y) &gt;15%; ROCE &gt;15%; ROE &gt;15%; debt/equity &lt;0.5; operating margin &gt;10%; 3 saal ke har saal positive FCF; promoter holding &gt;35%; pledge &lt;5%; P/E comparable peer median se kam OR PEG &lt;1.5. Missing data ko PASS nahi maana jayega.</p><p class="muted">Source: MCapital • Filing and end-of-day data. Public display rights alag se lagu hote hain.</p>',watchlist:'<b>My Watchlist</b><p class="muted">Your saved symbols on this device.</p>',about:'<b>TD Stock Scanner — Version 0.1</b><p>NSE stock screening interface. No broker integration and no automatic orders.</p><p>Data status, timestamp and provider attribution will be shown with every published scan.</p>'})[p]||'';
  if(p==="market"){renderMarketModule();fetchMarketScan();startMarketAutoRefresh();}else{stopMarketAutoRefresh();}
- if(p==="52week")init52WeekModule();
+ if(p==="52week"){setTimeout(()=>{if(page==="52week"){try{init52WeekModule();}catch(error){set52WeekStatus("52W startup error: "+(error.message||String(error)));}}},0);}
  if(p==="positional"){renderPositionalMarketReport();fetchMarketScan();}
  if(p==="swing"){renderLiveStrategy("swing");restoreLiveScanResult("swing");}
  if(p==="breakout")restoreLiveScanResult("breakout");
@@ -844,6 +854,8 @@ function openModule(p){if(page==='dashboard')history.pushState({tdModule:p},'', 
 
 
 let td52Rows=[],td52AthRows=[],td52Diagnostics=[],td52Tab="FRESH_BREAKOUT",td52Busy=false,td52StartedAt=0,td52Query="",td52Sort="score";
+let td52LeaseRetryTimer=null;
+function schedule52WeekLeaseRetry(){if(td52LeaseRetryTimer)return;td52LeaseRetryTimer=setTimeout(()=>{td52LeaseRetryTimer=null;if(page==="52week"&&!td52Busy)run52WeekScan().catch(e=>set52WeekStatus("Scan retry failed: "+(e.message||String(e))));},5000);}
 function render52WeekResults(){
  const out=document.getElementById("52weekResults");if(!out)return;
  const groups=[["FRESH_BREAKOUT","Fresh Breakout"],["NEAR_BREAKOUT","Near Breakout"],["STRONG_TREND","Strong Trend"],["ALL_TIME_HIGH","All-Time High"]];
@@ -957,27 +969,110 @@ window.TD52StockAction=function(button){
 };
 function bind52WeekCategoryTabs(){}
 function bind52WeekStockActions(){}
+function renderGlobalAlphaResults(){
+ const host=$("#globalAlphaResults");if(!host)return;
+ let saved=null;try{saved=JSON.parse(localStorage.getItem("tdss_global_alpha_results_v1")||"null");}catch(e){}
+ const rows=saved&&Array.isArray(saved.rows)?saved.rows:[];
+ const complete=rows.filter(x=>x.complete&&!x.hardReject?.length).sort((a,b)=>(b.score||0)-(a.score||0));
+ const incompleteRows=rows.filter(x=>!x.complete),incomplete=incompleteRows.length,rejected=rows.filter(x=>x.hardReject&&x.hardReject.length).length;
+ const missingCounts={};incompleteRows.forEach(x=>(Array.isArray(x.missing)?x.missing:["unknown"]).forEach(k=>{missingCounts[k]=(missingCounts[k]||0)+1;}));
+ const missingHtml=Object.entries(missingCounts).sort((a,b)=>b[1]-a[1]).map(([k,n])=>'<span style="display:inline-block;margin:3px 5px 3px 0;padding:4px 7px;border:1px solid #34445b;border-radius:7px">'+esc(k.replaceAll("_"," "))+' <b>'+n+'</b></span>').join("");
+ const samples=incompleteRows.filter(x=>x.reason).slice(0,4).map(x=>'<div style="margin-top:5px"><b>'+esc(x.symbol||"Stock")+'</b>: '+esc(x.reason)+'</div>').join("");
+ const regime=saved&&saved.marketRegime?('Nifty '+esc(saved.marketRegime.niftyTrend||"Unavailable")+' • Breadth '+(saved.marketRegime.breadthPct==null?"Unavailable":Number(saved.marketRegime.breadthPct).toFixed(1)+"%")):"Market regime unavailable";
+ host.innerHTML=rows.length?'<div class="muted" style="font-size:10px;margin-bottom:8px">'+complete.length+' complete candidates • '+incomplete+' incomplete • '+rejected+' hard rejected • '+(saved.updated_at?new Date(saved.updated_at).toLocaleString():"")+'</div><div class="panel" style="padding:9px;margin:7px 0"><b style="font-size:10px">Global Alpha data diagnostics</b><div class="muted" style="font-size:9px;margin:5px 0">'+regime+'</div><div style="font-size:9px">'+(missingHtml||"No missing-data groups recorded.")+'</div>'+(samples?'<div class="muted" style="font-size:9px;margin-top:7px"><b>Sample errors</b>'+samples+'</div>':"")+'</div>'+complete.slice(0,50).map((x,i)=>'<article class="result" style="margin:7px 0"><div class="result-top"><div><div class="symbol">#'+(i+1)+' '+esc(x.symbol)+'</div><div class="company">'+esc(x.company||x.symbol)+'</div></div><span class="pill '+(x.grade==="S"||x.grade==="A"?"":"demo")+'">'+esc(x.grade)+' · '+Number(x.score).toFixed(0)+'/100</span></div><div class="metrics"><span>Setup<b>'+esc(x.setup||"—")+'</b></span><span>Sector<b>'+esc(x.sectorIndex||"Unavailable")+'</b></span><span>From 52W high<b>'+Number(x.distHigh||0).toFixed(2)+'%</b></span><span>Volume<b>'+Number(x.volumeRatio||0).toFixed(2)+'x</b></span><span>ATR<b>'+Number(x.atrPct||0).toFixed(2)+'%</b></span><span>Turnover<b>₹'+Number(x.averageTurnoverCr||0).toFixed(2)+' Cr</b></span></div><div class="muted" style="font-size:9px">MCapital: '+esc(x.fundamentalAsOf||"date not supplied")+' • RS and market regime verified</div></article>').join(""):'<div class="muted" style="font-size:10px">No Global Alpha result yet. Complete the 52W scan, then calculate Global Alpha.</div>';
+}
+async function runGlobalAlphaScan(){
+ const button=$("#runGlobalAlpha"),status=$("#globalAlphaStatus");
+ if(!button||button.disabled)return;
+ if(!window.TDGlobalAlphaData||!window.TDGlobalAlpha||!window.TDUpstoxData)throw new Error("Global Alpha data modules are not loaded.");
+ const scanState=(()=>{try{return JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");}catch(e){return null;}})();
+ if(!scanState||scanState.provider!=="UPSTOX"||scanState.in_progress===true||Number(scanState.scanned)!==500||!Array.isArray(scanState.diagnostics)||scanState.diagnostics.length!==500)throw new Error("52W scan snapshot is not fully saved yet. Rescan once; Global Alpha requires 500 saved diagnostics.");
+ const diagnostics=scanState.diagnostics;
+ const base=diagnostics.filter(x=>x&&x.symbol&&!x.error&&x.status!=="INCOMPLETE");
+ if(!base.length)throw new Error("No completed daily candle records available.");
+ button.disabled=true;button.textContent="Calculating…";
+ const breadthRows=base.filter(x=>x.s50!==null&&x.s50!==undefined&&x.close!==null&&x.close!==undefined&&Number.isFinite(Number(x.s50))&&Number.isFinite(Number(x.close))&&Number(x.s50)>0&&Number(x.close)>0);
+ const breadthPct=breadthRows.length?breadthRows.filter(x=>Number(x.close)>Number(x.s50)).length/breadthRows.length*100:null;
+ const from=new Date(Date.now()-420*86400000).toISOString().slice(0,10),to=new Date().toISOString().slice(0,10);
+ let marketRegime;
+ try{
+  const nifty=await window.TDGlobalAlphaData.loadIndexCandles("NIFTY50",from,to);
+  marketRegime=window.TDGlobalAlphaData.marketRegimeFromIndex(nifty,breadthPct);
+ }catch(error){marketRegime={niftyTrend:null,breadthPct:null};}
+ // A manual refresh must recalculate every stock against the latest verified 52W candle set.
+ // Reusing old rows here silently skipped all market, sector and fundamental refreshes.
+ const rows=base.map(()=>null);
+ let next=0,done=0;
+ const save=()=>{try{localStorage.setItem("tdss_global_alpha_results_v1",JSON.stringify({provider:"UPSTOX",updated_at:new Date().toISOString(),scanned:done,total:base.length,rows:rows.filter(Boolean),marketRegime}));}catch(e){}renderGlobalAlphaResults();};
+ const worker=async()=>{while(true){const i=next++;if(i>=base.length)return;if(rows[i])continue;const stock=base[i];try{const candles=await window.TD52ReadCandleCache(stock.symbol);if(!Array.isArray(candles)||candles.length<253)throw new Error("Verified Upstox daily candle cache missing");const result=await window.TDGlobalAlphaData.analyzeStock(stock.symbol,candles,marketRegime);rows[i]={...result,symbol:stock.symbol,company:stock.company||result.company||stock.symbol,averageTurnoverCr:window.TDGlobalAlphaData.turnoverCr(candles)};}catch(error){rows[i]={symbol:stock.symbol,company:stock.company||stock.symbol,status:"INCOMPLETE",complete:false,eligible:false,score:null,grade:"—",missing:["data_fetch"],reason:error.message||String(error)};}done++;if(status)status.textContent="Global Alpha data "+done+"/"+base.length+" • Complete "+rows.filter(x=>x&&x.complete).length+" • Missing data "+rows.filter(x=>x&&!x.complete).length;save();}};
+ try{await Promise.all([worker(),worker()]);save();if(status)status.textContent="Global Alpha complete • "+done+"/"+base.length+" checked • "+rows.filter(x=>x&&x.complete).length+" complete • "+rows.filter(x=>x&&!x.complete).length+" incomplete. Only complete, non-rejected candidates are ranked.";button.textContent="Refresh Global Alpha";}
+ finally{button.disabled=false;if(button.textContent==="Calculating…")button.textContent="Retry Global Alpha";}
+}
 function init52WeekModule(){
  const title=$("#td52ProgressTitle");if(title)title.textContent="Preparing scan…";
- const status=$("#52weekStatus");if(!status)return;
+ const status=document.getElementById("52weekStatus");if(!status)return;
+ set52WeekStatus("Scan startup: preparing selected data provider…");
  try{bind52WeekCategoryTabs();}catch(e){console.error("52W tab binding:",e);set52WeekStatus("Startup warning: "+(e.message||String(e)));}
 
  try{updateFyersConnectionIndicator();}catch(e){console.warn("52W connection indicator:",e);}
- try{const saved=JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");if(saved&&Array.isArray(saved.rows)){td52Rows=saved.rows;td52Diagnostics=Array.isArray(saved.diagnostics)?saved.diagnostics:saved.rows;td52AthRows=Array.isArray(saved.athRows)?saved.athRows:td52Diagnostics.filter(x=>x&&x.atAllTimeHigh===true);render52WeekResults();if(saved.in_progress)set52WeekStatus("Saved partial scan • refreshing remaining stocks…");else set52WeekStatus("Last completed scan: "+new Date(saved.updated_at).toLocaleString()+" • "+saved.scanned+" stocks");}}catch(e){console.warn("52W saved results:",e);}
+ try{const saved=JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");if(saved&&Array.isArray(saved.rows)){td52Rows=saved.rows;td52Diagnostics=Array.isArray(saved.diagnostics)?saved.diagnostics:saved.rows;td52AthRows=(Array.isArray(saved.athRows)?saved.athRows:td52Diagnostics).filter(x=>x&&x.atAllTimeHigh===true&&x.athChecked===true&&x.status!=="INCOMPLETE"&&!x.error);render52WeekResults();if(saved.in_progress)set52WeekStatus("Saved partial scan • refreshing remaining stocks…");else set52WeekStatus("Last completed scan: "+new Date(saved.updated_at).toLocaleString()+" • "+saved.scanned+" stocks");}}catch(e){console.warn("52W saved results:",e);}
  const search=document.getElementById("td52Search");if(search&&!search.dataset.bound){search.dataset.bound="1";search.value=td52Query;search.addEventListener("input",()=>{td52Query=search.value;render52WeekResults();});}
  const sort=document.getElementById("td52Sort");if(sort&&!sort.dataset.bound){sort.dataset.bound="1";sort.value=td52Sort;sort.addEventListener("change",()=>{td52Sort=sort.value;render52WeekResults();});}
+ const alphaButton=$("#runGlobalAlpha");if(alphaButton&&!alphaButton.dataset.bound){alphaButton.dataset.bound="1";alphaButton.addEventListener("click",()=>runGlobalAlphaScan().catch(e=>{const box=$("#globalAlphaStatus");if(box)box.textContent="Global Alpha error: "+(e.message||String(e));const b=$("#runGlobalAlpha");if(b){b.disabled=false;b.textContent="Retry Global Alpha";}}));}renderGlobalAlphaResults();
  if(td52Busy)set52WeekStatus("Automatic pre-scan running • qualified stocks appear as each check completes.");
- else Promise.resolve().then(()=>run52WeekScan()).catch(e=>{td52Busy=false;set52WeekStatus("Scan could not start: "+(e.message||String(e)));});
+ else run52WeekScan().catch(e=>{td52Busy=false;set52WeekStatus("Scan could not start: "+(e.message||String(e)));});
+}
+window.TD52Rescan=function(){if(page!=="52week"||td52Busy)return;run52WeekScan().catch(error=>set52WeekStatus("Scan could not start: "+(error.message||String(error))));};
+const TD52_LEASE_KEY="tdss_52week_scan_lease_v1";
+const TD52_LEASE_MS=60000;
+const TD52_OWNER=(window.crypto&&typeof window.crypto.randomUUID==="function")?window.crypto.randomUUID():"td52-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+function read52Lease(){try{return JSON.parse(localStorage.getItem(TD52_LEASE_KEY)||"null");}catch(e){return null;}}
+function owns52Lease(){const lease=read52Lease();return !!(lease&&lease.owner===TD52_OWNER&&Date.now()-Number(lease.heartbeat||0)<TD52_LEASE_MS);}
+function claim52Lease(force=false){const current=read52Lease();if(!force&&current&&current.owner!==TD52_OWNER&&Date.now()-Number(current.heartbeat||0)<TD52_LEASE_MS)return false;try{localStorage.setItem(TD52_LEASE_KEY,JSON.stringify({owner:TD52_OWNER,heartbeat:Date.now(),runtime:window.TD_BACKGROUND_RUNTIME?"background":"foreground"}));return owns52Lease();}catch(e){return false;}}
+// When Android sends the foreground WebView to the background, relinquish its
+// scan lease immediately. The dedicated native-service WebView can then claim
+// the same-origin lease and continue the checkpointed scan without waiting for
+// the foreground WebView's throttled timers. Never release the service lease.
+if(!window.TD_BACKGROUND_RUNTIME){
+ document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){
+   const lease=read52Lease();
+   if(lease&&lease.owner===TD52_OWNER){try{localStorage.removeItem(TD52_LEASE_KEY);}catch(e){}}
+  }
+ });
+ window.addEventListener("pagehide",()=>{
+  const lease=read52Lease();
+  if(lease&&lease.owner===TD52_OWNER){try{localStorage.removeItem(TD52_LEASE_KEY);}catch(e){}}
+ });
 }
 async function run52WeekScan(){
- if(td52Busy){set52WeekStatus("Automatic 52W pre-scan already running…");return;}td52Busy=true;const prior52=(()=>{try{return JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");}catch(e){return null;}})();const resume52=!!(prior52&&prior52.in_progress&&prior52.updated_at&&new Date(prior52.updated_at).toDateString()===new Date().toDateString());const savedStart=Number(localStorage.getItem("tdss_52week_started_at_v1")||0);td52StartedAt=resume52&&savedStart?savedStart:Date.now();try{localStorage.setItem("tdss_52week_started_at_v1",String(td52StartedAt));}catch(e){}
- // Keep the native wake lock active while the long foreground history scan runs.
- startTDBackgroundScan();
- set52WeekStatus("Starting 52W High Scan… checking FYERS connection and 500-stock NSE shortlist.");updateFyersConnectionIndicator();update52WeekProgress(0,500,null,0,0);
+  const provider="UPSTOX"; // 52W High scanner is explicitly Upstox-only; never silently fall back to FYERS.
+  // The native background WebView is FYERS-only. It must never compete with the foreground Upstox scanner.
+  if(window.TD_BACKGROUND_RUNTIME&&provider==="UPSTOX")return;
+  if(td52Busy){set52WeekStatus("Automatic 52W pre-scan already running…");return;}
+  // Upstox is scanned in this foreground WebView only; take over any stale FYERS-service lease.
+  if(!claim52Lease(provider==="UPSTOX")){set52WeekStatus("Another scanner tab is using the scan slot. Automatically retrying in 5 seconds…");schedule52WeekLeaseRetry();return;}
+ if(td52LeaseRetryTimer){clearTimeout(td52LeaseRetryTimer);td52LeaseRetryTimer=null;}
+ td52Busy=true;
+ const leaseHeartbeat=setInterval(()=>{if(owns52Lease()){try{localStorage.setItem(TD52_LEASE_KEY,JSON.stringify({owner:TD52_OWNER,heartbeat:Date.now()}));}catch(e){}}},10000);
+ const prior52=(()=>{try{return JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");}catch(e){return null;}})();try{for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key&&key.startsWith("tdss_52week_candles_upstox_v1_"))localStorage.removeItem(key);}}catch(e){}const resume52=!!(prior52&&prior52.provider==="UPSTOX"&&prior52.in_progress&&prior52.updated_at&&new Date(prior52.updated_at).toDateString()===new Date().toDateString());const savedStart=Number(localStorage.getItem("tdss_52week_started_at_v1")||0);td52StartedAt=resume52&&savedStart?savedStart:Date.now();try{localStorage.setItem("tdss_52week_started_at_v1",String(td52StartedAt));}catch(e){}
+ // Resolve the selected provider before requesting any native background service.
+ // The native background service is FYERS-session based; Upstox history scans
+ // run in the foreground WebView and must not be gated by a FYERS session.
+  if(provider==="FYERS")startTDBackgroundScan();
+ set52WeekStatus("Starting 52W High Scan… checking "+provider+" data provider and 500-stock NSE shortlist.");updateFyersConnectionIndicator();update52WeekProgress(0,500,null,0,0);
  try{
-  const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
-  if(!/^[a-f0-9]{64}$/.test(session))throw Error("FYERS connected nahi hai. Profile / Connection se FYERS connect karke retry karein.");
-  if(!window.TDLiveScanner||typeof window.TDLiveScanner.history!=="function")throw Error("FYERS history module load nahi hua. App ko close karke dobara open karein.");
+  if(provider==="UPSTOX"){
+   if(!window.TDUpstoxData||typeof window.TDUpstoxData.status!=="function")throw Error("Upstox data adapter load nahi hua. App refresh karein.");
+   const setup=await window.TDUpstoxData.status();
+   if(!setup||!setup.configured)throw Error(setup&&setup.message||"Upstox API setup complete nahi hai.");
+   await window.TDUpstoxData.instrumentMaster();
+   await window.TDUpstoxData.setProvider("UPSTOX");
+  }else{
+   const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
+   if(!/^[a-f0-9]{64}$/.test(session))throw Error("FYERS connected nahi hai. Profile / Connection se FYERS connect karke retry karein.");
+  }
+  if(!window.TDLiveScanner||typeof window.TDLiveScanner.history!=="function")throw Error(provider+" history module load nahi hua. App ko close karke dobara open karein.");
   if(!window.TD52WeekEngine||typeof window.TD52WeekEngine.analyze!=="function")throw Error("52W calculation engine load nahi hua. App update/reopen karein.");
   set52WeekStatus("500-stock NSE 52W shortlist load ho rahi hai…");
   let shortlist500=null;
@@ -995,6 +1090,11 @@ async function run52WeekScan(){
   const priorBySymbol=new Map();if(resume52&&Array.isArray(prior52.diagnostics)){prior52.diagnostics.forEach(x=>{if(x&&x.symbol&&x.status!=="INCOMPLETE")priorBySymbol.set(String(x.symbol).toUpperCase(),x);});}const rows=universe.map(x=>priorBySymbol.get(String(x.symbol).toUpperCase())||null);let next=0,done=rows.filter(Boolean).length,cacheHits=0,cacheMisses=0;update52WeekProgress(done,universe.length,null,0,0);
   const istNow=new Date(),istParts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(istNow),istToday=istParts.find(x=>x.type==="year").value+"-"+istParts.find(x=>x.type==="month").value+"-"+istParts.find(x=>x.type==="day").value;
   const istTime=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}).format(istNow),marketClosed=istTime>="15:30";
+  const TD52_CANDLE_DB="tdss-market-candles-v1";
+  function open52CandleDb(){return new Promise((resolve,reject)=>{if(!window.indexedDB)return reject(new Error("IndexedDB unavailable"));const req=indexedDB.open(TD52_CANDLE_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains("daily"))db.createObjectStore("daily",{keyPath:"symbol"});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error("Candle database open failed"));});}
+  async function read52WeekCandleCache(symbol){const valid=item=>{const candles=item&&item.candles;if(!Array.isArray(candles)||candles.length<253||candles.some(c=>!c||c.completed!==true||!c.date))return null;const dates=candles.map(c=>c.date);if(dates.some((d,i)=>i>0&&d<dates[i-1]))return null;return candles;};try{const db=await open52CandleDb();const item=await new Promise((resolve,reject)=>{const tx=db.transaction("daily","readonly"),req=tx.objectStore("daily").get(symbol);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});db.close();const found=valid(item);if(found)return found;}catch(e){}try{const key="tdss_52week_candles_upstox_v1_"+symbol,item=JSON.parse(localStorage.getItem(key)||"null"),found=valid(item);if(found){const migrated=await save52WeekCandleCache(symbol,found);if(migrated){try{localStorage.removeItem(key);}catch(e){}}return found;}}catch(e){}return null;}
+  window.TD52ReadCandleCache=read52WeekCandleCache;
+  async function save52WeekCandleCache(symbol,candles){if(!Array.isArray(candles)||candles.length<253||candles.some(c=>!c||c.completed!==true))return false;const item={symbol,cacheVersion:3,tradeDate:istToday,lastCompletedDate:candles[candles.length-1].date,savedAt:new Date().toISOString(),candles:candles.slice(-260)};try{const db=await open52CandleDb();await new Promise((resolve,reject)=>{const tx=db.transaction("daily","readwrite");tx.objectStore("daily").put(item);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Candle cache write aborted"));});db.close();return true;}catch(e){console.warn("52W IndexedDB candle cache write failed for "+symbol,e);return false;}}
   async function fetch52WeekHistory(symbol,days,fromOverride){
    if(provider!=="UPSTOX")return window.TDLiveScanner.history(symbol,"D",days,fromOverride);
    const instrumentKey=await window.TDUpstoxData.instrumentKeyFor(symbol);
@@ -1012,17 +1112,19 @@ async function run52WeekScan(){
     return {date,time:"00:00",open,high,low,close,volume,completed:date<today||(date===today&&closed)};
    }).filter(x=>x&&x.completed).sort((a,b)=>a.date.localeCompare(b.date));
   }
-  function read52WeekCandleCache(symbol){try{const item=JSON.parse(localStorage.getItem("tdss_52week_candles_v1_"+symbol)||"null");if(!item||!Array.isArray(item.candles)||item.candles.length<253||item.candles.some(c=>!c||c.completed!==true||!c.date))return null;const dates=item.candles.map(c=>c.date);if(dates.some((d,i)=>i>0&&d<dates[i-1]))return null;return item.candles;}catch(e){return null;}}
-  function save52WeekCandleCache(symbol,candles){if(!Array.isArray(candles)||candles.length<253||candles.some(c=>!c||c.completed!==true))return;try{localStorage.setItem("tdss_52week_candles_v1_"+symbol,JSON.stringify({cacheVersion:2,tradeDate:istToday,lastCompletedDate:candles[candles.length-1].date,savedAt:new Date().toISOString(),candles:candles.slice(-260)}));}catch(e){}}
-  async function worker(){while(true){const i=next++;if(i>=universe.length)return;if(rows[i])continue;const stock=universe[i];try{let candles=read52WeekCandleCache(stock.symbol);if(candles){cacheHits++;const last=candles[candles.length-1];if(marketClosed&&last.date<istToday){const nextDay=new Date(Date.parse(last.date+"T00:00:00Z")+86400000);const fresh=await fetch52WeekHistory(stock.symbol,390,nextDay);if(Array.isArray(fresh)&&fresh.length){const seen=new Set(candles.map(c=>c.date+" "+(c.time||"")));const additions=fresh.filter(c=>!seen.has(c.date+" "+(c.time||""))&&c.date>last.date);candles=[...candles,...additions].sort((a,b)=>(a.date+" "+(a.time||"")).localeCompare(b.date+" "+(b.time||"")));save52WeekCandleCache(stock.symbol,candles);}}}else{cacheMisses++;candles=await fetch52WeekHistory(stock.symbol,390);save52WeekCandleCache(stock.symbol,candles);}if(!Array.isArray(candles)||candles.length<252||candles.some(c=>!c||c.completed!==true))throw new Error("252 completed daily candles unavailable");if(marketClosed&&candles[candles.length-1].date!==istToday)throw new Error("Latest completed daily candle for "+istToday+" is not available yet; cached history was not treated as today's data.");rows[i]={...window.TD52WeekEngine.analyze(candles),symbol:stock.symbol,company:stock.company||stock.name||stock.symbol,atAllTimeHigh:stock.at_all_time_high===true,athChecked:stock.ath_checked===true,athPrice:stock.ath_price,athDate:stock.ath_date,athSessionHigh:stock.ath_session_high,athPreviousHigh:stock.ath_previous_high,athError:stock.ath_error||null};}catch(e){rows[i]={symbol:stock.symbol,company:stock.company||stock.symbol,error:e.message||String(e),status:"INCOMPLETE",atAllTimeHigh:stock.at_all_time_high===true,athChecked:stock.ath_checked===true,athPrice:stock.ath_price,athDate:stock.ath_date,athError:stock.ath_error||null};}done++;td52Diagnostics=rows.filter(Boolean);td52Rows=td52Diagnostics.filter(x=>x.eligible);td52AthRows=td52Diagnostics.filter(x=>x.atAllTimeHigh===true);const counts={FRESH_BREAKOUT:0,NEAR_BREAKOUT:0,STRONG_TREND:0};td52Rows.forEach(x=>{if(counts[x.category]!==undefined)counts[x.category]++;});try{localStorage.setItem("tdss_52week_results_v1",JSON.stringify({updated_at:new Date().toISOString(),scanned:done,eligible:td52Rows.length,counts,rows:td52Rows,diagnostics:td52Diagnostics,athRows:td52AthRows,in_progress:true}));}catch(e){}render52WeekResults();update52WeekProgress(done,universe.length,stock.symbol,cacheHits,cacheMisses);set52WeekStatus("52W scan running • "+done+"/"+universe.length+" checked • "+td52Rows.length+" qualified");}}
+  async function worker(){while(true){if(!owns52Lease())return;const i=next++;if(i>=universe.length)return;if(rows[i])continue;const stock=universe[i];try{let candles=await read52WeekCandleCache(stock.symbol);if(candles){cacheHits++;const last=candles[candles.length-1];if(marketClosed&&last.date<istToday&&new Date(istToday+"T12:00:00+05:30").getDay()>=1&&new Date(istToday+"T12:00:00+05:30").getDay()<=5){const nextDay=new Date(Date.parse(last.date+"T00:00:00Z")+86400000);try{const fresh=await fetch52WeekHistory(stock.symbol,390,nextDay);if(Array.isArray(fresh)&&fresh.length){const seen=new Set(candles.map(c=>c.date+" "+(c.time||"")));const additions=fresh.filter(c=>!seen.has(c.date+" "+(c.time||""))&&c.date>last.date);candles=[...candles,...additions].sort((a,b)=>(a.date+" "+(a.time||"")).localeCompare(b.date+" "+(b.time||"")));await save52WeekCandleCache(stock.symbol,candles);}}catch(refreshError){console.warn("52W latest-session refresh unavailable; using verified completed cache for "+stock.symbol,refreshError);}}}else{cacheMisses++;candles=await fetch52WeekHistory(stock.symbol,390);await save52WeekCandleCache(stock.symbol,candles);}if(!Array.isArray(candles)||candles.length<252||candles.some(c=>!c||c.completed!==true))throw new Error("252 completed daily candles unavailable");rows[i]={...window.TD52WeekEngine.analyze(candles),symbol:stock.symbol,company:stock.company||stock.name||stock.symbol,atAllTimeHigh:stock.at_all_time_high===true,athChecked:stock.ath_checked===true,athPrice:stock.ath_price,athDate:stock.ath_date,athSessionHigh:stock.ath_session_high,athPreviousHigh:stock.ath_previous_high,athError:stock.ath_error||null};}catch(e){rows[i]={symbol:stock.symbol,company:stock.company||stock.symbol,error:e.message||String(e),status:"INCOMPLETE",atAllTimeHigh:stock.at_all_time_high===true,athChecked:stock.ath_checked===true,athPrice:stock.ath_price,athDate:stock.ath_date,athError:stock.ath_error||null};}if(!owns52Lease())return;done++;td52Diagnostics=rows.filter(Boolean);td52Rows=td52Diagnostics.filter(x=>x.eligible);td52AthRows=td52Diagnostics.filter(x=>x&&x.atAllTimeHigh===true&&x.athChecked===true&&x.status!=="INCOMPLETE"&&!x.error);const counts={FRESH_BREAKOUT:0,NEAR_BREAKOUT:0,STRONG_TREND:0};td52Rows.forEach(x=>{if(counts[x.category]!==undefined)counts[x.category]++;});try{localStorage.setItem("tdss_52week_results_v1",JSON.stringify({provider:"UPSTOX",updated_at:new Date().toISOString(),scanned:done,eligible:td52Rows.length,counts,rows:td52Rows,diagnostics:td52Diagnostics,athRows:td52AthRows,in_progress:true}));}catch(e){}render52WeekResults();update52WeekProgress(done,universe.length,stock.symbol,cacheHits,cacheMisses);set52WeekStatus("52W scan running • "+done+"/"+universe.length+" checked • "+td52Rows.length+" qualified");}}
   await Promise.all([worker(),worker(),worker()]);
-  td52Diagnostics=rows.filter(Boolean);td52Rows=td52Diagnostics.filter(x=>x.eligible);td52AthRows=td52Diagnostics.filter(x=>x.atAllTimeHigh===true);const counts={FRESH_BREAKOUT:0,NEAR_BREAKOUT:0,STRONG_TREND:0};td52Rows.forEach(x=>{if(counts[x.category]!==undefined)counts[x.category]++;});
-  const saved={updated_at:new Date().toISOString(),scanned:universe.length,eligible:td52Rows.length,counts,rows:td52Rows,diagnostics:td52Diagnostics,athRows:td52AthRows,in_progress:false};try{localStorage.setItem("tdss_52week_results_v1",JSON.stringify(saved));}catch(e){}
+  if(!owns52Lease())throw Error("52W scan ownership transferred to background runtime; saved progress will resume there.");
+  td52Diagnostics=rows.filter(Boolean);td52Rows=td52Diagnostics.filter(x=>x.eligible);td52AthRows=td52Diagnostics.filter(x=>x&&x.atAllTimeHigh===true&&x.athChecked===true&&x.status!=="INCOMPLETE"&&!x.error);const counts={FRESH_BREAKOUT:0,NEAR_BREAKOUT:0,STRONG_TREND:0};td52Rows.forEach(x=>{if(counts[x.category]!==undefined)counts[x.category]++;});
+  const saved={provider:"UPSTOX",updated_at:new Date().toISOString(),scanned:universe.length,eligible:td52Rows.length,counts,rows:td52Rows,diagnostics:td52Diagnostics,athRows:td52AthRows,in_progress:false};try{localStorage.setItem("tdss_52week_results_v1",JSON.stringify(saved));}catch(e){}
   const incomplete=rows.filter(x=>x&&x.status==="INCOMPLETE").length;const noSetup=rows.filter(x=>x&&!x.eligible&&x.status!=="INCOMPLETE").length;
   update52WeekProgress(universe.length,universe.length,null,cacheHits,cacheMisses);set52WeekStatus("Scan complete • "+universe.length+" stocks checked • "+td52Rows.length+" qualified • "+incomplete+" incomplete • "+noSetup+" no setup");render52WeekResults();
  }catch(e){set52WeekStatus("Scan not completed: "+(e.message||String(e)));}
- finally{td52Busy=false;}
+ finally{clearInterval(leaseHeartbeat);if(owns52Lease()){try{localStorage.removeItem(TD52_LEASE_KEY);}catch(e){}}td52Busy=false;}
 }
+
+// A background WebView retries ownership until it takes over a paused foreground scan.
+if(window.TD_BACKGROUND_RUNTIME){setInterval(()=>{if(!td52Busy&&!owns52Lease())run52WeekScan().catch(e=>set52WeekStatus("Background 52W resume: "+(e.message||String(e))));},15000);}
 
 function downloadCsvTemplate(filename,headers){
  const csv=headers.join(",")+"\n";
@@ -1057,7 +1159,7 @@ async function importIntradayCsv(file){
 }
 
 const MARKET_SCAN_URL="https://raw.githubusercontent.com/tushardhande51-byte/Nse-new-scanner-/td-stock-scanner-v1/td-stock-scanner/data/market-scan-latest.json";
-function loadSavedMarketScan(){try{const x=JSON.parse(localStorage.getItem("tdss_market_scan_v1")||"null");return x&&x.schema_version===1&&Array.isArray(x.stocks)?x:null;}catch(e){return null;}}
+function loadSavedMarketScan(){try{const x=JSON.parse(localStorage.getItem("tdss_market_scan_v1")||"null");return x&&x.schema_version===1&&Number(x.limit)>=500&&Array.isArray(x.stocks)&&x.stocks.length>=500?x:null;}catch(e){return null;}}
 function marketStatusText(){if(!marketData)return "First automated market-wide report is not published yet. The scanner will show results after its first successful run.";const n=marketData.universe_counts||{};return "Updated "+new Date(marketData.generated_at).toLocaleString()+" • Cash "+(n.cash_scanned??"—")+" scanned • Eligible "+(n.cash_eligible??"—")+" • "+(marketData.market_data_source||"Source unavailable");}
 const TREND_SHORTLIST_URL="https://raw.githubusercontent.com/tushardhande51-byte/Nse-new-scanner-/td-stock-scanner-v1/td-stock-scanner/data/trend-shortlist-latest.json";
 const TREND_SHORTLIST_500_URL="https://raw.githubusercontent.com/tushardhande51-byte/Nse-new-scanner-/td-stock-scanner-v1/td-stock-scanner/data/trend-shortlist-500-latest.json";
@@ -1077,20 +1179,34 @@ async function loadAllNSEUniversePanel(force){
 function renderMarketModule(){
  const body=$("#moduleBody");if(!body)return;
  const ready=marketData&&Array.isArray(marketData.stocks)&&marketData.stocks.length>0;
- const shortlistRows=ready?marketData.stocks.slice(0,100):[];
- const shortlistHtml=ready?'<section class="home-section"><div class="section-head"><h2>Intraday ke 100 Shortlisted Stocks</h2><span class="pill">'+shortlistRows.length+' STOCKS</span></div><p class="muted">Ye wahi pre-market Monthly + Weekly + Daily shortlist hai jise Intraday verification use karta hai. List dekhne ke liye expand karein.</p><details id="intradayShortlistDetails"><summary class="chip">View all '+shortlistRows.length+' stocks</summary><div style="overflow-x:auto;margin-top:10px"><table class="data-table" style="width:100%;border-collapse:collapse"><thead><tr><th>#</th><th>Symbol</th><th>Company</th><th>Monthly</th><th>Weekly</th><th>Daily</th></tr></thead><tbody>'+shortlistRows.map((x,i)=>'<tr><td>'+(x.rank||i+1)+'</td><td><b>'+esc(x.symbol||"—")+'</b></td><td>'+esc(x.company||"—")+'</td><td>'+esc(x.monthly||"—")+'</td><td>'+esc(x.weekly||"—")+'</td><td>'+esc(x.daily||"—")+'</td></tr>').join("")+'</tbody></table></div></details></section>':"";
- body.innerHTML='<section class="home-section"><div class="section-head"><h2>Intraday Stock Screener</h2><span class="pill">'+(ready?'100 STOCK SCREENER COMPLETE':'SCREENER LOADING')+'</span></div><p class="muted">'+(ready?'Previous-session Monthly + Weekly + Daily screening is already complete and reused. Opening verification downloads only the required FYERS hourly, 15-minute and 5-minute candles; the previous-day stock list stays hidden.':'Loading and preparing the 100-stock screening universe…')+'</p><div id="marketScreenerStatus" class="muted" style="margin:12px 0">'+(ready?(marketIstTime()<"10:01"?"READY: 100 stocks loaded. Verification 10:01 AM ke baad available hogi.":"READY: 100 stocks loaded. Verify button dabakar scan start karein."):"Waiting for the verified 100-stock report.")+'</div></section>'+
- '<section class="home-section"><div class="section-head"><h2>9:15 AM – 10:01 AM Trend Confirmation</h2></div><p class="muted">FYERS ki 15-minute ki 3 completed candles (09:15, 09:30, 09:45) close hone ke baad 10:01 AM par verification hogi. Existing trend, candle-close direction, liquidity, volume aur movement filters apply rahenge. Missing data ko pass nahi maana jayega.</p><button class="chip active" id="runOpeningTrend">Verify 100 stocks now</button><div id="openingTrendStatus" class="muted" style="margin:10px 0">100 stocks ready. Verification status yahan dikhega.</div><div id="openingTrendResults"></div><div id="trendFolders"></div></section>'+
- '<p class="muted">Sirf verified UP TREND aur DOWN TREND stocks dikhaye jayenge. Pehle 10 stocks visible honge; See More se us direction ke sabhi verified stocks dikhenge. No orders are placed.</p>';
+ const count=ready?Math.min(500,marketData.stocks.length):0;
+ body.innerHTML='<section class="td-intraday-hero">'+
+  '<div class="td-intraday-heading"><div><div class="td-eyebrow">TD STOCK SCANNER</div><h2>Intraday Screener</h2></div><span class="td-ready-pill '+(ready?'is-ready':'is-waiting')+'"><i></i>'+(ready?'READY':'LOADING')+'</span></div>'+
+  '<div class="td-intraday-summary"><div><strong>'+(ready?count.toLocaleString("en-IN"):'—')+'</strong><span>Stocks shortlisted</span></div><div><strong>6/6</strong><span>Trend filters</span></div><div><strong>5m</strong><span>Breakout check</span></div></div>'+
+  '<div class="td-intraday-runbox"><div class="td-run-title">Opening trend verification</div><p>09:15, 09:30 aur 09:45 ki completed candles ke baad stocks verify honge. Sirf confirmed UP TREND aur DOWN TREND results dikhaye jayenge.</p>'+
+  '<button type="button" class="td-verify-button" id="runOpeningTrend" '+(ready&&!marketOpeningBusy?'':'disabled')+'><span>↻</span> '+(marketOpeningBusy?'Verifying…':'Verify '+(ready?count:500)+' stocks')+'</button>'+
+  '<div id="openingTrendStatus" class="td-scan-status">'+(marketOpeningBusy?(marketOpeningStatusMessage||"VERIFICATION RUNNING: Scan background mein continue ho raha hai…"):(marketOpeningStatusMessage||(ready?(marketIstTime()<"10:01"?"500 stocks ready · Verification 10:01 AM ke baad.":"500 stocks ready · Scan shuru karne ke liye button dabayein."):"500-stock shortlist load ho rahi hai…")))+'</div></div>'+
+  '<details class="td-rule-details"><summary>Verification rules</summary><ul><li>Monthly + Weekly + Daily shortlist reused.</li><li>3 completed 15-minute candles verify hoti hain.</li><li>Liquidity, volume, movement aur 5-minute breakout filters apply hote hain.</li><li>Missing data ko pass nahi maana jayega. Koi order place nahi hota.</li></ul></details>'+
+  '</section><div id="openingTrendResults"></div><div id="trendFolders"></div>';
+ const verifyButton=$("#runOpeningTrend");
+ if(verifyButton){
+  verifyButton.addEventListener("click",event=>{
+   event.preventDefault();
+   event.stopPropagation();
+   if(marketOpeningBusy)return;
+   runOpeningTrendVerification(false);
+  });
+ }
  renderOpeningTrendResult();
- body.insertAdjacentHTML("beforeend",shortlistHtml);
- body.insertAdjacentHTML("afterbegin","<section class=\"home-section\" id=\"allNseUniversePanel\"><div class=\"section-head\"><h2>All NSE Live Universe</h2><span class=\"pill\">FYERS STANDARD</span></div><p class=\"muted\" id=\"nseUniverseStatus\">Loading complete NSE equity list…</p><div class=\"metrics\"><span>All NSE symbols<b id=\"nseUniverseCount\">—</b></span><span>Live slots<b id=\"nseWsSymbols\">0 / 100</b></span><span>Rotation queue<b id=\"nseRotationCount\">—</b></span></div><div class=\"metrics\"><span>Socket status<b id=\"nseWsStatus\">DISCONNECTED</b></span><span>Ticks / sec<b id=\"nseWsSpeed\">0</b></span><span>Last tick age<b id=\"nseWsLastTick\">—</b></span></div><button type=\"button\" class=\"chip\" id=\"refreshNseUniverse\">Refresh NSE list</button><p class=\"muted\" id=\"nseWsNote\">FYERS Standard: maximum 100 live symbols at a time. Remaining NSE symbols rotate through the queue; not all NSE shares stream simultaneously.</p></section>");
- loadAllNSEUniversePanel();
+ // Repaint any already-verified matches when returning to Intraday mid-scan (including resumed checkpoint rows).
+ renderTrendFolders();
 }
 let marketShowAllUp=false,marketShowAllDown=false;
 function renderTrendFolders(){
  const host=$("#trendFolders");if(!host)return;
- const result=marketOpeningResult||loadOpeningTrendResult();
+ const provider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
+ const candidate=marketOpeningResult||loadOpeningTrendResult();
+ const result=candidate&&String(candidate.provider||"FYERS").toUpperCase()===provider?candidate:null;
  const matched=result&&Array.isArray(result.rows)?result.rows.filter(x=>x.status==="MATCH"):[];
  const up=matched.filter(x=>String(x.candidate_direction||"").toUpperCase()==="UP").sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0));
  const down=matched.filter(x=>String(x.candidate_direction||"").toUpperCase()==="DOWN").sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0));
@@ -1106,7 +1222,7 @@ function renderTrendFolders(){
    '<div class="metrics"><span>09:15 close<b>'+(opens[0]!=null?"₹"+Number(opens[0]).toFixed(2):"—")+'</b></span><span>09:30 close<b>'+(opens[1]!=null?"₹"+Number(opens[1]).toFixed(2):"—")+'</b></span><span>09:45 close<b>'+(opens[2]!=null?"₹"+Number(opens[2]).toFixed(2):"—")+'</b></span><span>Liquidity<b>'+esc(liq.tier||"—")+'</b></span><span>Session RVOL<b>'+(volume.session_rvol??"—")+'</b></span><span>15m RVOL<b>'+(volume.latest_15m_rvol??"—")+'</b></span></div>'+
    '<div class="td-intraday-card-foot"><span>5m breakout: '+esc(breakout.status||"CONFIRMED")+'</span><svg viewBox="0 0 78 32" width="78" height="32" aria-label="Opening candle close trend"><polyline points="'+points+'" fill="none" stroke="'+tone+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div></article>';
  };
- const section=(label,rows,all,direction)=>'<section class="home-section"><div class="section-head"><h2>'+label+' • '+rows.length+'</h2>'+(rows.length>10?'<button class="text-link" data-market-more="'+direction+'">'+(all?'Show Less':'See More')+'</button>':'')+'</div>'+(rows.length?(all?rows:rows.slice(0,10)).map(card).join(""):'<div class="empty"><b>No confirmed '+label+' stocks</b>Full 6/6 and 5-minute breakout filters have not confirmed any stocks in this direction.</div>')+'</section>';
+ const section=(label,rows,all,direction)=>'<section class="home-section"><div class="section-head"><h2>'+label+' • '+rows.length+'</h2>'+(rows.length>20?'<button class="text-link" data-market-more="'+direction+'">'+(all?'Show Less':'See More')+'</button>':'')+'</div>'+(rows.length?(all?rows:rows.slice(0,20)).map(card).join(""):'<div class="empty"><b>No confirmed '+label+' stocks</b>Full 6/6 and 5-minute breakout filters have not confirmed any stocks in this direction.</div>')+'</section>';
  host.innerHTML=section('🟢 TOP UP TREND',up,marketShowAllUp,'UP')+section('🔴 TOP DOWN TREND',down,marketShowAllDown,'DOWN');
  decorateStockCards(host);
 }
@@ -1116,8 +1232,17 @@ function marketIstDate(){
 function marketIstTime(){
  return new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
 }
+function openingTrendStorageKey(){
+  const provider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
+  return "tdss_opening_trend_"+provider.toLowerCase()+"_v1";
+}
 function loadOpeningTrendResult(){
- try{const x=JSON.parse(localStorage.getItem("tdss_opening_trend_v1")||"null");return x&&x.session_date===marketIstDate()&&Array.isArray(x.rows)?x:null;}catch(e){return null;}
+ try{
+  const key=openingTrendStorageKey();
+  let x=JSON.parse(localStorage.getItem(key)||"null");
+  if(!x&&key==="tdss_opening_trend_fyers_v1")x=JSON.parse(localStorage.getItem("tdss_opening_trend_v1")||"null");
+  return x&&x.session_date===marketIstDate()&&Array.isArray(x.rows)?x:null;
+ }catch(e){return null;}
 }
 function renderOpeningTrendResult(){
  const status=page==="dashboard"?$("#homeOpeningTrendStatus"):$("#openingTrendStatus"),out=page==="dashboard"?$("#homeOpeningTrendResults"):$("#openingTrendResults");
@@ -1125,50 +1250,71 @@ function renderOpeningTrendResult(){
  // Do not overwrite the live STARTING/VERIFYING/FAILED message while a scan
  // is running. Dashboard refreshes and module re-renders call this renderer.
  if(marketOpeningBusy)return;
- const result=marketOpeningResult||loadOpeningTrendResult();
+ const provider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
+ let result=marketOpeningResult||loadOpeningTrendResult();
+ if(result&&String(result.provider||"FYERS").toUpperCase()!==provider)result=null;
  if(!result){
-  status.textContent=marketOpeningStatusMessage||(marketIstTime()<"10:01"?"10:01 AM par 09:15, 09:30 aur 09:45 ki teenon completed 15-minute candles close hone ke baad verification start hogi.":"Intraday verification abhi start nahi hui. FYERS session aur 100-stock shortlist check ho rahi hai.");
+  status.textContent=marketOpeningStatusMessage||(marketIstTime()<"10:01"?"10:01 AM par 09:15, 09:30 aur 09:45 ki teenon completed 15-minute candles close hone ke baad verification start hogi.":provider+" data connection aur 500-stock shortlist check ho rahi hai.");
   out.innerHTML="";
   renderTrendFolders();
   return;
  }
  marketOpeningResult=result;
- status.textContent=(result.quote_fetch_error?"WARNING: FYERS quote batch failed ("+result.quote_fetch_error+"). Candle checks completed, but day-move confirmation remains failed where quote data is missing. • ":"")+"100 Stock Screener Complete • Verified "+result.checked_count+"/"+result.shortlist_count+" • "+new Date(result.updated_at).toLocaleString()+" • "+result.source;
+ status.textContent=result.partial?"VERIFICATION IN PROGRESS • Verified "+result.checked_count+"/"+result.shortlist_count+" • UP "+(result.matched_up_count||0)+" • DOWN "+(result.matched_down_count||0):((result.quote_fetch_error?"WARNING: "+provider+" quote batch failed ("+result.quote_fetch_error+"). Candle checks completed, but day-move confirmation remains failed where quote data is missing. • ":"")+"500 Stock Screener Complete • Verified "+result.checked_count+"/"+result.shortlist_count+" • "+new Date(result.updated_at).toLocaleString()+" • "+result.source);
  out.innerHTML='<div class="stats"><div class="stat"><span>Verified UP</span><strong>'+result.matched_up_count+'</strong></div><div class="stat"><span>Verified DOWN</span><strong>'+result.matched_down_count+'</strong></div><div class="stat"><span>Data errors / no confirmation</span><strong>'+(result.data_error_count+result.no_confirmation_count+result.mismatch_count)+'</strong></div></div>';
  renderTrendFolders();
 }
 async function runOpeningTrendVerification(autoRun=false){
  if(marketOpeningBusy)return;
- const status=page==="dashboard"?$("#homeOpeningTrendStatus"):$("#openingTrendStatus");
- const setStatus=message=>{marketOpeningStatusMessage=message;if(status)status.textContent=message;};
- if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){setStatus("WAITING: 100-stock shortlist load nahi hui. Network check karke Refresh karein.");return;}
+ const statusSelector=()=>page==="dashboard"?"#homeOpeningTrendStatus":"#openingTrendStatus";
+ const setStatus=message=>{marketOpeningStatusMessage=message;const current=document.querySelector(statusSelector());if(current)current.textContent=message;};
+ if(!marketData||!Array.isArray(marketData.stocks)||!marketData.stocks.length){setStatus("WAITING: 500-stock shortlist load nahi hui. Network check karke Refresh karein.");return;}
  if(marketIstTime()<"10:01"){setStatus("WAITING: 10:01 AM ke baad 3 completed 15-minute candles verify hongi.");return;}
- const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
- if(!/^[a-f0-9]{64}$/.test(session)){setStatus("FYERS SESSION INVALID / EXPIRED: Disconnect karke FYERS dobara Connect karein.");marketOpeningAutoAttempted=false;return;}
+ const provider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
+ if(provider==="UPSTOX"){
+  try{
+   const connection=await window.TDUpstoxData.status();
+   if(!connection||!connection.configured)throw new Error(connection&&connection.message||"Upstox connection is not configured.");
+   await window.TDUpstoxData.instrumentMaster();
+  }catch(error){setStatus("UPSTOX CONNECTION ERROR: "+(error.message||"Check private key and server setup."));marketOpeningAutoAttempted=false;return;}
+ }else{
+  const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
+  if(!/^[a-f0-9]{64}$/.test(session)){setStatus("FYERS SESSION INVALID / EXPIRED: Disconnect karke FYERS dobara Connect karein.");marketOpeningAutoAttempted=false;return;}
+ }
  if(autoRun){const saved=loadOpeningTrendResult();if(saved&&saved.auto_run===true){marketOpeningResult=saved;marketOpeningAutoAttempted=true;renderOpeningTrendResult();return;}}
  marketOpeningBusy=true;if(autoRun)marketOpeningAutoAttempted=true;
- // Match the 52-Week scanner: request the native foreground service before
- // starting the long-running Intraday FYERS candle verification.
- startTDBackgroundScan();
- const button=$("#runOpeningTrend");if(button){button.disabled=true;button.textContent="Verifying…";}
- setStatus("STARTING: FYERS connection verified. Background service requested • 100 stocks ke candles load ho rahe hain…");
+ const paintBusy=()=>{const button=document.querySelector("#runOpeningTrend");if(button){button.disabled=true;button.innerHTML="<span>↻</span> Verifying…";}};
+ paintBusy();
+ if(provider==="FYERS")startTDBackgroundScan();
+ setStatus("STARTING: "+provider+" connection verified. 500 stocks ke completed candles load ho rahe hain…");
  try{
   const result=await window.TDLiveScanner.scanOpeningTrend(marketData.stocks,(done,total,row,stats)=>{
    const remaining=Math.max(0,total-done);
    const cache=stats?" • Cache "+stats.cacheHits+" hit / "+stats.cacheMisses+" fetch":"";
-   if(stats&&stats.stage==="quotes")setStatus("FETCHING FYERS QUOTES: "+(stats.quoteDone||0)+"/"+(stats.quoteTotal||total)+" symbols prepared • Stock verification will start next.");
-   else if(stats&&stats.stage==="quotes_error")setStatus("FYERS QUOTE ERROR: "+(stats.error||"Quote request failed")+". Candle checks continue; missing quote will NOT pass day-move filter.");
-   else if(stats&&stats.stage==="candles")setStatus("QUOTES READY • Starting hourly, 15-minute and 5-minute candle checks…");
-   else setStatus("VERIFYING STOCKS: "+done+"/"+total+" complete • "+remaining+" remaining"+cache+(row&&row.error?" • Last error: "+row.error:""));
+   if(stats&&Array.isArray(stats.partialRows)&&done>=20){
+    // Publish the first batch after 20 checks, then refresh after every stock.
+    // This avoids waiting for a large batch (e.g. 125) before showing matches.
+    const partialRows=stats.partialRows;
+    const upCount=partialRows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="UP").length;
+    const downCount=partialRows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="DOWN").length;
+    marketOpeningResult={session_date:marketIstDate(),updated_at:new Date().toISOString(),provider,shortlist_count:total,checked_count:done,matched_up_count:upCount,matched_down_count:downCount,rows:partialRows,partial:true};
+    try{localStorage.setItem(openingTrendStorageKey(),JSON.stringify({...marketOpeningResult,provider:window.TDUpstoxData?.getProvider?.()||"FYERS"}));}catch(e){}
+    renderTrendFolders();
+   }
+   if(stats&&stats.stage==="quotes")setStatus("FETCHING "+provider+" QUOTES: "+(stats.quoteDone||0)+"/"+(stats.quoteTotal||total)+" symbols prepared • Stock verification will start next.");
+   else if(stats&&stats.stage==="quotes_error")setStatus(provider+" QUOTE ERROR: "+(stats.error||"Quote request failed")+". Candle checks continue; missing quote will NOT pass day-move filter.");
+   else if(stats&&stats.stage==="candles")setStatus(provider+" QUOTES READY • Starting hourly, 15-minute and 5-minute candle checks…");
+   else setStatus("VERIFYING STOCKS: "+done+"/"+total+" complete • "+remaining+" remaining • UP "+(marketOpeningResult?.matched_up_count||0)+" • DOWN "+(marketOpeningResult?.matched_down_count||0)+cache+(row&&row.error?" • Last error: "+row.error:""));
   });
   result.auto_run=!!autoRun;
+  result.provider=provider;
   marketOpeningResult=result;
-  try{localStorage.setItem("tdss_opening_trend_v1",JSON.stringify(result));}catch(e){}
+  try{localStorage.setItem(openingTrendStorageKey(),JSON.stringify(result));}catch(e){}
   renderOpeningTrendResult();
  }catch(error){
   marketOpeningAutoAttempted=false;
   setStatus("VERIFICATION FAILED: "+(error.message||"Unknown error")+". Retry karein; filters unchanged hain.");
- }finally{marketOpeningBusy=false;if(button){button.disabled=false;button.textContent="Verify 100 stocks now";}}
+ }finally{marketOpeningBusy=false;const button=document.querySelector("#runOpeningTrend");if(button){button.disabled=false;button.innerHTML="<span>↻</span> Verify "+Math.min(500,marketData?.stocks?.length||500)+" stocks";}setStatus(marketOpeningStatusMessage||"Verification finished.");}
 }
 function maybeAutoRunOpeningTrend(){
  if(marketOpeningBusy||marketOpeningAutoAttempted)return;
@@ -1183,9 +1329,12 @@ function maybeAutoRunOpeningTrend(){
    return;
   }
  }
- const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
- if(!/^[a-f0-9]{64}$/.test(session)){
-  marketOpeningStatusMessage="FYERS session token missing/invalid. FYERS ko Disconnect karke dobara Connect karein.";
+ const provider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
+ const ready=provider==="UPSTOX"
+  ?/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_upstox_app_session_v1")||"")
+  :/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"");
+ if(!ready){
+  marketOpeningStatusMessage=provider==="UPSTOX"?"Upstox session missing. Connect Upstox securely first.":"FYERS session token missing/invalid. FYERS ko Disconnect karke dobara Connect karein.";
   const status=page==="dashboard"?$("#homeOpeningTrendStatus"):$("#openingTrendStatus");if(status)status.textContent=marketOpeningStatusMessage;
   return;
  }
@@ -1196,26 +1345,33 @@ function maybeAutoRunOpeningTrend(){
 async function fetchMarketScan(){
  if(marketRefreshBusy)return;marketRefreshBusy=true;
  try{
-  const r=await fetch(TREND_SHORTLIST_URL+"?v="+Date.now(),{cache:"no-store"});
-  if(!r.ok)throw Error("Previous-day report not published yet");
-  const next=await r.json();
-  if(next.schema_version!==1||!Array.isArray(next.stocks))throw Error("Trend shortlist format is invalid");
+  const [r100,r500]=await Promise.all([
+   fetch(TREND_SHORTLIST_URL+"?v="+Date.now(),{cache:"no-store"}),
+   fetch(TREND_SHORTLIST_500_URL+"?v="+Date.now(),{cache:"no-store"})
+  ]);
+  if(!r100.ok||!r500.ok)throw Error("Current 500-stock report abhi publish nahi hua. Previous-day report refresh hone ka wait karein.");
+  const [latest100,next]=await Promise.all([r100.json(),r500.json()]);
+  if(latest100.schema_version!==1||!Array.isArray(latest100.stocks)||next.schema_version!==1||!Array.isArray(next.stocks))throw Error("Trend shortlist format is invalid");
+  if(String(next.last_completed_session||"")!==String(latest100.last_completed_session||"")||Number(next.limit)<500||next.stocks.length<500)throw Error("500-stock shortlist latest market session se match nahi karti. Stale ya incomplete report ko scan nahi kiya jayega.");
   marketData=next;
-  if(/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))startFyersLiveSocket();try{localStorage.setItem("tdss_market_scan_v1",JSON.stringify(next));}catch(e){}
+  if((window.TDUpstoxData?.getProvider?.()||"FYERS")==="FYERS"&&/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))startFyersLiveSocket();try{localStorage.setItem("tdss_market_scan_v1",JSON.stringify(next));}catch(e){}
   if(page==="market"){renderMarketModule();refreshMarketLiveQuotes();}else if(page==="positional"){renderPositionalMarketReport();}else{renderHomeMarketLive();refreshMarketLiveQuotes();}maybeAutoRunOpeningTrend();
  }catch(e){
   if(!marketData)marketData=loadSavedMarketScan();
-  if(page==="market")renderMarketModule();
-  else if(page==="positional")renderPositionalMarketReport();
+  if(page==="market"){
+   renderMarketModule();
+   const st=$("#marketScreenerStatus");if(st)st.textContent="500-stock shortlist unavailable: "+(e.message||"Network error")+". Current report publish hone ke baad Refresh karein.";
+   const opening=$("#openingTrendStatus");if(opening)opening.textContent="Waiting for a current, complete 500-stock shortlist.";
+  }else if(page==="positional")renderPositionalMarketReport();
   else if(page==="dashboard"){
    if(marketData)renderHomeMarketLive();
-   else{const st=$("#homeMarketLiveStatus");if(st)st.textContent="NSE 100 shortlist load failed: "+(e.message||"Network error")+". Internet connection check karke retry karein.";}
+   else{const st=$("#homeMarketLiveStatus");if(st)st.textContent="NSE 500 shortlist load failed: "+(e.message||"Network error")+". Internet connection check karke retry karein.";}
   }
  }
  finally{marketRefreshBusy=false;}
 }
-function renderMarketLiveSnapshot(){const status=page==="dashboard"?$("#homeMarketLiveStatus"):$("#marketLiveStatus"),out=page==="dashboard"?$("#homeMarketLiveResults"):$("#marketLiveResults");if(!status||!out||!marketLiveSnapshot)return;const r=marketLiveSnapshot;status.textContent="FYERS live quote snapshot • "+r.received_count+"/"+r.requested_count+" quotes • updated "+new Date(r.updated_at).toLocaleTimeString()+" • refresh every 60 seconds";const cards=r.rows.filter(x=>x.quote).map(x=>{const q=x.quote,color=x.direction==="UP"?"var(--green)":x.direction==="DOWN"?"var(--red)":"var(--muted)";return '<article class="result"><div class="result-top"><b>'+esc(x.symbol)+'</b><span class="pill" style="color:'+color+';background:transparent;border:1px solid '+color+'">'+esc(x.direction)+'</span></div><div class="metrics"><span>Live LTP<b>₹'+Number(q.lp).toFixed(2)+'</b></span><span>Change<b>'+(Number.isFinite(Number(q.chp))?Number(q.chp).toFixed(2)+"%":"—")+'</b></span><span>Previous close<b>₹'+Number(x.previous_close).toFixed(2)+'</b></span></div><button class="stock-chat-btn" type="button" data-stock-chat="'+esc(x.symbol)+'">Chat</button></article>';}).join("");out.innerHTML="<div class=\"stats\"><div class=\"stat\"><span>Live UP</span><strong>"+r.up_count+"</strong></div><div class=\"stat\"><span>Live DOWN</span><strong>"+r.down_count+"</strong></div><div class=\"stat\"><span>Quote errors</span><strong>"+r.error_count+"</strong></div></div>"+(cards||"<div class=\"empty\">No live quotes received. Check FYERS connection.</div>");renderTrendFolders();}
-async function refreshMarketLiveQuotes(){if(marketLiveBusy||!["dashboard","market"].includes(page)||document.visibilityState!=="visible")return;const status=page==="dashboard"?$("#homeMarketLiveStatus"):$("#marketLiveStatus");if(!status)return;const stocks=marketData&&Array.isArray(marketData.stocks)?marketData.stocks.slice(0,100):[];if(!stocks.length){status.textContent="100-stock shortlist not loaded; live monitor waiting.";return;}if(!/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"")){status.textContent="NO_LIVE_FEED • Connect FYERS to start 60-second live monitoring.";return;}marketLiveBusy=true;status.textContent="Fetching live quotes for "+stocks.length+" stocks…";try{const quotes=await window.TDLiveScanner.quoteMany(stocks),bySymbol=new Map(quotes.map(x=>[x.symbol,x]));const rows=stocks.map(item=>{const symbol=String(item.symbol||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,""),hit=bySymbol.get(symbol),q=hit&&hit.quote,previous=Number(item.close),ltp=q?Number(q.lp):NaN,direction=Number.isFinite(ltp)&&Number.isFinite(previous)?(ltp>previous?"UP":ltp<previous?"DOWN":"FLAT"):"NO_DATA";return {symbol,company:item.company||symbol,previous_close:previous,direction,quote:q,error:hit&&hit.error||null};});marketLiveSnapshot={updated_at:new Date().toISOString(),requested_count:stocks.length,received_count:rows.filter(x=>x.quote).length,error_count:rows.filter(x=>!x.quote).length,up_count:rows.filter(x=>x.direction==="UP").length,down_count:rows.filter(x=>x.direction==="DOWN").length,rows};renderMarketLiveSnapshot();}catch(error){status.textContent="NO_LIVE_FEED • "+(error.message||"FYERS quote request failed");}finally{marketLiveBusy=false;}}
+function renderMarketLiveSnapshot(){const status=page==="dashboard"?$("#homeMarketLiveStatus"):$("#marketLiveStatus"),out=page==="dashboard"?$("#homeMarketLiveResults"):$("#marketLiveResults");if(!status||!out||!marketLiveSnapshot)return;const r=marketLiveSnapshot;status.textContent=(r.provider||"Selected broker")+" live quote snapshot • "+r.received_count+"/"+r.requested_count+" quotes • updated "+new Date(r.updated_at).toLocaleTimeString()+" • refresh every 60 seconds";const cards=r.rows.filter(x=>x.quote).map(x=>{const q=x.quote,color=x.direction==="UP"?"var(--green)":x.direction==="DOWN"?"var(--red)":"var(--muted)";return '<article class="result"><div class="result-top"><b>'+esc(x.symbol)+'</b><span class="pill" style="color:'+color+';background:transparent;border:1px solid '+color+'">'+esc(x.direction)+'</span></div><div class="metrics"><span>Live LTP<b>₹'+Number(q.lp).toFixed(2)+'</b></span><span>Change<b>'+(Number.isFinite(Number(q.chp))?Number(q.chp).toFixed(2)+"%":"—")+'</b></span><span>Previous close<b>₹'+Number(x.previous_close).toFixed(2)+'</b></span></div><button class="stock-chat-btn" type="button" data-stock-chat="'+esc(x.symbol)+'">Chat</button></article>';}).join("");out.innerHTML="<div class=\"stats\"><div class=\"stat\"><span>Live UP</span><strong>"+r.up_count+"</strong></div><div class=\"stat\"><span>Live DOWN</span><strong>"+r.down_count+"</strong></div><div class=\"stat\"><span>Quote errors</span><strong>"+r.error_count+"</strong></div></div>"+(cards||"<div class=\"empty\">No live quotes received. Check FYERS connection.</div>");renderTrendFolders();}
+async function refreshMarketLiveQuotes(){if(marketLiveBusy||!["dashboard","market"].includes(page)||document.visibilityState!=="visible")return;const status=page==="dashboard"?$("#homeMarketLiveStatus"):$("#marketLiveStatus");if(!status)return;const stocks=marketData&&Array.isArray(marketData.stocks)?marketData.stocks.slice(0,100):[];if(!stocks.length){status.textContent="500-stock shortlist not loaded; live monitor waiting.";return;}const provider=window.TDUpstoxData?.getProvider?.()||"FYERS";const ready=provider==="UPSTOX"?/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_upstox_app_session_v1")||""):/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"");if(!ready){status.textContent="NO_LIVE_FEED • Connect "+provider+" to start 60-second live monitoring.";return;}marketLiveBusy=true;status.textContent="Fetching live quotes for "+stocks.length+" stocks…";try{const quotes=await window.TDLiveScanner.quoteMany(stocks),bySymbol=new Map(quotes.map(x=>[x.symbol,x]));const rows=stocks.map(item=>{const symbol=String(item.symbol||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,""),hit=bySymbol.get(symbol),q=hit&&hit.quote,previous=Number(item.close),ltp=q?Number(q.lp):NaN,direction=Number.isFinite(ltp)&&Number.isFinite(previous)?(ltp>previous?"UP":ltp<previous?"DOWN":"FLAT"):"NO_DATA";return {symbol,company:item.company||symbol,previous_close:previous,direction,quote:q,error:hit&&hit.error||null};});marketLiveSnapshot={updated_at:new Date().toISOString(),requested_count:stocks.length,received_count:rows.filter(x=>x.quote).length,error_count:rows.filter(x=>!x.quote).length,up_count:rows.filter(x=>x.direction==="UP").length,down_count:rows.filter(x=>x.direction==="DOWN").length,rows};renderMarketLiveSnapshot();}catch(error){status.textContent="NO_LIVE_FEED • "+(error.message||"FYERS quote request failed");}finally{marketLiveBusy=false;}}
 function stopMarketAutoRefresh(){if(marketRefreshTimer){clearInterval(marketRefreshTimer);marketRefreshTimer=null;}if(marketOpeningTimer){clearInterval(marketOpeningTimer);marketOpeningTimer=null;}if(marketLiveTimer){clearInterval(marketLiveTimer);marketLiveTimer=null;}}
 function startMarketAutoRefresh(){stopMarketAutoRefresh();marketRefreshTimer=setInterval(()=>{if(["dashboard","market"].includes(page)&&document.visibilityState==="visible")fetchMarketScan();},300000);marketOpeningTimer=setInterval(maybeAutoRunOpeningTrend,15000);refreshMarketLiveQuotes();marketLiveTimer=setInterval(()=>{if(["dashboard","market"].includes(page))refreshMarketLiveQuotes();},60000);maybeAutoRunOpeningTrend();}
 function renderHomeMarketLive(){renderMarketLiveSnapshot();renderOpeningTrendResult();}
@@ -1248,7 +1404,7 @@ function renderEodStrategy(kind){
 
 function renderPositionalMarketReport(){
  const body=$("#moduleBody");if(!body)return;
- const result=window.TDLiveScanner?.loadPositionalResult?.()||null;
+ const result=window.TDLiveScanner?.loadPositionalResult?.()||window.TDLiveScanner?.loadPositionalProgress?.()||null;
  const rows=result&&Array.isArray(result.rows)?result.rows:[];
  const completedRows=rows.filter(x=>x&&typeof x==="object");
  const passed=completedRows.filter(x=>x.eligible===true).sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0)||(Number(a.risk_pct)||99)-(Number(b.risk_pct)||99));
@@ -1258,8 +1414,8 @@ function renderPositionalMarketReport(){
  const visible=passed.slice(0,window.tdPositionalVisibleCount);
  const compact=x=>'<button type="button" class="td-pos-stock-row" data-positional-stock="'+esc(x.symbol)+'"><span class="td-pos-stock-main"><b>'+esc(x.symbol)+'</b><small>'+esc(x.company||"")+'</small></span><span class="td-pos-stock-price">'+(x.latest_close==null?'—':'₹'+Number(x.latest_close).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}))+'</span><span class="td-pos-stock-meta"><b>'+((x.score??"—")+'/6')+'</b><small>Score</small></span><span class="td-pos-stock-risk"><b>'+(x.risk_pct==null?'—':Number(x.risk_pct).toFixed(2)+'%')+'</b><small>'+esc(x.risk_bucket||"UNKNOWN")+'</small></span><span class="td-pos-stock-chevron">›</span></button>';
  const card=x=>'<article class="result"><div class="result-top"><div><div class="symbol">'+esc(x.symbol)+'</div><div class="company">'+esc(x.company||"")+'</div></div><span class="pill '+(x.eligible?'':'demo')+'">'+(x.eligible?'ELIGIBLE':'NOT ELIGIBLE')+'</span></div><div class="metrics"><span>Score<b>'+(x.score??"—")+'/6</b></span><span>Latest close<b>'+(x.latest_close==null?'—':'₹'+Number(x.latest_close).toFixed(2))+'</b></span><span>Risk<b>'+(x.risk_pct==null?'—':Number(x.risk_pct).toFixed(2)+'%')+'</b></span><span>Risk bucket<b>'+esc(x.risk_bucket||"UNKNOWN")+'</b></span><span>Stop loss<b>'+(x.stop_loss==null?'—':'₹'+Number(x.stop_loss).toFixed(2))+'</b></span></div><div class="check-list">'+Object.entries(x.checks||{}).map(([k,v])=>'<div class="check-row"><span>'+esc(k.replace(/_/g," "))+'</span><b class="'+(v?'check-pass':'check-fail')+'">'+(v?'✓ PASS':'✕ FAIL')+'</b></div>').join("")+'</div>'+(x.missing_inputs?.length?'<p class="muted">'+esc(x.missing_inputs.join(" · "))+'</p>':'')+'</article>';
- body.innerHTML='<div class="td-positional-head"><div><b>Positional Scanner</b><small>FYERS completed Daily + Weekly candles · 5–20 trading days · Weekly + Daily mandatory · minimum 5/6</small></div><span class="td-live-pill">● FYERS</span></div><div class="stats"><div class="stat"><span>NSE shortlist</span><strong>'+(result?.shortlist_count??(marketData?.stocks?.length||0))+'</strong></div><div class="stat"><span>FYERS scanned</span><strong>'+(result?.scanned??"—")+'</strong></div><div class="stat"><span>Eligible</span><strong>'+passed.length+'</strong></div></div><div id="positionalReportStatus" class="muted td-positional-status">'+(result?(result.status==="running"?'Scan progress saved · '+(result.scanned||0)+'/'+(result.shortlist_count||100)+' stocks · Resume scan to continue':'FYERS candles · '+esc(generated)+' · '+(result.data_errors||0)+' data errors'):'FYERS scan not run yet. Connect FYERS, then scan the NSE shortlist.')+'</div><button class="chip active" id="runPositionalFyers">'+(result&&result.status==="running"?'Resume FYERS Positional Scan':'Run FYERS Positional Scan')+'</button><div class="section-head"><h3>Eligible setups · '+passed.length+'</h3><span class="td-filter-note">Score first · lower risk next</span></div><div id="positionalEligibleRows" class="td-pos-stock-list">'+(visible.map(compact).join("")||'<div class="empty">Run FYERS scan to check the NSE shortlist.</div>')+'</div>'+(passed.length>visible.length?'<button type="button" id="positionalSeeMore" class="td-see-more">See More · '+(passed.length-visible.length)+' stocks</button>':'')+'<details style="margin-top:16px"><summary>Show not eligible / incomplete ('+failed.length+')</summary><div style="margin-top:10px">'+(failed.map(card).join("")||'<div class="empty">No failed rows</div>')+'</div></details><p class="muted">Tap any eligible stock to open its details, checks, chart and Fundamental option. Price/trend/volume checks use FYERS historical candles. Market closed: last completed candles are evaluated. No automatic orders.</p>';
- const btn=$("#runPositionalFyers");if(btn)btn.addEventListener("click",async()=>{btn.disabled=true;const st=$("#positionalReportStatus");if(st)st.textContent="FYERS se NSE shortlist ke completed Daily + Weekly candles scan ho rahe hain…";try{startTDBackgroundScan();const universe=(marketData?.stocks||[]).slice(0,100);const r=await window.TDLiveScanner.scanPositionalUniverse(universe,(done,total)=>{if(st)st.textContent="FYERS Positional scan: "+done+"/"+total+" stocks checked…";});window.TDLiveScanner.savePositionalResult(r);window.tdPositionalVisibleCount=10;renderPositionalMarketReport();}catch(e){if(st)st.textContent="FYERS scan error: "+(e.message||"Unavailable");}finally{if(btn.isConnected)btn.disabled=false;}});
+ const selectedProvider=window.TDUpstoxData?.getProvider?.()||"FYERS";body.innerHTML='<div class="td-positional-head"><div><b>Positional Scanner</b><small>'+selectedProvider+' completed Daily + Weekly candles · 5–20 trading days · Weekly + Daily mandatory · minimum 5/6</small></div><span class="td-live-pill">● '+selectedProvider+'</span></div><div class="stats"><div class="stat"><span>NSE shortlist</span><strong>'+(result?.shortlist_count??(marketData?.stocks?.length||0))+'</strong></div><div class="stat"><span>'+selectedProvider+' scanned</span><strong>'+(result?.scanned??"—")+'</strong></div><div class="stat"><span>Eligible</span><strong>'+passed.length+'</strong></div></div><div id="positionalReportStatus" class="muted td-positional-status">'+(result?(result.status==="running"?'Scan progress saved · '+(result.scanned||0)+'/'+(result.shortlist_count||100)+' stocks · Resume scan to continue':selectedProvider+' candles · '+esc(generated)+' · '+(result.data_errors||0)+' data errors'):selectedProvider+' scan not run yet. Connect '+selectedProvider+', then scan the NSE shortlist.')+'</div><button class="chip active" id="runPositionalFyers">'+(result&&result.status==="running"?'Resume '+selectedProvider+' Positional Scan':'Run '+selectedProvider+' Positional Scan')+'</button><div class="section-head"><h3>Eligible setups · '+passed.length+'</h3><span class="td-filter-note">Score first · lower risk next</span></div><div id="positionalEligibleRows" class="td-pos-stock-list">'+(visible.map(compact).join("")||'<div class="empty">Run '+selectedProvider+' scan to check the NSE shortlist.</div>')+'</div>'+(passed.length>visible.length?'<button type="button" id="positionalSeeMore" class="td-see-more">See More · '+(passed.length-visible.length)+' stocks</button>':'')+'<details style="margin-top:16px"><summary>Show not eligible / incomplete ('+failed.length+')</summary><div style="margin-top:10px">'+(failed.map(card).join("")||'<div class="empty">No failed rows</div>')+'</div></details><p class="muted">Tap any eligible stock to open its details, checks, chart and Fundamental option. Price/trend/volume checks use '+selectedProvider+' historical candles. Market closed: last completed candles are evaluated. No automatic orders.</p>';
+ const btn=$("#runPositionalFyers");if(btn)btn.addEventListener("click",async()=>{btn.disabled=true;const provider=window.TDUpstoxData?.getProvider?.()||"FYERS";const st=$("#positionalReportStatus");if(st)st.textContent=provider+" se NSE shortlist ke completed Daily + Weekly candles scan ho rahe hain…";try{if(provider==="FYERS")startTDBackgroundScan();const universe=(marketData?.stocks||[]).slice(0,100);const r=await window.TDLiveScanner.scanPositionalUniverse(universe,(done,total)=>{if(st)st.textContent=provider+" Positional scan: "+done+"/"+total+" stocks checked…";});window.TDLiveScanner.savePositionalResult(r);window.tdPositionalVisibleCount=10;renderPositionalMarketReport();}catch(e){if(st)st.textContent=provider+" scan error: "+(e.message||"Unavailable");}finally{if(btn.isConnected)btn.disabled=false;}});
  const more=$("#positionalSeeMore");if(more)more.addEventListener("click",()=>{window.tdPositionalVisibleCount+=10;renderPositionalMarketReport();});
  body.querySelectorAll("[data-positional-stock]").forEach(row=>row.addEventListener("click",()=>openPositionalStockDetail(row.dataset.positionalStock)));
 }
@@ -1269,7 +1425,7 @@ function openPositionalStockDetail(symbol){
  if(!x)return;
  const body=$("#moduleBody");if(!body)return;
  const checks=Object.entries(x.checks||{}).map(([k,v])=>'<div class="check-row"><span>'+esc(k.replace(/_/g," "))+'</span><b class="'+(v?'check-pass':'check-fail')+'">'+(v?'✓ PASS':'✕ FAIL')+'</b></div>').join("");
- body.innerHTML='<div class="td-pos-detail-head"><button type="button" id="backToPositional" class="chip">← Back to Stocks</button><span class="pill">ELIGIBLE</span></div><div class="td-pos-detail-card"><h2>'+esc(x.symbol)+'</h2><p class="company">'+esc(x.company||"")+'</p><strong class="td-pos-detail-price">'+(x.latest_close==null?'—':'₹'+Number(x.latest_close).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}))+'</strong><div class="metrics"><span>Score<b>'+(x.score??"—")+'/6</b></span><span>Risk<b>'+(x.risk_pct==null?'—':Number(x.risk_pct).toFixed(2)+'%')+'</b></span><span>Risk bucket<b>'+esc(x.risk_bucket||"UNKNOWN")+'</b></span><span>Stop loss<b>'+(x.stop_loss==null?'—':'₹'+Number(x.stop_loss).toFixed(2))+'</b></span></div></div><div class="td-pos-detail-actions"><button type="button" id="openPositionalChart" class="chip active">▥ View Chart</button><button type="button" id="addPositionalFundamental" class="chip active">＋ Fundamental</button></div><div class="section-head"><h3>Scanner Parameters</h3><span class="muted">'+(x.score??"—")+'/6 passed</span></div><div class="check-list">'+checks+'</div>'+(x.missing_inputs?.length?'<p class="muted">'+esc(x.missing_inputs.join(" · "))+'</p>':'')+'<p class="muted">Chart uses FYERS completed candles. Fundamental opens the existing TD 11-check analysis; verified financial data is required before a pass/fail score can be calculated.</p>';
+ body.innerHTML='<div class="td-pos-detail-head"><button type="button" id="backToPositional" class="chip">← Back to Stocks</button><span class="pill">ELIGIBLE</span></div><div class="td-pos-detail-card"><h2>'+esc(x.symbol)+'</h2><p class="company">'+esc(x.company||"")+'</p><strong class="td-pos-detail-price">'+(x.latest_close==null?'—':'₹'+Number(x.latest_close).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}))+'</strong><div class="metrics"><span>Score<b>'+(x.score??"—")+'/6</b></span><span>Risk<b>'+(x.risk_pct==null?'—':Number(x.risk_pct).toFixed(2)+'%')+'</b></span><span>Risk bucket<b>'+esc(x.risk_bucket||"UNKNOWN")+'</b></span><span>Stop loss<b>'+(x.stop_loss==null?'—':'₹'+Number(x.stop_loss).toFixed(2))+'</b></span></div></div><div class="td-pos-detail-actions"><button type="button" id="openPositionalChart" class="chip active">▥ View Chart</button><button type="button" id="addPositionalFundamental" class="chip active">＋ Fundamental</button></div><div class="section-head"><h3>Scanner Parameters</h3><span class="muted">'+(x.score??"—")+'/6 passed</span></div><div class="check-list">'+checks+'</div>'+(x.missing_inputs?.length?'<p class="muted">'+esc(x.missing_inputs.join(" · "))+'</p>':'')+'<p class="muted">Chart uses the selected broker completed candles. Fundamental opens the existing TD 11-check analysis; verified financial data is required before a pass/fail score can be calculated.</p>';
  $("#backToPositional").addEventListener("click",renderPositionalMarketReport);
  $("#openPositionalChart").addEventListener("click",()=>window.TDStockChart?.openChart?.(x.symbol,"POSITIONAL"));
  $("#addPositionalFundamental").addEventListener("click",()=>window.dispatchEvent(new CustomEvent("td:fundamental",{detail:{symbol:x.symbol,company:x.company||x.symbol}})));
@@ -1572,7 +1728,7 @@ document.querySelectorAll("button[data-filter]").forEach(control=>control.addEve
  document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===control));
  render();
 }));
-document.querySelectorAll("button[data-tab]").forEach(control=>control.addEventListener("click",()=>openModule(control.dataset.tab)));
+// Tab buttons are handled by the delegated document click listener above. Avoid opening a module twice.
 document.querySelectorAll("[data-home-tab]").forEach(control=>control.addEventListener("click",()=>{document.querySelectorAll("[data-home-tab]").forEach(x=>x.classList.toggle("active",x===control));showPage("dashboard",document.querySelector('nav [data-page="dashboard"]'));}));
 document.querySelector("[data-tools-more]")?.addEventListener("click",()=>document.querySelector(".quick-tools")?.scrollIntoView({behavior:"smooth",block:"center"}));
 document.querySelectorAll("nav button[data-page]").forEach(control=>control.addEventListener("click",()=>showPage(control.dataset.page,control)));
@@ -1672,6 +1828,29 @@ function updateFyersConnectionIndicator(){
  return connected;
 }
 
+window.handleUpstoxHandoff=async function(code,apiOrigin){
+ try{
+  if(!/^[a-f0-9]{64}$/.test(String(code||"")))throw new Error("Invalid Upstox return link");
+  let apiBase=(window.location.hostname==="localhost"||window.location.hostname==="127.0.0.1")?"https://td-stock-scanner-git-td-global-alpha-ae2f6d-tushardhande51-byte.vercel.app":window.location.origin;try{const candidate=new URL(String(apiOrigin||""));if(candidate.protocol==="https:"&&/^td-stock-scanner(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(candidate.hostname))apiBase=candidate.origin;}catch(e){}
+  const response=await fetch(apiBase+"/api/upstox/app-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})});
+  const data=await response.json();
+  if(!response.ok||!data.ok||!/^[a-f0-9]{64}$/.test(String(data.session||"")))throw new Error(data.error||"Secure Upstox connection failed");
+  localStorage.setItem("tdss_upstox_app_session_v1",data.session);
+  document.getElementById("tdBrokerPicker")?.classList.remove("hidden");
+  document.getElementById("tdUpstoxSetup")?.classList.remove("hidden");
+  if(window.TDUpstoxData){const status=await window.TDUpstoxData.status();if(status.configured){await window.TDUpstoxData.setProvider("UPSTOX");await window.TDUpstoxData.instrumentMaster();document.getElementById("tdBrokerPicker")?.classList.add("hidden");}}
+  const msg=document.getElementById("tdUpstoxMessage");if(msg)msg.textContent="Upstox secure session saved. Market data connection verified.";
+  const badge=document.getElementById("tdUpstoxBadge");if(badge){badge.textContent="CONNECTED";badge.style.background="#173b32";badge.style.color="#82e5bb";}
+  window.dispatchEvent(new CustomEvent("td-upstox-connected"));
+  return true;
+ }catch(error){alert(error.message||"Upstox connection failed.");return false;}
+};
+(function(){
+ const handle=url=>{try{const u=new URL(url);if(u.hostname==="upstox-connected"||u.pathname.includes("upstox-connected")){const code=u.searchParams.get("code");if(code)window.handleUpstoxHandoff(code,u.searchParams.get("api"));}}catch(e){}};
+ try{const App=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(App&&App.addListener)App.addListener("appUrlOpen",event=>handle(event&&event.url));}catch(e){}
+ window.addEventListener("appUrlOpen",event=>handle(event&&event.detail&&event.detail.url||event&&event.url));
+ try{if(window.location.protocol==="tdstockscanner:")handle(window.location.href);}catch(e){}
+})();
 window.handleFyersHandoff=async function(code){
  try{
   if(!/^[a-f0-9]{64}$/.test(String(code||"")))throw new Error("Invalid FYERS return link");
@@ -1822,20 +2001,27 @@ if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.ser
 // Header shortcuts and system theme synchronization.
 document.getElementById("headerSearch")?.addEventListener("click",()=>{const box=document.getElementById("search");if(box){showPage("dashboard",document.querySelector('nav [data-page="dashboard"]'));box.focus();box.scrollIntoView({behavior:"smooth",block:"center"});}});
 document.getElementById("headerRefresh")?.addEventListener("click",()=>{loadData();if(page==="watchlist"&&watchlist.length)refreshWatchlistQuotes({silent:true});});
+document.getElementById("connectBroker")?.addEventListener("click",()=>document.getElementById("tdBrokerPicker")?.classList.remove("hidden"));
+document.getElementById("tdBrokerClose")?.addEventListener("click",()=>document.getElementById("tdBrokerPicker")?.classList.add("hidden"));
+document.getElementById("tdBrokerPicker")?.addEventListener("click",e=>{if(e.target.id==="tdBrokerPicker")e.currentTarget.classList.add("hidden");});
+document.getElementById("tdChooseFyers")?.addEventListener("click",async()=>{document.getElementById("tdUpstoxSetup")?.classList.add("hidden");try{await window.TDUpstoxData?.setProvider("FYERS");document.getElementById("tdBrokerPicker")?.classList.add("hidden");document.getElementById("connectFyers")?.click();}catch(error){alert(error.message||"Could not select FYERS."); }});
+document.getElementById("tdChooseUpstox")?.addEventListener("click",()=>{const setup=document.getElementById("tdUpstoxSetup");if(setup){setup.classList.remove("hidden");if(window.TDUpstoxData?.mount)window.TDUpstoxData.mount();}});
 document.getElementById("headerConnection")?.addEventListener("click",()=>showPage("watchlist",document.querySelector('nav [data-page="watchlist"]')));
 const syncThemeColor=()=>{const light=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches;const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",light?"#f3f6fb":"#08111f");};
 syncThemeColor();window.matchMedia?.("(prefers-color-scheme: light)").addEventListener?.("change",syncThemeColor);
 
 loadData();
 updateFyersConnectionIndicator();
-if(/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"")){
+const selectedMarketProvider=window.TDUpstoxData&&window.TDUpstoxData.getProvider?window.TDUpstoxData.getProvider():"FYERS";
+if(selectedMarketProvider==="FYERS"&&/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"")){
+ // Native background scanning and the FYERS socket are FYERS-only.
+ // Do not let the FYERS Android service take the shared 52W lease while Upstox is selected.
  startTDBackgroundScan();
  startFyersLiveSocket();
- // Resume / refresh the 52W scan automatically when app opens with a valid FYERS session.
  Promise.resolve().then(()=>run52WeekScan());
 }
 startIndexAutoRefresh();
 startHomeMarketLive();
 window.addEventListener("popstate",()=>{if(page!=="dashboard"){page="dashboard";$("#module").classList.add("hidden");$("#dashboard").classList.remove("hidden");startHomeMarketLive();}});
-</script></body></html>
+</script><script src="./upstox-data.js?v=oauth2"></script></body></html>
 
