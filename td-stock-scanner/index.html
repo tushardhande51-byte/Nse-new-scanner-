@@ -987,14 +987,12 @@ async function runGlobalAlphaScan(){
  const base=diagnostics.filter(x=>x&&x.symbol&&!x.error&&x.status!=="INCOMPLETE");
  if(!base.length)throw new Error("No completed daily candle records available.");
  button.disabled=true;button.textContent="Calculating…";
- const breadthRows=base.filter(x=>Number.isFinite(Number(x.s50))&&Number.isFinite(Number(x.close)));
+ const breadthRows=base.filter(x=>x.s50!==null&&x.s50!==undefined&&x.close!==null&&x.close!==undefined&&Number.isFinite(Number(x.s50))&&Number.isFinite(Number(x.close))&&Number(x.s50)>0&&Number(x.close)>0);
  const breadthPct=breadthRows.length?breadthRows.filter(x=>Number(x.close)>Number(x.s50)).length/breadthRows.length*100:null;
  const from=new Date(Date.now()-420*86400000).toISOString().slice(0,10),to=new Date().toISOString().slice(0,10);
  let marketRegime;
  try{
   const nifty=await window.TDGlobalAlphaData.loadIndexCandles("NIFTY50",from,to);
-  const close=nifty.map(x=>Number(x.close)),sma=n=>close.length>=n?close.slice(-n).reduce((a,b)=>a+b,0)/n:null;
-  const s50=sma(50),s200=sma(200),last=close[close.length-1];
   marketRegime=window.TDGlobalAlphaData.marketRegimeFromIndex(nifty,breadthPct);
  }catch(error){marketRegime={niftyTrend:null,breadthPct:null};}
  // A manual refresh must recalculate every stock against the latest verified 52W candle set.
