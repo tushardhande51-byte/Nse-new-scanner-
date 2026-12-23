@@ -37,13 +37,21 @@
   if(!force){try{const saved=JSON.parse(root.localStorage.getItem(key)||"null");if(saved&&saved.value&&Date.now()-saved.savedAt<TTL)return {...saved.value,cached:true};}catch(ignore){}}
   const host=String(root.location&&root.location.hostname||"").toLowerCase();
       const isRemoteWeb=!!(root.location&&/^https?:$/.test(root.location.protocol)&&host!=="localhost"&&host!=="127.0.0.1");
-      const apiBase=isRemoteWeb?root.location.origin:"https://td-stock-scanner-59x29tzu8-tushardhande51-byte.vercel.app";
+      const apiBase=isRemoteWeb?root.location.origin:(root.TD_API_BASE||"https://td-stock-scanner.vercel.app");
   const response=await root.fetch(apiBase+"/api/mcapital/company?symbol="+encodeURIComponent(symbol),{cache:"no-store"});
   let envelope={};try{envelope=await response.json();}catch(ignore){}
   if(!response.ok||envelope.status!=="success")throw new Error(envelope.error||"MCapital data unavailable for "+symbol);
   const value=unwrap(envelope);if(!value)throw new Error("MCapital fundamental fields missing for "+symbol);
   try{root.localStorage.setItem(key,JSON.stringify({savedAt:Date.now(),value}));}catch(ignore){}
   return {...value,cached:false};
+ }
+ function marketRegimeFromIndex(candles,breadthPct){
+  const closes=(Array.isArray(candles)?candles:[]).map(x=>finite(x&&x.close)).filter(x=>x!==null);
+  const breadth=finite(breadthPct);
+  if(closes.length<200||breadth===null)return {niftyTrend:null,breadthPct:null};
+  const sma=n=>avg(closes.slice(-n)),s50=sma(50),s200=sma(200),last=closes[closes.length-1];
+  if(s50===null||s200===null||last===null)return {niftyTrend:null,breadthPct:null};
+  return {niftyTrend:last>s50&&s50>s200?"BULLISH":"BEARISH",breadthPct:breadth};
  }
  function turnoverCr(candles){
   const rows=candles.slice(-20),values=rows.map(x=>finite(x.close)*finite(x.volume)).filter(Number.isFinite);
@@ -94,5 +102,5 @@
   const result=root.TDGlobalAlpha.analyze({candles,relativeStrength,fundamentals:fund.fundamentals,marketRegime:market,averageTurnoverCr:turnoverCr(candles)});
   return {...result,sector:fund.sector||null,sectorIndex:sectorName,company:fund.company||symbol,fundamentalAsOf:fund.asOf||null,sectorError:sectorError||null};
  }
- root.TDGlobalAlphaData=Object.freeze({getFundamental,analyzeStock,loadIndexCandles,unwrap,pctReturn,turnoverCr,sectorCandidates});
+ root.TDGlobalAlphaData=Object.freeze({getFundamental,analyzeStock,loadIndexCandles,unwrap,pctReturn,turnoverCr,sectorCandidates,marketRegimeFromIndex});
 })(typeof window!=="undefined"?window:globalThis);
