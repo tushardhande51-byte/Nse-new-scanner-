@@ -1823,7 +1823,7 @@ function updateFyersConnectionIndicator(){
 window.handleUpstoxHandoff=async function(code,apiOrigin){
  try{
   if(!/^[a-f0-9]{64}$/.test(String(code||"")))throw new Error("Invalid Upstox return link");
-  let apiBase=window.location.origin;try{const candidate=new URL(String(apiOrigin||""));if(candidate.protocol==="https:"&&/^td-stock-scanner(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(candidate.hostname))apiBase=candidate.origin;}catch(e){}if(window.location.hostname==="localhost"||window.location.hostname==="127.0.0.1")apiBase="https://td-stock-scanner.vercel.app";
+  let apiBase=(window.location.hostname==="localhost"||window.location.hostname==="127.0.0.1")?"https://td-stock-scanner-git-td-global-alpha-ae2f6d-tushardhande51-byte.vercel.app":window.location.origin;try{const candidate=new URL(String(apiOrigin||""));if(candidate.protocol==="https:"&&/^td-stock-scanner(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(candidate.hostname))apiBase=candidate.origin;}catch(e){}
   const response=await fetch(apiBase+"/api/upstox/app-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})});
   const data=await response.json();
   if(!response.ok||!data.ok||!/^[a-f0-9]{64}$/.test(String(data.session||"")))throw new Error(data.error||"Secure Upstox connection failed");
