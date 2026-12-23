@@ -1006,7 +1006,7 @@ async function runGlobalAlphaScan(){
 }
 function init52WeekModule(){
  const title=$("#td52ProgressTitle");if(title)title.textContent="Preparing scan…";
- const status=$("#52weekStatus");if(!status)return;
+ const status=document.getElementById("52weekStatus");if(!status)return;
  set52WeekStatus("Scan startup: preparing selected data provider…");
  try{bind52WeekCategoryTabs();}catch(e){console.error("52W tab binding:",e);set52WeekStatus("Startup warning: "+(e.message||String(e)));}
 
