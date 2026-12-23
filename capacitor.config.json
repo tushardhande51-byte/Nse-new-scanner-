@@ -6,6 +6,7 @@
     "url": "https://td-stock-scanner-git-td-global-alpha-ae2f6d-tushardhande51-byte.vercel.app",
     "cleartext": false,
     "allowNavigation": [
+      "*.vercel.app",
       "td-stock-scanner-git-td-global-alpha-ae2f6d-tushardhande51-byte.vercel.app"
     ],
     "androidScheme": "https"
