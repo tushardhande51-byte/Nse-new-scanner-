@@ -28,3 +28,13 @@ test("sector mapping returns supported index candidates without fabricating unkn
  assert.deepEqual(D.sectorCandidates("Unclassified business"),["UNCLASSIFIEDBUSINESS"]);
  assert.deepEqual(D.sectorCandidates(""),[]);
 });
+
+test("NIFTY regime stays unknown when index history is insufficient",()=>{
+ const candles=Array.from({length:199},(_,i)=>({close:100+i}));
+ assert.deepEqual(D.marketRegimeFromIndex(candles,60),{niftyTrend:null,breadthPct:null});
+});
+test("NIFTY regime is calculated only with 200 closes and verified breadth",()=>{
+ const candles=Array.from({length:200},(_,i)=>({close:100+i}));
+ assert.deepEqual(D.marketRegimeFromIndex(candles,60),{niftyTrend:"BULLISH",breadthPct:60});
+ assert.deepEqual(D.marketRegimeFromIndex(candles,null),{niftyTrend:null,breadthPct:null});
+});
