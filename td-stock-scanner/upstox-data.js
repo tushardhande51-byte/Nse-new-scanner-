@@ -6,7 +6,7 @@
   // Native Capacitor builds must call the deployed Preview API, not localhost.
   const host=String(root.location&&root.location.hostname||"").toLowerCase();
   const isRemoteWeb=!!(root.location&&/^https?:$/.test(root.location.protocol)&&host!=="localhost"&&host!=="127.0.0.1");
-  const API_BASE=isRemoteWeb?root.location.origin:"https://td-stock-scanner.vercel.app";
+  const API_BASE=isRemoteWeb?root.location.origin:"https://td-stock-scanner-git-td-global-alpha-ae2f6d-tushardhande51-byte.vercel.app";
   const HISTORY_ENDPOINT=API_BASE+"/api/fyers/history";
   const QUOTES_ENDPOINT=API_BASE+"/api/fyers/quotes";
   const APP_SESSION_STORAGE="tdss_upstox_app_session_v1";
