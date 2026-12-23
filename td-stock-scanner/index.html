@@ -981,8 +981,10 @@ async function runGlobalAlphaScan(){
  const button=$("#runGlobalAlpha"),status=$("#globalAlphaStatus");
  if(!button||button.disabled)return;
  if(!window.TDGlobalAlphaData||!window.TDGlobalAlpha||!window.TDUpstoxData)throw new Error("Global Alpha data modules are not loaded.");
- if(!Array.isArray(td52Diagnostics)||td52Diagnostics.length<1)throw new Error("Complete the Upstox 52W scan first.");
- const base=td52Diagnostics.filter(x=>x&&x.symbol&&!x.error&&x.status!=="INCOMPLETE");
+ const scanState=(()=>{try{return JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");}catch(e){return null;}})();
+ if(!scanState||scanState.provider!=="UPSTOX"||scanState.in_progress===true||Number(scanState.scanned)!==500||!Array.isArray(scanState.diagnostics)||scanState.diagnostics.length!==500)throw new Error("Complete the full 500-stock Upstox 52W scan before running Global Alpha.");
+ const diagnostics=scanState.diagnostics;
+ const base=diagnostics.filter(x=>x&&x.symbol&&!x.error&&x.status!=="INCOMPLETE");
  if(!base.length)throw new Error("No completed daily candle records available.");
  button.disabled=true;button.textContent="Calculating…";
  const breadthRows=base.filter(x=>Number.isFinite(Number(x.s50))&&Number.isFinite(Number(x.close)));
