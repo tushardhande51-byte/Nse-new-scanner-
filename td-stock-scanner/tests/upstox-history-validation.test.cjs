@@ -1,6 +1,6 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {isValidInstrumentKey,isValidEquityInstrumentKey,isValidDate}=require("../../api/upstox-history-validation.js");
+const {isValidInstrumentKey,isValidEquityInstrumentKey,isValidDate}=require("../../lib/upstox-history-validation.js");
 test("Upstox NSE equity instrument keys accept the literal separator",()=>{
  assert.equal(isValidEquityInstrumentKey("NSE_EQ|INE002A01018"),true);
  assert.equal(isValidEquityInstrumentKey("NSE_EQINE002A01018"),false);
