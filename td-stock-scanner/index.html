@@ -995,7 +995,7 @@ async function runGlobalAlphaScan(){
   const nifty=await window.TDGlobalAlphaData.loadIndexCandles("NIFTY50",from,to);
   const close=nifty.map(x=>Number(x.close)),sma=n=>close.length>=n?close.slice(-n).reduce((a,b)=>a+b,0)/n:null;
   const s50=sma(50),s200=sma(200),last=close[close.length-1];
-  marketRegime={niftyTrend:last>s50&&s50>s200?"BULLISH":"BEARISH",breadthPct};
+  marketRegime=window.TDGlobalAlphaData.marketRegimeFromIndex(nifty,breadthPct);
  }catch(error){marketRegime={niftyTrend:null,breadthPct:null};}
  // A manual refresh must recalculate every stock against the latest verified 52W candle set.
  // Reusing old rows here silently skipped all market, sector and fundamental refreshes.
