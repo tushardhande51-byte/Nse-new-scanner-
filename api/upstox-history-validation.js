@@ -7,6 +7,7 @@ function isValidEquityInstrumentKey(value){
 }
 function isValidDate(value){
  const text=String(value||"");
- return /^\d{4}-\d{2}-\d{2}$/.test(text)&&!Number.isNaN(Date.parse(text+"T00:00:00Z"));
+ const parsed=new Date(text+"T00:00:00Z");
+ return /^\d{4}-\d{2}-\d{2}$/.test(text)&&!Number.isNaN(parsed.getTime())&&parsed.toISOString().slice(0,10)===text;
 }
 module.exports={isValidInstrumentKey,isValidEquityInstrumentKey,isValidDate};
