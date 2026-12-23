@@ -25,6 +25,9 @@ test("liquidity uses average 20-day traded value in crore",()=>{
 test("sector mapping returns supported index candidates without fabricating unknown sectors",()=>{
  assert.deepEqual(D.sectorCandidates("Pharmaceuticals"),["NIFTYPHARMA"]);
  assert.deepEqual(D.sectorCandidates("Information Technology"),["NIFTYIT"]);
+ assert.deepEqual(D.sectorCandidates("IT Services"),["NIFTYIT"]);
+ assert.deepEqual(D.sectorCandidates("Real Estate"),["NIFTYREALTY"]);
+ assert.deepEqual(D.sectorCandidates("Hospitals & Healthcare"),["NIFTYHEALTHCARE"]);
  assert.deepEqual(D.sectorCandidates("Unclassified business"),["UNCLASSIFIEDBUSINESS"]);
  assert.deepEqual(D.sectorCandidates(""),[]);
 });
