@@ -38,3 +38,37 @@ test("NIFTY regime is calculated only with 200 closes and verified breadth",()=>
  assert.deepEqual(D.marketRegimeFromIndex(candles,60),{niftyTrend:"BULLISH",breadthPct:60});
  assert.deepEqual(D.marketRegimeFromIndex(candles,null),{niftyTrend:null,breadthPct:null});
 });
+
+
+test("turnover excludes candles with missing close or volume instead of treating them as zero-value days",()=>{
+ const candles=Array.from({length:20},()=>({close:100,volume:1000000}));
+ candles[0]={close:null,volume:1000000};
+ candles[1]={close:100,volume:null};
+ assert.equal(D.turnoverCr(candles),10);
+});
+
+require("../global-alpha-engine.js");
+const A=globalThis.TDGlobalAlpha;
+test("Global Alpha awards a grade only when all data groups are complete",()=>{
+ const candles=Array.from({length:260},(_,i)=>{
+  const close=100+i*.2;
+  return {date:"2026-01-"+String((i%28)+1).padStart(2,"0"),open:close-.1,high:close+.15,low:close-.15,close,volume:i===259?2000000:1000000,completed:true};
+ });
+ const result=A.analyze({
+  candles,
+  relativeStrength:{stock3m:12,benchmark3m:5,sector3m:4,stock6m:25,benchmark6m:10,sector6m:9,stock12m:40,benchmark12m:20,sector12m:18},
+  fundamentals:{salesGrowth3y:18,profitGrowth3y:20,roce:19,roe:18,debtToEquity:.3,fcfPositiveYears:3},
+  marketRegime:{niftyTrend:"BULLISH",breadthPct:60},
+  averageTurnoverCr:12
+ });
+ assert.equal(result.complete,true);
+ assert.ok(["S","A","B","C"].includes(result.grade));
+ assert.equal(result.missing.length,0);
+});
+test("Global Alpha leaves grade blank when sector relative strength is missing",()=>{
+ const candles=Array.from({length:260},(_,i)=>{const close=100+i*.2;return {open:close-.1,high:close+.15,low:close-.15,close,volume:1000000,completed:true};});
+ const result=A.analyze({candles,relativeStrength:{stock3m:12,benchmark3m:5,stock6m:25,benchmark6m:10,stock12m:40,benchmark12m:20},fundamentals:{salesGrowth3y:18,profitGrowth3y:20,roce:19,roe:18,debtToEquity:.3,fcfPositiveYears:3},marketRegime:{niftyTrend:"BULLISH",breadthPct:60},averageTurnoverCr:12});
+ assert.equal(result.complete,false);
+ assert.equal(result.grade,"—");
+ assert.ok(result.missing.includes("relative_strength"));
+});
