@@ -1820,10 +1820,10 @@ function updateFyersConnectionIndicator(){
  return connected;
 }
 
-window.handleUpstoxHandoff=async function(code){
+window.handleUpstoxHandoff=async function(code,apiOrigin){
  try{
   if(!/^[a-f0-9]{64}$/.test(String(code||"")))throw new Error("Invalid Upstox return link");
-  const apiBase=window.location.hostname==="localhost"||window.location.hostname==="127.0.0.1"||window.location.protocol==="https:"&&window.location.hostname==="localhost"?"https://td-stock-scanner.vercel.app":window.location.origin;
+  let apiBase=window.location.origin;try{const candidate=new URL(String(apiOrigin||""));if(candidate.protocol==="https:"&&/^td-stock-scanner(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(candidate.hostname))apiBase=candidate.origin;}catch(e){}if(window.location.hostname==="localhost"||window.location.hostname==="127.0.0.1")apiBase="https://td-stock-scanner.vercel.app";
   const response=await fetch(apiBase+"/api/upstox/app-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})});
   const data=await response.json();
   if(!response.ok||!data.ok||!/^[a-f0-9]{64}$/.test(String(data.session||"")))throw new Error(data.error||"Secure Upstox connection failed");
@@ -1838,7 +1838,7 @@ window.handleUpstoxHandoff=async function(code){
  }catch(error){alert(error.message||"Upstox connection failed.");return false;}
 };
 (function(){
- const handle=url=>{try{const u=new URL(url);if(u.hostname==="upstox-connected"||u.pathname.includes("upstox-connected")){const code=u.searchParams.get("code");if(code)window.handleUpstoxHandoff(code);}}catch(e){}};
+ const handle=url=>{try{const u=new URL(url);if(u.hostname==="upstox-connected"||u.pathname.includes("upstox-connected")){const code=u.searchParams.get("code");if(code)window.handleUpstoxHandoff(code,u.searchParams.get("api"));}}catch(e){}};
  try{const App=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(App&&App.addListener)App.addListener("appUrlOpen",event=>handle(event&&event.url));}catch(e){}
  window.addEventListener("appUrlOpen",event=>handle(event&&event.detail&&event.detail.url||event&&event.url));
  try{if(window.location.protocol==="tdstockscanner:")handle(window.location.href);}catch(e){}
