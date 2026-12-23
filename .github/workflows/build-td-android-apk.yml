@@ -117,7 +117,7 @@ jobs:
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  dispatchFyersHandoff(getIntent());
+                  dispatchBrokerHandoff(getIntent());
               }
 
               @Override
@@ -133,35 +133,42 @@ jobs:
               protected void onNewIntent(Intent intent) {
                   super.onNewIntent(intent);
                   setIntent(intent);
-                  dispatchFyersHandoff(intent);
+                  dispatchBrokerHandoff(intent);
               }
 
-              private void dispatchFyersHandoff(Intent intent) {
+              private void dispatchBrokerHandoff(Intent intent) {
                   Uri uri = intent == null ? null : intent.getData();
-                  if (uri == null || !"tdstockscanner".equals(uri.getScheme()) ||
-                      !"fyers-connected".equals(uri.getHost())) return;
+                  if (uri == null || !"tdstockscanner".equals(uri.getScheme())) return;
+                  String host = uri.getHost();
                   String code = uri.getQueryParameter("code");
                   if (code == null || !code.matches("[a-f0-9]{64}")) return;
-                  String javascript = "window.handleFyersHandoff && window.handleFyersHandoff('" + code + "')";
-                  // WebView startup time varies by device/network. Retry until
-                  // the JS handoff handler exists instead of firing once and losing
-                  // the single-use code before the app has loaded.
+                  final String javascript;
+                  final String readyCheck;
+                  if ("fyers-connected".equals(host)) {
+                      javascript = "window.handleFyersHandoff && window.handleFyersHandoff('" + code + "')";
+                      readyCheck = "(typeof window.handleFyersHandoff === 'function') ? 'READY' : 'WAIT'";
+                  } else if ("upstox-connected".equals(host)) {
+                      String api = uri.getQueryParameter("api");
+                      if (api == null || !api.matches("https://td-stock-scanner(?:-[a-z0-9-]+)?\\.vercel\\.app")) return;
+                      javascript = "window.handleUpstoxHandoff && window.handleUpstoxHandoff('" + code + "','" + api + "')";
+                      readyCheck = "(typeof window.handleUpstoxHandoff === 'function') ? 'READY' : 'WAIT'";
+                  } else {
+                      return;
+                  }
+                  // Wait for the WebView handler before consuming the single-use handoff code.
                   Handler handler = new Handler(Looper.getMainLooper());
                   Runnable[] retry = new Runnable[1];
                   final int[] attempts = {0};
                   retry[0] = () -> {
                       if (getBridge() != null && getBridge().getWebView() != null) {
-                          getBridge().getWebView().evaluateJavascript(
-                              "(typeof window.handleFyersHandoff === 'function') ? 'READY' : 'WAIT'",
-                              value -> {
-                                  if (value != null && value.contains("READY")) {
-                                      getBridge().getWebView().evaluateJavascript(javascript, null);
-                                  } else if (++attempts[0] < 20) {
-                                      handler.postDelayed(retry[0], 750);
-                                  }
+                          getBridge().getWebView().evaluateJavascript(readyCheck, value -> {
+                              if (value != null && value.contains("READY")) {
+                                  getBridge().getWebView().evaluateJavascript(javascript, null);
+                              } else if (++attempts[0] < 30) {
+                                  handler.postDelayed(retry[0], 750);
                               }
-                          );
-                      } else if (++attempts[0] < 20) {
+                          });
+                      } else if (++attempts[0] < 30) {
                           handler.postDelayed(retry[0], 750);
                       }
                   };
@@ -186,6 +193,12 @@ jobs:
                       <category android:name="android.intent.category.DEFAULT" />
                       <category android:name="android.intent.category.BROWSABLE" />
                       <data android:scheme="tdstockscanner" android:host="fyers-connected" />
+                  </intent-filter>
+                  <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data android:scheme="tdstockscanner" android:host="upstox-connected" />
                   </intent-filter>'''
           xml = xml[:match.start()] + tag + intent_filter + xml[match.end():]
           with open(path, "w", encoding="utf-8") as f:
