@@ -39,7 +39,8 @@ async function callback(req,res){
   await command(["SET","td:upstox:session:"+sessionId,tokenData.access_token,"EX",ttl]);
   const handoff=crypto.randomBytes(32).toString("hex");
   await command(["SET","td:upstox:handoff:"+handoff,sessionId,"EX",300]);
-  const deepLink="tdstockscanner://upstox-connected?code="+handoff;
+  const appOrigin=new URL(redirectUri).origin;
+   const deepLink="tdstockscanner://upstox-connected?code="+handoff+"&api="+encodeURIComponent(appOrigin);
   res.setHeader("Content-Type","text/html; charset=utf-8");
   res.setHeader("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'");
   return res.status(200).send(`<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Upstox connected</title><body style="font:16px system-ui;background:#08111f;color:#f4f7fb;padding:24px"><h2>Upstox login successful</h2><p>Your secure session is ready.</p><a style="display:block;padding:15px;background:#2878d0;color:white;text-align:center;border-radius:12px;text-decoration:none" href="${deepLink}">Return to TD Stock Screener</a><p style="color:#aab8ca;font-size:13px">Tap to finish connecting. Your Upstox access token stays on the server and expires at 3:30 AM IST.</p></body></html>`);
