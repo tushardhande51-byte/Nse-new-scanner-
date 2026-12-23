@@ -982,9 +982,9 @@ async function runGlobalAlphaScan(){
  if(!button||button.disabled)return;
  if(!window.TDGlobalAlphaData||!window.TDGlobalAlpha||!window.TDUpstoxData)throw new Error("Global Alpha data modules are not loaded.");
  if(!Array.isArray(td52Diagnostics)||td52Diagnostics.length<1)throw new Error("Complete the Upstox 52W scan first.");
- button.disabled=true;button.textContent="Calculating…";
  const base=td52Diagnostics.filter(x=>x&&x.symbol&&!x.error&&x.status!=="INCOMPLETE");
  if(!base.length)throw new Error("No completed daily candle records available.");
+ button.disabled=true;button.textContent="Calculating…";
  const breadthRows=base.filter(x=>Number.isFinite(Number(x.s50))&&Number.isFinite(Number(x.close)));
  const breadthPct=breadthRows.length?breadthRows.filter(x=>Number(x.close)>Number(x.s50)).length/breadthRows.length*100:null;
  const from=new Date(Date.now()-420*86400000).toISOString().slice(0,10),to=new Date().toISOString().slice(0,10);
@@ -995,10 +995,10 @@ async function runGlobalAlphaScan(){
   const s50=sma(50),s200=sma(200),last=close[close.length-1];
   marketRegime={niftyTrend:last>s50&&s50>s200?"BULLISH":"BEARISH",breadthPct};
  }catch(error){marketRegime={niftyTrend:null,breadthPct:null};}
- const prior=(()=>{try{return JSON.parse(localStorage.getItem("tdss_global_alpha_results_v1")||"null");}catch(e){return null;}})();
- const priorMap=new Map((prior&&Array.isArray(prior.rows)?prior.rows:[]).map(x=>[String(x.symbol).toUpperCase(),x]));
- const rows=base.map(x=>priorMap.get(String(x.symbol).toUpperCase())||null);
- let next=0,done=rows.filter(Boolean).length;
+ // A manual refresh must recalculate every stock against the latest verified 52W candle set.
+ // Reusing old rows here silently skipped all market, sector and fundamental refreshes.
+ const rows=base.map(()=>null);
+ let next=0,done=0;
  const save=()=>{try{localStorage.setItem("tdss_global_alpha_results_v1",JSON.stringify({provider:"UPSTOX",updated_at:new Date().toISOString(),scanned:done,total:base.length,rows:rows.filter(Boolean),marketRegime}));}catch(e){}renderGlobalAlphaResults();};
  const worker=async()=>{while(true){const i=next++;if(i>=base.length)return;if(rows[i])continue;const stock=base[i];try{const item=JSON.parse(localStorage.getItem("tdss_52week_candles_upstox_v1_"+stock.symbol)||"null");if(!item||!Array.isArray(item.candles)||item.candles.length<253)throw new Error("Verified Upstox daily candle cache missing");const result=await window.TDGlobalAlphaData.analyzeStock(stock.symbol,item.candles,marketRegime);rows[i]={...result,symbol:stock.symbol,company:stock.company||result.company||stock.symbol,averageTurnoverCr:window.TDGlobalAlphaData.turnoverCr(item.candles)};}catch(error){rows[i]={symbol:stock.symbol,company:stock.company||stock.symbol,status:"INCOMPLETE",complete:false,eligible:false,score:null,grade:"—",missing:["data_fetch"],reason:error.message||String(error)};}done++;if(status)status.textContent="Global Alpha data "+done+"/"+base.length+" • Complete "+rows.filter(x=>x&&x.complete).length+" • Missing data "+rows.filter(x=>x&&!x.complete).length;save();}};
  try{await Promise.all([worker(),worker()]);save();if(status)status.textContent="Global Alpha complete • "+done+"/"+base.length+" checked • "+rows.filter(x=>x&&x.complete).length+" complete • "+rows.filter(x=>x&&!x.complete).length+" incomplete. Only complete, non-rejected candidates are ranked.";button.textContent="Refresh Global Alpha";}
