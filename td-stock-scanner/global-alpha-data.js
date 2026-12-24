@@ -18,7 +18,12 @@
   const d=structured&&structured.fundamentals?structured:
           payload&&payload.fundamentals?payload:
           structured||payload;
-  if(!d||!d.fundamentals)return null;
+  if(!d||!d.fundamentals){
+   const keys=x=>x&&typeof x==="object"?Object.keys(x).slice(0,24).join(","):(Array.isArray(x)?"array":typeof x);
+   const dataKeys=keys(payload),structuredKeys=keys(structured);
+   const contentTypes=Array.isArray(envelope&&envelope.raw_content)?envelope.raw_content.map(x=>x&&x.type||typeof x).join(","):"";
+   throw new Error("MCapital payload has no fundamentals. structuredContent keys=["+structuredKeys+"]; data keys=["+dataKeys+"]; raw_content types=["+contentTypes+"]; status="+String(envelope&&envelope.status||"unknown"));
+  }
   const f=d.fundamentals,g=f.growth||{},annual=Array.isArray(f.annual)?f.annual:[];
   const summary=d.summary||{},latest=annual[annual.length-1]||{};
   const holding=f.shareholding||d.shareholding||{};
@@ -67,7 +72,7 @@
    await new Promise(resolve=>setTimeout(resolve,500*Math.pow(2,attempt)));
   }
   if(!response||!response.ok||envelope.status!=="success")throw lastError||new Error("MCapital data unavailable for "+symbol);
-  const value=unwrap(envelope);if(!value)throw new Error("MCapital fundamental fields missing for "+symbol);
+  let value;try{value=unwrap(envelope);}catch(error){throw new Error(symbol+": "+(error&&error.message||"MCapital fundamentals unavailable"));}if(!value)throw new Error("MCapital fundamental fields missing for "+symbol);
   try{root.localStorage.setItem(key,JSON.stringify({savedAt:Date.now(),value}));}catch(ignore){}
   return {...value,cached:false};
  }
