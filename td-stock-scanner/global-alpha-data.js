@@ -38,9 +38,27 @@
   const host=String(root.location&&root.location.hostname||"").toLowerCase();
       const isRemoteWeb=!!(root.location&&/^https?:$/.test(root.location.protocol)&&host!=="localhost"&&host!=="127.0.0.1");
       const apiBase=isRemoteWeb?root.location.origin:(root.TD_API_BASE||"https://td-stock-scanner-git-td-global-alpha-ae2f6d-tushardhande51-byte.vercel.app");
-  const response=await root.fetch(apiBase+"/api/mcapital/company?symbol="+encodeURIComponent(symbol),{cache:"no-store"});
-  let envelope={};try{envelope=await response.json();}catch(ignore){}
-  if(!response.ok||envelope.status!=="success")throw new Error(envelope.error||"MCapital data unavailable for "+symbol);
+  const url=apiBase+"/api/mcapital/company?symbol="+encodeURIComponent(symbol);
+  let response=null,envelope={},lastError=null;
+  // MCapital may briefly return network errors or gateway/rate-limit responses.
+  // Retry only transient failures; never retry validation/authentication failures.
+  for(let attempt=0;attempt<4;attempt++){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+   try{
+    response=await root.fetch(url,{cache:"no-store",signal:controller.signal});
+    envelope={};try{envelope=await response.json();}catch(ignore){}
+    if(response.ok&&envelope.status==="success")break;
+    const status=Number(response.status);
+    lastError=new Error(envelope.error||"MCapital HTTP "+status+" for "+symbol);
+    if(![408,425,429,500,502,503,504].includes(status)||attempt===3)throw lastError;
+   }catch(error){
+    lastError=error&&error.name==="AbortError"?new Error("MCapital request timed out for "+symbol):error;
+    const status=Number(response&&response.status);
+    if(attempt===3|| (response&&![408,425,429,500,502,503,504].includes(status)))throw lastError;
+   }finally{clearTimeout(timer);}
+   await new Promise(resolve=>setTimeout(resolve,500*Math.pow(2,attempt)));
+  }
+  if(!response||!response.ok||envelope.status!=="success")throw lastError||new Error("MCapital data unavailable for "+symbol);
   const value=unwrap(envelope);if(!value)throw new Error("MCapital fundamental fields missing for "+symbol);
   try{root.localStorage.setItem(key,JSON.stringify({savedAt:Date.now(),value}));}catch(ignore){}
   return {...value,cached:false};
