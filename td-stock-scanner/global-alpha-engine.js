@@ -18,7 +18,19 @@
   const rising=s20>s20prev&&s50>s50prev&&s200>s200prev;
   const trend=close>s20&&s20>s50&&s50>s200&&rising;
   const breakout=close>high52||(close>prior20&&volumeRatio!==null&&volumeRatio>=1.5);
-  const retest=!breakout&&input.retestConfirmed===true&&distHigh>=-3&&distHigh<=1&&close>s20&&baseRange<=12;
+  // Detect a recent high-volume breakout, then a pullback that retests its level.
+  let recentBreakoutLevel=null,retestTouch=false;
+  const firstRecent=Math.max(20,rows.length-16);
+  for(let i=firstRecent;i<rows.length-1;i++){
+   const priorWindow=rows.slice(i-20,i),level=Math.max(...priorWindow.map(x=>Number(x.high)));
+   const avgVolume=avg(priorWindow.map(x=>Number(x.volume)));
+   const volRatio=avgVolume>0?Number(rows[i].volume)/avgVolume:null;
+   if(Number(rows[i].close)>level&&volRatio!==null&&volRatio>=1.5)recentBreakoutLevel=level;
+  }
+  if(recentBreakoutLevel!==null){
+   retestTouch=rows.slice(-5,-1).some(c=>Number(c.low)>=recentBreakoutLevel*.97&&Number(c.low)<=recentBreakoutLevel*1.03&&Number(c.close)>=recentBreakoutLevel*.97);
+  }
+  const retest=!breakout&&recentBreakoutLevel!==null&&retestTouch&&close>recentBreakoutLevel&&close>s20&&baseRange<=12;
   const preBreakout=!breakout&&!retest&&distHigh>=-5&&distHigh<=0&&baseRange<=8&&close>s20;
   const f=input.fundamentals||{},rs=input.relativeStrength||{},market=input.marketRegime||{},liq=num(input.averageTurnoverCr);
   const missing=[];
@@ -55,7 +67,7 @@
   const complete=missing.length===0;
   const grade=!complete||hardReject.length?"—":score>=90?"S":score>=80?"A":score>=70?"B":"C";
   const setup=breakout?"FRESH_BREAKOUT":retest?"BREAKOUT_RETEST":preBreakout?"PRE_BREAKOUT_WATCHLIST":trend?"STRONG_TREND":"NO_SETUP";
-  return {status:hardReject.length?"REJECTED":complete?"COMPLETE":"INCOMPLETE",eligible:complete&&!hardReject.length&&score>=70&&setup!=="PRE_BREAKOUT_WATCHLIST",complete,score,grade,setup,missing,hardReject,close,high52,distHigh,volumeRatio,atrPct,baseRange,trend,breakout,factors,relativeStrength:{excess3m:e3,excess6m:e6,excess12m:e12},fundamentalChecks:fChecks};
+  return {status:hardReject.length?"REJECTED":complete?"COMPLETE":"INCOMPLETE",eligible:complete&&!hardReject.length&&score>=70&&setup!=="PRE_BREAKOUT_WATCHLIST",complete,score,grade,setup,missing,hardReject,reason:missing.length?"Missing data: "+missing.join(", "):null,close,high52,distHigh,volumeRatio,atrPct,baseRange,trend,breakout,retest,recentBreakoutLevel,factors,relativeStrength:{excess3m:e3,excess6m:e6,excess12m:e12},fundamentalChecks:fChecks};
  }
  root.TDGlobalAlpha=Object.freeze({analyze});
 })(typeof window!=="undefined"?window:globalThis);
