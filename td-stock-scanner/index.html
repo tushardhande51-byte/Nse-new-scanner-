@@ -988,8 +988,11 @@ async function runGlobalAlphaScan(){
  const scanState=(()=>{try{return JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");}catch(e){return null;}})();
  if(!scanState||scanState.provider!=="UPSTOX"||scanState.in_progress===true||Number(scanState.scanned)!==500||!Array.isArray(scanState.diagnostics)||scanState.diagnostics.length!==500)throw new Error("52W scan snapshot is not fully saved yet. Rescan once; Global Alpha requires 500 saved diagnostics.");
  const diagnostics=scanState.diagnostics;
- const base=diagnostics.filter(x=>x&&x.symbol&&!x.error&&x.status!=="INCOMPLETE");
+ const allBase=diagnostics.filter(x=>x&&x.symbol&&!x.error&&x.status!=="INCOMPLETE");
+ const GLOBAL_ALPHA_TEST_STOCK_LIMIT=10;
+ const base=allBase.slice(0,GLOBAL_ALPHA_TEST_STOCK_LIMIT);
  if(!base.length)throw new Error("No completed daily candle records available.");
+ if(status)status.textContent="10-stock test mode • selected "+base.length+" of "+allBase.length+" eligible stocks. No full-universe scan will run.";
  button.disabled=true;button.textContent="Calculating…";
  const breadthRows=base.filter(x=>x.s50!==null&&x.s50!==undefined&&x.close!==null&&x.close!==undefined&&Number.isFinite(Number(x.s50))&&Number.isFinite(Number(x.close))&&Number(x.s50)>0&&Number(x.close)>0);
  const breadthPct=breadthRows.length?breadthRows.filter(x=>Number(x.close)>Number(x.s50)).length/breadthRows.length*100:null;
@@ -1004,8 +1007,8 @@ async function runGlobalAlphaScan(){
  const rows=base.map(()=>null);
  let next=0,done=0;
  const save=()=>{try{localStorage.setItem("tdss_global_alpha_results_v1",JSON.stringify({provider:"UPSTOX",updated_at:new Date().toISOString(),scanned:done,total:base.length,rows:rows.filter(Boolean),marketRegime}));}catch(e){}renderGlobalAlphaResults();};
- const worker=async()=>{while(true){const i=next++;if(i>=base.length)return;if(rows[i])continue;const stock=base[i];try{const candles=await window.TD52ReadCandleCache(stock.symbol);if(!Array.isArray(candles)||candles.length<253)throw new Error("Verified Upstox daily candle cache missing");const result=await window.TDGlobalAlphaData.analyzeStock(stock.symbol,candles,marketRegime);rows[i]={...result,symbol:stock.symbol,company:stock.company||result.company||stock.symbol,averageTurnoverCr:window.TDGlobalAlphaData.turnoverCr(candles)};}catch(error){rows[i]={symbol:stock.symbol,company:stock.company||stock.symbol,status:"INCOMPLETE",complete:false,eligible:false,score:null,grade:"—",missing:["data_fetch"],reason:error.message||String(error)};}done++;if(status)status.textContent="Global Alpha data "+done+"/"+base.length+" • Complete "+rows.filter(x=>x&&x.complete).length+" • Missing data "+rows.filter(x=>x&&!x.complete).length;save();}};
- try{await Promise.all([worker(),worker()]);save();if(status)status.textContent="Global Alpha complete • "+done+"/"+base.length+" checked • "+rows.filter(x=>x&&x.complete).length+" complete • "+rows.filter(x=>x&&!x.complete).length+" incomplete. Only complete, non-rejected candidates are ranked.";button.textContent="Refresh Global Alpha";}
+ const worker=async()=>{while(true){const i=next++;if(i>=base.length)return;if(rows[i])continue;const stock=base[i];try{const candles=await window.TD52ReadCandleCache(stock.symbol);if(!Array.isArray(candles)||candles.length<253)throw new Error("Verified Upstox daily candle cache missing");const result=await window.TDGlobalAlphaData.analyzeStock(stock.symbol,candles,marketRegime);rows[i]={...result,symbol:stock.symbol,company:stock.company||result.company||stock.symbol,averageTurnoverCr:window.TDGlobalAlphaData.turnoverCr(candles)};}catch(error){rows[i]={symbol:stock.symbol,company:stock.company||stock.symbol,status:"INCOMPLETE",complete:false,eligible:false,score:null,grade:"—",missing:["data_fetch"],reason:error.message||String(error)};}done++;if(status)status.textContent="Global Alpha TEST "+done+"/"+base.length+" (sample of "+allBase.length+") • Complete "+rows.filter(x=>x&&x.complete).length+" • Missing data "+rows.filter(x=>x&&!x.complete).length;save();}};
+ try{await Promise.all([worker(),worker()]);save();if(status)status.textContent="10-stock test complete • "+done+"/"+base.length+" checked from "+allBase.length+" eligible stocks • "+rows.filter(x=>x&&x.complete).length+" complete • "+rows.filter(x=>x&&!x.complete).length+" incomplete. Only complete, non-rejected candidates are ranked.";button.textContent="Refresh Global Alpha";}
  finally{button.disabled=false;if(button.textContent==="Calculating…")button.textContent="Retry Global Alpha";}
 }
 function init52WeekModule(){
