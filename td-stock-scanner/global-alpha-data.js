@@ -10,7 +10,14 @@
   return end!==null&&start!==null&&start>0?(end/start-1)*100:null;
  }
  function unwrap(envelope){
-  const d=envelope&&(envelope.structuredContent||envelope.data);
+  // Prefer whichever MCapital payload actually contains fundamentals.
+  // Some MCP responses include a non-empty structuredContent shell while the
+  // parsed tool payload (data) contains the usable company fundamentals.
+  const structured=envelope&&envelope.structuredContent;
+  const payload=envelope&&envelope.data;
+  const d=structured&&structured.fundamentals?structured:
+          payload&&payload.fundamentals?payload:
+          structured||payload;
   if(!d||!d.fundamentals)return null;
   const f=d.fundamentals,g=f.growth||{},annual=Array.isArray(f.annual)?f.annual:[];
   const summary=d.summary||{},latest=annual[annual.length-1]||{};
@@ -29,7 +36,8 @@
    },
    sector:String(sector||"").trim(),
    company:d.company?.name||null,
-   asOf:envelope.data?.meta?.as_of||summary.quote?.asOf||f.provenance?.latestFiscalYear?.period||null
+   bankMetrics:envelope&&envelope.bank_metrics&&typeof envelope.bank_metrics==="object"?envelope.bank_metrics:{},
+   asOf:payload?.meta?.as_of||summary.quote?.asOf||f.provenance?.latestFiscalYear?.period||null
   };
  }
  async function getFundamental(symbol,options){
