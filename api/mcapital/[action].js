@@ -110,11 +110,16 @@ async function company(req, res) {
         // Keep pledge unavailable if the company page cannot be read.
       }
     }
+    const toolErrorText = result.isError
+      ? content.filter(item => item && item.type === "text" && typeof item.text === "string").map(item => item.text).join("\\n").slice(0, 1200)
+      : null;
     res.setHeader("Cache-Control", "no-store");
     return res.status(200).json({
       status: result.isError ? "error" : "success",
       provider: "MCapital",
       symbol,
+      error: result.isError ? (toolErrorText || "MCapital get_company returned an MCP tool error.") : undefined,
+      mcp_is_error: !!result.isError,
       pledge,
       bank_metrics: bankMetrics,
       structuredContent: result.structuredContent || null,
