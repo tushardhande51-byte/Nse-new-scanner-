@@ -51,3 +51,15 @@ test("pre-breakout setup is watchlist-only and not treated as a buy signal",()=>
  assert.equal(r.setup,"PRE_BREAKOUT_WATCHLIST",JSON.stringify({distHigh:r.distHigh,baseRange:r.baseRange,trend:r.trend,breakout:r.breakout,score:r.score}));
  assert.equal(r.eligible,false);
 });
+
+
+test("recent confirmed breakout retest is detected without an external flag",()=>{
+ const input=sample(),rows=input.candles;
+ const level=Math.max(...rows.slice(-24,-4).map(c=>c.high));
+ rows[rows.length-3]={...rows[rows.length-3],open:level+1,high:level+5,low:level,close:level+4,volume:300000};
+ rows[rows.length-2]={...rows[rows.length-2],open:level+3,high:level+4,low:level*.99,close:level+1,volume:120000};
+ rows[rows.length-1]={...rows[rows.length-1],open:level+1,high:level+4,low:level*.99,close:level+3,volume:130000};
+ const r=E.analyze(input);
+ assert.equal(r.retest,true,JSON.stringify({setup:r.setup,level:r.recentBreakoutLevel}));
+ assert.equal(r.setup,"BREAKOUT_RETEST");
+});
