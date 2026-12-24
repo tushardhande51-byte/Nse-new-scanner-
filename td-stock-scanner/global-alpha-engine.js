@@ -19,16 +19,16 @@
   const trend=close>s20&&s20>s50&&s50>s200&&rising;
   const breakout=close>high52||(close>prior20&&volumeRatio!==null&&volumeRatio>=1.5);
   // Detect a recent high-volume breakout, then a pullback that retests its level.
-  let recentBreakoutLevel=null,retestTouch=false;
+  let recentBreakoutLevel=null,recentBreakoutIndex=-1,retestTouch=false;
   const firstRecent=Math.max(20,rows.length-16);
   for(let i=firstRecent;i<rows.length-1;i++){
    const priorWindow=rows.slice(i-20,i),level=Math.max(...priorWindow.map(x=>Number(x.high)));
    const avgVolume=avg(priorWindow.map(x=>Number(x.volume)));
    const volRatio=avgVolume>0?Number(rows[i].volume)/avgVolume:null;
-   if(Number(rows[i].close)>level&&volRatio!==null&&volRatio>=1.5)recentBreakoutLevel=level;
+   if(Number(rows[i].close)>level&&volRatio!==null&&volRatio>=1.5){recentBreakoutLevel=level;recentBreakoutIndex=i;}
   }
   if(recentBreakoutLevel!==null){
-   retestTouch=rows.slice(-5,-1).some(c=>Number(c.low)>=recentBreakoutLevel*.97&&Number(c.low)<=recentBreakoutLevel*1.03&&Number(c.close)>=recentBreakoutLevel*.97);
+   retestTouch=rows.slice(recentBreakoutIndex+1,rows.length-1).some(c=>Number(c.low)>=recentBreakoutLevel*.97&&Number(c.low)<=recentBreakoutLevel*1.03&&Number(c.close)>=recentBreakoutLevel*.97);
   }
   const retest=!breakout&&recentBreakoutLevel!==null&&retestTouch&&close>recentBreakoutLevel&&close>s20&&baseRange<=12;
   const preBreakout=!breakout&&!retest&&distHigh>=-5&&distHigh<=0&&baseRange<=8&&close>s20;
