@@ -177,32 +177,46 @@ jobs:
           }
           JAVA
           python3 - <<'PY'
-          import re
+          import xml.etree.ElementTree as ET
           path = "android/app/src/main/AndroidManifest.xml"
-          with open(path, encoding="utf-8") as f:
-              xml = f.read()
-          match = re.search(r"<activity\b[^>]*>", xml)
-          if not match:
-              raise SystemExit("MainActivity declaration not found in AndroidManifest.xml")
-          tag = match.group(0)
-          if "android:launchMode=" not in tag:
-              tag = tag[:-1] + ' android:launchMode="singleTask">'
-          intent_filter = '''
-                  <intent-filter>
-                      <action android:name="android.intent.action.VIEW" />
-                      <category android:name="android.intent.category.DEFAULT" />
-                      <category android:name="android.intent.category.BROWSABLE" />
-                      <data android:scheme="tdstockscanner" android:host="fyers-connected" />
-                  </intent-filter>
-                  <intent-filter>
-                      <action android:name="android.intent.action.VIEW" />
-                      <category android:name="android.intent.category.DEFAULT" />
-                      <category android:name="android.intent.category.BROWSABLE" />
-                      <data android:scheme="tdstockscanner" android:host="upstox-connected" />
-                  </intent-filter>'''
-          xml = xml[:match.start()] + tag + intent_filter + xml[match.end():]
-          with open(path, "w", encoding="utf-8") as f:
-              f.write(xml)
+          android = "{http://schemas.android.com/apk/res/android}"
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          tree = ET.parse(path)
+          root = tree.getroot()
+          activities = root.findall(".//activity")
+          main = next((node for node in activities if node.get(android + "name", "").endswith("MainActivity")), None)
+          if main is None:
+              names = [node.get(android + "name", "") for node in activities]
+              raise SystemExit("MainActivity not found; refusing to attach deep links to the wrong activity: " + repr(names))
+          main.set(android + "launchMode", "singleTask")
+          expected = {
+              "fyers-connected",
+              "upstox-connected",
+          }
+          for host in expected:
+              found = False
+              for filt in main.findall("intent-filter"):
+                  data = filt.find("data")
+                  if data is not None and data.get(android + "scheme") == "tdstockscanner" and data.get(android + "host") == host:
+                      found = True
+                      break
+              if not found:
+                  filt = ET.SubElement(main, "intent-filter")
+                  ET.SubElement(filt, "action", {android + "name": "android.intent.action.VIEW"})
+                  ET.SubElement(filt, "category", {android + "name": "android.intent.category.DEFAULT"})
+                  ET.SubElement(filt, "category", {android + "name": "android.intent.category.BROWSABLE"})
+                  ET.SubElement(filt, "data", {android + "scheme": "tdstockscanner", android + "host": host})
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          # Fail the build unless both broker callbacks are registered on MainActivity.
+          check = ET.parse(path).getroot()
+          registered = set()
+          for filt in main.findall("intent-filter"):
+              data = filt.find("data")
+              if data is not None and data.get(android + "scheme") == "tdstockscanner":
+                  registered.add(data.get(android + "host"))
+          if not expected.issubset(registered):
+              raise SystemExit("Deep-link manifest verification failed: " + repr(registered))
+          print("Verified TD deep links on MainActivity:", sorted(registered))
           PY
 
       - name: Add automatic FYERS background service
