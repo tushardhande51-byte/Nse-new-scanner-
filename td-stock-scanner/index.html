@@ -1850,6 +1850,7 @@ window.handleUpstoxHandoff=async function(code,apiOrigin){
  try{const App=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(App&&App.addListener)App.addListener("appUrlOpen",event=>handle(event&&event.url));}catch(e){}
  window.addEventListener("appUrlOpen",event=>handle(event&&event.detail&&event.detail.url||event&&event.url));
  try{if(window.location.protocol==="tdstockscanner:")handle(window.location.href);}catch(e){}
+ try{const params=new URLSearchParams(window.location.search);const browserCode=params.get("upstox_handoff");if(browserCode){params.delete("upstox_handoff");const clean=window.location.pathname+(params.toString()?"?"+params.toString():"")+window.location.hash;window.history.replaceState({},document.title,clean);window.handleUpstoxHandoff(browserCode,window.location.origin);}}catch(e){}
 })();
 window.handleFyersHandoff=async function(code){
  try{
