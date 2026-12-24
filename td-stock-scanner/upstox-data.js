@@ -79,8 +79,19 @@
   async function indexInstrumentKeyFor(name){
     const master=await instrumentMaster();
     const clean=String(name||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
-    const aliases=clean==="NIFTY50"?["NIFTY50","NIFTY50INDEX"]:clean==="NIFTYBANK"?["NIFTYBANK","BANKNIFTY"]:clean==="NIFTYIT"?["NIFTYIT","NIFTYITINDEX"]:[clean];
+    const aliasMap={
+      NIFTY50:["NIFTY50","NIFTY50INDEX"],
+      NIFTYBANK:["NIFTYBANK","BANKNIFTY"],
+      NIFTYIT:["NIFTYIT","NIFTYITINDEX"],
+      NIFTYFINANCIALSERVICES:["NIFTYFINANCIALSERVICES","NIFTYFINANCIALSERVICE","NIFTYFINSERVICE","NIFTYFINANCIALSERVICES25","NIFTYFINANCIALSERVICES50"],
+      NIFTYCONSUMERDURABLES:["NIFTYCONSUMERDURABLES","NIFTYCONSUMERDURABLE"],
+      NIFTYINFRA:["NIFTYINFRA","NIFTYINFRASTRUCTURE"]
+    };
+    const aliases=aliasMap[clean]||[clean];
     for(const alias of aliases){if(master.byIndex&&master.byIndex[alias])return master.byIndex[alias];}
+    // Upstox index master labels vary slightly between API versions.
+    const matched=Object.entries(master.byIndex||{}).find(([key])=>aliases.some(alias=>key.startsWith(alias)||alias.startsWith(key)));
+    if(matched)return matched[1];
     throw new Error("Upstox NSE index instrument not found for "+name);
   }
   async function history(instrumentKey,resolution,fromDate,toDate){
