@@ -48,9 +48,13 @@
   factor("Trend quality",15,trend&&atrPct<=6,true,"20/50/200 DMA alignment and rising averages");
   const breakoutQuality=breakout&&close>prior20&&volumeRatio!==null&&volumeRatio>=1.5&&close>=Number(last.open);
   factor("Breakout quality",12,breakoutQuality,true,"Confirmed daily close and volume");
-  const fAvail=["salesGrowth3y","profitGrowth3y","roce","roe","debtToEquity","fcfPositiveYears"].every(k=>num(f[k])!==null);
-  const fChecks=fAvail?[num(f.salesGrowth3y)>=10,num(f.profitGrowth3y)>=10,num(f.roce)>=15,num(f.roe)>=15,num(f.debtToEquity)<1,num(f.fcfPositiveYears)>=2]:[];
-  factor("Fundamental quality",15,fAvail&&fChecks.filter(Boolean).length>=4,fAvail,"Growth, returns, leverage and cash flow");
+  const genericAvail=["salesGrowth3y","profitGrowth3y","roce","roe","debtToEquity","fcfPositiveYears"].every(k=>num(f[k])!==null);
+  const bankAvail=isFinancial&&["nim","gnpa","nnpa","crar","roa"].every(k=>num(bank[k])!==null);
+  const fAvail=isFinancial?bankAvail:genericAvail;
+  const fChecks=isFinancial
+   ?(bankAvail?[num(bank.nim)>=2.5,num(bank.gnpa)<=3,num(bank.nnpa)<=1,num(bank.crar)>=12,num(bank.roa)>=0.8]:[])
+   :(genericAvail?[num(f.salesGrowth3y)>=10,num(f.profitGrowth3y)>=10,num(f.roce)>=15,num(f.roe)>=15,num(f.debtToEquity)<1,num(f.fcfPositiveYears)>=2]:[]);
+  factor("Fundamental quality",15,fAvail&&fChecks.filter(Boolean).length>=(isFinancial?3:4),fAvail,isFinancial?"Bank/NBFC NIM, asset quality, capital adequacy and ROA":"Growth, returns, leverage and cash flow");
   factor("Base / consolidation",10,baseRange<=10&&close>s20,true,"20-session base range "+baseRange.toFixed(2)+"%");
   factor("Volume confirmation",8,volumeRatio!==null&&volumeRatio>=1.5,true,"Relative volume "+(volumeRatio===null?"N/A":volumeRatio.toFixed(2)+"x"));
   const riskPass=atrPct<=5&&distHigh<=8&&close>s50;
