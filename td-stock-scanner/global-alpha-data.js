@@ -37,15 +37,29 @@
   const sector=d.company?.sector||d.company?.industry||summary.sector||summary.industry||f.sector||f.industry||d.sector||d.industry||null;
   const bankMetrics=envelope&&envelope.bank_metrics&&typeof envelope.bank_metrics==="object"?envelope.bank_metrics:
    d.bank_metrics||d.bankMetrics||d.ratios?.bank||{};
+  const normalizedFundamentals={
+   salesGrowth3y:finite(g.salesCagr3y??g.salesGrowth3y??summary.salesGrowth3y??f.salesGrowth3y??f.sales_growth_3y),
+   profitGrowth3y:finite(g.profitCagr3y??g.profitGrowth3y??summary.profitGrowth3y??f.profitGrowth3y??f.profit_growth_3y),
+   roce:finite(summary.roce??summary.ROCE??latest.roce??latest.ROCE??f.roce),
+   roe:finite(g.roeLatest??summary.roe??latest.roe??latest.ROE??f.roe),
+   debtToEquity:finite(summary.debt_to_equity??summary.debtToEquity??latest.debt_to_equity??latest.debtToEquity??latest.debtEquity??f.debtToEquity),
+   fcfPositiveYears
+  };
+  // Keep a compact field-shape diagnostic so provider coverage and adapter
+  // mapping gaps can be distinguished without exposing raw financial payloads.
+  const fundamentalDiagnostics={
+   responseNodeKeys:Object.keys(d).slice(0,40),
+   fundamentalsKeys:Object.keys(f).slice(0,40),
+   growthKeys:Object.keys(g).slice(0,40),
+   summaryKeys:Object.keys(summary).slice(0,40),
+   latestAnnualKeys:Object.keys(latest).slice(0,40),
+   annualRows:annual.length,
+   mappedFields:Object.fromEntries(Object.entries(normalizedFundamentals).map(([key,value])=>[key,value!==null&&value!==undefined])),
+   sectorPresent:!!String(sector||"").trim()
+  };
   return {
-   fundamentals:{
-    salesGrowth3y:finite(g.salesCagr3y??g.salesGrowth3y??summary.salesGrowth3y??f.salesGrowth3y??f.sales_growth_3y),
-    profitGrowth3y:finite(g.profitCagr3y??g.profitGrowth3y??summary.profitGrowth3y??f.profitGrowth3y??f.profit_growth_3y),
-    roce:finite(summary.roce??summary.ROCE??latest.roce??latest.ROCE??f.roce),
-    roe:finite(g.roeLatest??summary.roe??latest.roe??latest.ROE??f.roe),
-    debtToEquity:finite(summary.debt_to_equity??summary.debtToEquity??latest.debt_to_equity??latest.debtToEquity??latest.debtEquity??f.debtToEquity),
-    fcfPositiveYears
-   },
+   fundamentals:normalizedFundamentals,
+   fundamentalDiagnostics,
    sector:String(sector||"").trim(),
    company:d.company?.name||d.name||null,
    bankMetrics,
@@ -161,7 +175,7 @@
    relativeStrengthDiagnostics.periods[period]={stock:relativeStrength["stock"+period]!==null,benchmark:relativeStrength["benchmark"+period]!==null,sector:relativeStrength["sector"+period]!==null};
   }
   const result=root.TDGlobalAlpha.analyze({candles,relativeStrength,fundamentals:fund.fundamentals,bankMetrics:fund.bankMetrics,sector:fund.sector,marketRegime:market,averageTurnoverCr:turnoverCr(candles)});
-  return {...result,sector:fund.sector||null,sectorIndex:sectorName,company:fund.company||symbol,fundamentalAsOf:fund.asOf||null,sectorError:sectorError||null,relativeStrengthDiagnostics};
+  return {...result,sector:fund.sector||null,sectorIndex:sectorName,company:fund.company||symbol,fundamentalAsOf:fund.asOf||null,fundamentalDiagnostics:fund.fundamentalDiagnostics||null,sectorError:sectorError||null,relativeStrengthDiagnostics};
  }
  root.TDGlobalAlphaData=Object.freeze({getFundamental,analyzeStock,loadIndexCandles,unwrap,pctReturn,turnoverCr,sectorCandidates,marketRegimeFromIndex});
 })(typeof window!=="undefined"?window:globalThis);
