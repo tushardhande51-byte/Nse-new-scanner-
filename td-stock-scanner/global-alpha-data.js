@@ -99,20 +99,25 @@
   const s=clean(sector);
   const map=[
    [/PHARMA|PHARMACEUT|DRUG/,"NIFTYPHARMA"],
-   [/HEALTHCARE|HOSPITAL/,"NIFTYHEALTHCARE"],
+   [/HEALTHCARE|HOSPITAL|DIAGNOSTIC/,"NIFTYHEALTHCARE"],
    [/INFORMATIONTECH|SOFTWARE|ITSERVICES|TECHNOLOGY/,"NIFTYIT"],
-   [/AUTOMOBILE|AUTOANCILLARY|AUTO COMPONENT/,"NIFTYAUTO"],
+   [/AUTOMOBILE|AUTOANCILLARY|AUTOCOMPONENT|AUTO PART/,"NIFTYAUTO"],
    [/METAL|STEEL|MINING/,"NIFTYMETAL"],
    [/REALTY|REALESTATE/,"NIFTYREALTY"],
-   [/FMCG|CONSUMER STAPLES/,"NIFTYFMCG"],
+   [/FMCG|CONSUMERSTAPLES/,"NIFTYFMCG"],
    [/MEDIA|ENTERTAINMENT/,"NIFTYMEDIA"],
    [/ENERGY|OIL|GAS|POWER/,"NIFTYENERGY"],
-   [/PRIVATE BANK|PRIVATEBANK/,"NIFTYPRIVATEBANK"],
-   [/PSU BANK|PUBLIC BANK|PSUBANK/,"NIFTYPSUBANK"],
+   [/PRIVATEBANK/,"NIFTYPRIVATEBANK"],
+   [/PSUBANK|PUBLICBANK/,"NIFTYPSUBANK"],
    [/CAPITALMARKET|FINANCIALSERVICES|FINANCE/,"NIFTYFINANCIALSERVICES"],
-   [/RETAILING|RETAIL/,"NIFTYCONSUMERDURABLES"],
-   [/CONSUMERDURABLES|DURABLES/,"NIFTYCONSUMERDURABLES"],
-   [/CONSTRUCTION|INFRASTRUCTURE/,"NIFTYINFRA"],
+   [/RETAILING|RETAIL|CONSUMERSERVICES/,"NIFTYCONSUMERDURABLES"],
+   [/CONSUMERDURABLES|DURABLES|ELECTRICALAPPLIANCE/,"NIFTYCONSUMERDURABLES"],
+   [/CONSTRUCTION|INFRASTRUCTURE|ENGINEERING|CAPITALGOODS|INDUSTRIALPRODUCTS/,"NIFTYINFRA"],
+   [/CHEMICAL|FERTILIZER|PETROCHEMICAL/,"NIFTYCOMMODITIES"],
+   [/CEMENT|COMMODIT/,"NIFTYCOMMODITIES"],
+   [/DEFENCE|AEROSPACE/,"NIFTYINDIADEFENCE"],
+   [/TEXTILE|APPAREL/,"NIFTYINDIATEXTILES"],
+   [/TELECOM/,"NIFTYINFRA"],
    [/BANK/,"NIFTYBANK"]
   ];
   for(const [pattern,index] of map)if(pattern.test(String(sector||"").toUpperCase())||pattern.test(s))return [index];
@@ -132,18 +137,26 @@
   const end=new Date(),start=new Date(end.getTime()-420*86400000),fromDate=start.toISOString().slice(0,10),toDate=end.toISOString().slice(0,10);
   const [fund,nifty]=await Promise.all([getFundamental(symbol,options),loadIndexCandles("NIFTY50",fromDate,toDate)]);
   let sectorCandles=null,sectorName=null,sectorError=null;
-  for(const candidate of sectorCandidates(fund.sector)){
-   try{sectorCandles=await loadIndexCandles(candidate,fromDate,toDate);if(sectorCandles.length>=253){sectorName=candidate;break;}}catch(error){sectorError=error.message||String(error);}
+  const candidates=sectorCandidates(fund.sector);
+  if(!fund.sector)sectorError="MCapital did not supply a company sector; sector-relative strength cannot be verified.";
+  else if(!candidates.length)sectorError="No NSE sector-index mapping is defined for MCapital sector: "+fund.sector;
+  for(const candidate of candidates){
+   try{
+    const history=await loadIndexCandles(candidate,fromDate,toDate);
+    if(history.length>=253){sectorCandles=history;sectorName=candidate;break;}
+    sectorError=candidate+" history has only "+history.length+" completed candles; 253 required for 12M relative strength.";
+   }catch(error){sectorError=candidate+": "+(error.message||String(error));}
   }
-  const relativeStrength={};
+  const relativeStrength={},relativeStrengthDiagnostics={stockCandles:candles.length,niftyCandles:nifty.length,sectorCandidates:candidates,sectorCandles:sectorCandles?sectorCandles.length:0,sectorIndex:sectorName,sectorError:sectorError||null,periods:{}};
   for(const period of ["3m","6m","12m"]){
    const n=period==="3m"?63:period==="6m"?126:252;
    relativeStrength["stock"+period]=pctReturn(candles,n);
    relativeStrength["benchmark"+period]=pctReturn(nifty,n);
    relativeStrength["sector"+period]=sectorCandles?pctReturn(sectorCandles,n):null;
+   relativeStrengthDiagnostics.periods[period]={stock:relativeStrength["stock"+period]!==null,benchmark:relativeStrength["benchmark"+period]!==null,sector:relativeStrength["sector"+period]!==null};
   }
   const result=root.TDGlobalAlpha.analyze({candles,relativeStrength,fundamentals:fund.fundamentals,bankMetrics:fund.bankMetrics,sector:fund.sector,marketRegime:market,averageTurnoverCr:turnoverCr(candles)});
-  return {...result,sector:fund.sector||null,sectorIndex:sectorName,company:fund.company||symbol,fundamentalAsOf:fund.asOf||null,sectorError:sectorError||null};
+  return {...result,sector:fund.sector||null,sectorIndex:sectorName,company:fund.company||symbol,fundamentalAsOf:fund.asOf||null,sectorError:sectorError||null,relativeStrengthDiagnostics};
  }
  root.TDGlobalAlphaData=Object.freeze({getFundamental,analyzeStock,loadIndexCandles,unwrap,pctReturn,turnoverCr,sectorCandidates,marketRegimeFromIndex});
 })(typeof window!=="undefined"?window:globalThis);
