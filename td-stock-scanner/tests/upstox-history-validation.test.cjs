@@ -9,6 +9,8 @@ test("Upstox NSE equity instrument keys accept the literal separator",()=>{
 test("Upstox NSE index instrument keys accept documented index names",()=>{
  assert.equal(isValidInstrumentKey("NSE_INDEX|Nifty 50"),true);
  assert.equal(isValidInstrumentKey("NSE_INDEX|Nifty Bank"),true);
+ assert.equal(isValidInstrumentKey("BSE_INDEX|SENSEX"),true);
+ assert.equal(isValidInstrumentKey("BSE_INDEXSENSEX"),false);
  assert.equal(isValidInstrumentKey("NSE_INDEXNifty 50"),false);
 });
 test("Upstox history dates require real YYYY-MM-DD calendar dates",()=>{
