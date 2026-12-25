@@ -36,7 +36,11 @@
   const missing=[];
   const addMissing=(key,ok)=>{if(!ok)missing.push(key);};
   addMissing("relative_strength",num(rs.stock3m)!==null&&num(rs.benchmark3m)!==null&&num(rs.sector3m)!==null&&num(rs.stock6m)!==null&&num(rs.benchmark6m)!==null&&num(rs.sector6m)!==null&&num(rs.stock12m)!==null&&num(rs.benchmark12m)!==null&&num(rs.sector12m)!==null);
-  const bankKeys=["nim","gnpa","nnpa","crar","roa"];\n  const bankAvail=isFinancial&&bankKeys.every(k=>num(bank[k])!==null);\n  const genericAvail=["salesGrowth3y","profitGrowth3y","roce","roe","debtToEquity","fcfPositiveYears"].every(k=>num(f[k])!==null);\n  const fundamentalAvail=isFinancial?bankAvail:genericAvail;\n  addMissing("fundamentals",fundamentalAvail);
+  const bankKeys=["nim","gnpa","nnpa","crar","roa"];
+  const bankAvail=isFinancial&&bankKeys.every(k=>num(bank[k])!==null);
+  const genericAvail=["salesGrowth3y","profitGrowth3y","roce","roe","debtToEquity","fcfPositiveYears"].every(k=>num(f[k])!==null);
+  const fundamentalAvail=isFinancial?bankAvail:genericAvail;
+  addMissing("fundamentals",fundamentalAvail);
   addMissing("market_regime",["niftyTrend","breadthPct"].every(k=>market[k]!==undefined&&market[k]!==null));
   addMissing("liquidity",liq!==null);
   const factors=[];
@@ -48,9 +52,7 @@
   factor("Trend quality",15,trend&&atrPct<=6,true,"20/50/200 DMA alignment and rising averages");
   const breakoutQuality=breakout&&close>prior20&&volumeRatio!==null&&volumeRatio>=1.5&&close>=Number(last.open);
   factor("Breakout quality",12,breakoutQuality,true,"Confirmed daily close and volume");
-  const genericAvail=["salesGrowth3y","profitGrowth3y","roce","roe","debtToEquity","fcfPositiveYears"].every(k=>num(f[k])!==null);
-  const bankAvail=isFinancial&&["nim","gnpa","nnpa","crar","roa"].every(k=>num(bank[k])!==null);
-  const fAvail=isFinancial?bankAvail:genericAvail;
+  const fAvail=fundamentalAvail;
   const fChecks=isFinancial
    ?(bankAvail?[num(bank.nim)>=2.5,num(bank.gnpa)<=3,num(bank.nnpa)<=1,num(bank.crar)>=12,num(bank.roa)>=0.8]:[])
    :(genericAvail?[num(f.salesGrowth3y)>=10,num(f.profitGrowth3y)>=10,num(f.roce)>=15,num(f.roe)>=15,num(f.debtToEquity)<1,num(f.fcfPositiveYears)>=2]:[]);
