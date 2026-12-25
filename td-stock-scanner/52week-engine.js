@@ -75,7 +75,7 @@
    {name:"Strong bullish candle close",pass:strongBullishCandle,points:0}
   ];
   const score=factors.slice(0,8).reduce((s,f)=>s+(f.pass?f.points:0),0);
-  return {eligible:!!category,category,status:category||"NOT_QUALIFIED",score,symbol:"",close:last.close,high52,distHigh,volumeRatio:volRatio,atrPct,rangePct,s20,s50,s200,breakout,trend,rsi,adx,plusDI,minusDI,strongBullishCandle,bullishConfirmed,momentum,nearSetup,bullishChecks,bullishPassCount,bullishSignal:bullishPassCount===6?"GREEN":bullishPassCount===5?"YELLOW":null,factors,asOf:last.date||last.time||null};
+  return {eligible:!!category,category,status:category||"NOT_QUALIFIED",score,symbol:"",close:last.close,high52,distHigh,volumeRatio:volRatio,atrPct,rangePct,support20:Math.min(...consolidation.map(x=>Number(x.low))),resistance20:priorHigh20,s20,s50,s200,breakout,trend,rsi,adx,plusDI,minusDI,strongBullishCandle,bullishConfirmed,momentum,nearSetup,bullishChecks,bullishPassCount,bullishSignal:bullishPassCount===6?"GREEN":bullishPassCount===5?"YELLOW":null,factors,asOf:last.date||last.time||null};
  }
  function classify(rows){return (rows||[]).map(x=>({...analyze(x.candles),symbol:x.symbol,company:x.company,error:x.error||null}));}
  root.TD52WeekEngine=Object.freeze({analyze,classify});
