@@ -62,7 +62,7 @@ async function company(req, res) {
     await rpc({ jsonrpc: "2.0", method: "notifications/initialized", params: {} }, true);
     const called = await rpc({
       jsonrpc: "2.0", id: 2, method: "tools/call",
-      params: { name: "get_company", arguments: { company: symbol, include: ["summary", "fundamentals", "shareholding", "holders", "statements", "credit"], quarters: 8, years: 5 } }
+      params: { name: "get_company", arguments: { company: symbol, include: ["summary", "fundamentals", "shareholding", "holders", "statements", "credit", "banking", "ratios", "financials"], quarters: 8, years: 5 } }
     });
     if (called && called.error) throw new Error(called.error.message || "get_company failed");
     const result = called && called.result || {};
@@ -78,11 +78,15 @@ async function company(req, res) {
     const structured = result.structuredContent || parsed || {};
     let pledge = null;
     let bankMetrics = {};
+    const bankDiagnostics = { structured_present: !!result.structuredContent, parsed_present: !!parsed, company_page_found: false, company_page_fetched: false, company_page_status: null, page_text_length: 0, matched: {} };
     const companyPage = structured.company && structured.company.page;
+    bankDiagnostics.company_page_found = !!companyPage;
     if (companyPage && /^https:\/\/mcapital\.in\/company\//i.test(companyPage)) {
       try {
         const pageResponse = await fetch(companyPage, { headers: { Accept: "text/html" }, cache: "no-store" });
+        bankDiagnostics.company_page_status = pageResponse.status;
         if (pageResponse.ok) {
+          bankDiagnostics.company_page_fetched = true;
           const html = await pageResponse.text();
           const pageText = html
             .replace(/<script[\s\S]*?<\/script>/gi, " ")
@@ -90,24 +94,38 @@ async function company(req, res) {
             .replace(/<[^>]+>/g, " ")
             .replace(/&nbsp;|&#160;/gi, " ")
             .replace(/&amp;/gi, "&")
+            .replace(/&#?\w+;/g, " ")
             .replace(/\s+/g, " ");
+          bankDiagnostics.page_text_length = pageText.length;
           const match = pageText.match(/Promoter\s+shares\s+pledged\s*([0-9]+(?:\.[0-9]+)?)\s*%/i);
           if (match) pledge = { percentage: Number(match[1]), source: "MCapital company page", period: structured.shareholding && structured.shareholding.period || null };
-          const pct = pattern => { const found = pageText.match(pattern); return found ? Number(found[1]) : null; };
-          bankMetrics = {
-            nim: pct(/(?:domestic\s+)?NIM\s+(?:at|of|is)\s*([0-9]+(?:\.[0-9]+)?)\s*%/i),
-            gnpa: pct(/GNPA\s+at\s+a\s+[^,.;]{0,60}?low\s+of\s+([0-9]+(?:\.[0-9]+)?)\s*%/i) ?? pct(/GNPA(?:\s+ratio)?\s+(?:at|of)\s*([0-9]+(?:\.[0-9]+)?)\s*%/i),
-            nnpa: pct(/net\s+NPA\s+to\s+([0-9]+(?:\.[0-9]+)?)\s*%/i) ?? pct(/NNPA(?:\s+ratio)?\s+(?:at|of)\s*([0-9]+(?:\.[0-9]+)?)\s*%/i),
-            crar: pct(/capital\s+adequacy\s+at\s+([0-9]+(?:\.[0-9]+)?)\s*%/i) ?? pct(/CRAR\s+(?:at|of)\s*([0-9]+(?:\.[0-9]+)?)\s*%/i),
-            roa: pct(/(?:H1\s+)?ROA\s+(?:at|of)\s+([0-9]+(?:\.[0-9]+)?)\s*%/i),
-            credit_growth: pct(/([0-9]+(?:\.[0-9]+)?)\s*[-–]\s*[0-9]+(?:\.[0-9]+)?\s*%\s*(?:full-year|annual)\s+credit\s+growth/i)
+          const pct = patterns => {
+            for (const pattern of patterns) {
+              const found = pageText.match(pattern);
+              if (found) return Number(found[1]);
+            }
+            return null;
           };
+          bankMetrics = {
+            nim: pct([/(?:net\s+interest\s+margin|NIM)\s*(?:is|at|of|:)?\s*([0-9]+(?:\.[0-9]+)?)\s*%/i, /([0-9]+(?:\.[0-9]+)?)\s*%\s*(?:NIM|net\s+interest\s+margin)/i]),
+            gnpa: pct([/(?:gross\s+NPA|GNPA)(?:\s+(?:ratio|level))?\s*(?:is|at|of|:)?\s*([0-9]+(?:\.[0-9]+)?)\s*%/i, /GNPA\s+at\s+a\s+[^,.;]{0,60}?low\s+of\s+([0-9]+(?:\.[0-9]+)?)\s*%/i]),
+            nnpa: pct([/(?:net\s+NPA|NNPA)(?:\s+(?:ratio|level))?\s*(?:is|at|of|:)?\s*([0-9]+(?:\.[0-9]+)?)\s*%/i, /net\s+NPA\s+to\s+([0-9]+(?:\.[0-9]+)?)\s*%/i]),
+            crar: pct([/(?:capital\s+adequacy(?:\s+ratio)?|CRAR)(?:\s+ratio)?\s*(?:is|at|of|:)?\s*([0-9]+(?:\.[0-9]+)?)\s*%/i, /capital\s+adequacy\s+at\s+([0-9]+(?:\.[0-9]+)?)\s*%/i]),
+            roa: pct([/(?:return\s+on\s+(?:average\s+)?assets|ROA)(?:\s+ratio)?\s*(?:is|at|of|:)?\s*([0-9]+(?:\.[0-9]+)?)\s*%/i, /(?:H1\s+)?ROA\s+(?:at|of)\s+([0-9]+(?:\.[0-9]+)?)\s*%/i]),
+            credit_growth: pct([/([0-9]+(?:\.[0-9]+)?)\s*[-–]\s*[0-9]+(?:\.[0-9]+)?\s*%\s*(?:full-year|annual)\s+credit\s+growth/i, /credit\s+growth\s*(?:is|at|of|:)?\s*([0-9]+(?:\.[0-9]+)?)\s*%/i])
+          };
+          for (const [key, value] of Object.entries(bankMetrics)) bankDiagnostics.matched[key] = value !== null && value !== undefined;
+          bankDiagnostics.keyword_excerpts = {};
+          for (const keyword of ["NIM", "net interest margin", "GNPA", "gross NPA", "NNPA", "net NPA", "CRAR", "capital adequacy", "ROA", "return on assets"]) {
+            const at = pageText.toLowerCase().indexOf(keyword.toLowerCase());
+            if (at >= 0) bankDiagnostics.keyword_excerpts[keyword] = pageText.slice(Math.max(0, at - 70), Math.min(pageText.length, at + 150));
+          }
           if (bankMetrics.credit_growth !== null && bankMetrics.credit_growth !== undefined) {
-            bankMetrics.credit_growth_source = "MCapital management guidance lower bound";
+            bankMetrics.credit_growth_source = "MCapital management guidance";
           }
         }
-      } catch (_) {
-        // Keep pledge unavailable if the company page cannot be read.
+      } catch (error) {
+        bankDiagnostics.page_fetch_error = String(error && error.message || error).slice(0, 240);
       }
     }
     const toolErrorText = result.isError
@@ -122,6 +140,7 @@ async function company(req, res) {
       mcp_is_error: !!result.isError,
       pledge,
       bank_metrics: bankMetrics,
+      bank_metrics_diagnostics: bankDiagnostics,
       structuredContent: result.structuredContent || null,
       data: parsed || result.structuredContent || content,
       raw_content: parsed || result.structuredContent ? undefined : content
