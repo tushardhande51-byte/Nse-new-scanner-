@@ -990,16 +990,46 @@ async function runGlobalAlphaScan(){
  const scanState=(()=>{try{return JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");}catch(e){return null;}})();
  if(!scanState||scanState.provider!=="UPSTOX"||scanState.in_progress===true||Number(scanState.scanned)!==500||!Array.isArray(scanState.diagnostics)||scanState.diagnostics.length!==500)throw new Error("52W scan snapshot is not fully saved yet. Rescan once; Global Alpha requires 500 saved diagnostics.");
  const diagnostics=scanState.diagnostics;
- const allCandidates=diagnostics.filter(x=>x&&x.symbol&&!x.error&&x.status!=="INCOMPLETE");
- // Banks and NBFCs are handled by the dedicated Banking & Financial Quality Scanner.
- const NBFC_SYMBOLS=new Set(["BAJFINANCE","BAJAJFINSV","SHRIRAMFIN","CHOLAFIN","MUTHOOTFIN","MANAPPURAM","LTF","POONAWALLA","SUNDARMFIN","LICHSGFIN","CANFINHOME","AAVAS","HOMEFIRST","APTUS","CREDITACC","UJJIVANSFB","M&MFIN","RECLTD","PFC","IRFC"]);
+ // Global Alpha starts only from stocks that passed one or more visible 52W categories.
+ // Include category-qualified rows, verified All-Time High rows, and the separate Top 10 Bullish shortlist.
+ const selectedBySymbol=new Map();
+ const addSelected=(stock,tag)=>{
+  if(!stock||!stock.symbol||stock.error||stock.status==="INCOMPLETE")return;
+  const symbol=String(stock.symbol).trim().toUpperCase();if(!symbol)return;
+  const previous=selectedBySymbol.get(symbol);
+  const tags=new Set([...(previous&&previous.categoryTags||[]),tag].filter(Boolean));
+  const next={...(previous||{}),...stock,symbol,categoryTags:Array.from(tags)};
+  selectedBySymbol.set(symbol,next);
+ };
+ (Array.isArray(scanState.rows)?scanState.rows:[]).forEach(stock=>{
+  const tag=stock.category?String(stock.category).replaceAll("_"," "):"52W QUALIFIED";
+  addSelected(stock,tag);
+ });
+ (Array.isArray(scanState.athRows)?scanState.athRows:[]).forEach(stock=>addSelected(stock,"ALL-TIME HIGH"));
+ // Match the 52W screen's Top 10 Bullish rule: at least 5 of 6 checks.
+ const topBullish=[];
+ const seenTop=new Set();
+ diagnostics.forEach(stock=>{
+  if(!stock||!stock.symbol||stock.error||stock.status==="INCOMPLETE")return;
+  const symbol=String(stock.symbol).trim().toUpperCase();if(!symbol||seenTop.has(symbol))return;
+  const checks=stock.bullishChecks||[
+   {pass:stock.trend===true},
+   {pass:Number.isFinite(Number(stock.rsi))&&Number(stock.rsi)>=55&&Number(stock.rsi)<=70},
+   {pass:Number.isFinite(Number(stock.adx))&&Number(stock.adx)>25&&Number(stock.plusDI)>Number(stock.minusDI)},
+   {pass:stock.strongBullishCandle===true},
+   {pass:Number.isFinite(Number(stock.atrPct))&&Number(stock.atrPct)<=4},
+   {pass:(stock.breakout===true&&Number(stock.volumeRatio)>=1.5)||(stock.nearSetup===true&&Number(stock.volumeRatio)>=.8)}
+  ];
+  if(checks.filter(check=>check&&check.pass===true).length>=5){seenTop.add(symbol);topBullish.push(stock);}
+ });
+ topBullish.sort((a,b)=>(b.bullishPassCount||0)-(a.bullishPassCount||0)||Number(b.score||0)-Number(a.score||0)||Number(b.adx||0)-Number(a.adx||0)||Number(b.volumeRatio||0)-Number(a.volumeRatio||0)).slice(0,10).forEach(stock=>addSelected(stock,"TOP 10 BULLISH"));
+ const NBFC_SYMBOLS=new Set(["BAJFINANCE","BAJAJFINSV","CHOLAFIN","MUTHOOTFIN","MANAPPURAM","LTF","POONAWALLA","LICHSGFIN","CANFINHOME","AAVAS","HOMEFIRST","APTUS","CREDITACC","UJJIVANSFB","M&MFIN","RECLTD","PFC","IRFC"]);
  const isBankOrNbfc=stock=>isBankFundamental(stock)||NBFC_SYMBOLS.has(String(stock.symbol||"").toUpperCase())||/\b(nbfc|finance|financial|microfinance|housing finance)\b/i.test(String(stock.company||""));
- const allBase=allCandidates.filter(stock=>!isBankOrNbfc(stock));
- const excludedFinancialCount=allCandidates.length-allBase.length;
- const GLOBAL_ALPHA_TEST_STOCK_LIMIT=10;
- const base=allBase.slice(0,GLOBAL_ALPHA_TEST_STOCK_LIMIT);
- if(!base.length)throw new Error("No non-banking completed daily candle records available.");
- if(status)status.textContent="10-stock test mode • selected "+base.length+" of "+allBase.length+" eligible non-bank stocks • "+excludedFinancialCount+" bank/NBFC stocks routed to Banking Scanner. No full-universe scan will run.";
+ const selectedStocks=Array.from(selectedBySymbol.values());
+ const base=selectedStocks.filter(stock=>!isBankOrNbfc(stock));
+ const excludedFinancialCount=selectedStocks.length-base.length;
+ if(!base.length)throw new Error("No completed stocks passed the 52W categories. Run the 500-stock 52W scan first.");
+ if(status)status.textContent="52W-qualified universe • "+base.length+" unique passed stocks selected from "+selectedStocks.length+" category selections • "+excludedFinancialCount+" bank/NBFC excluded. Full selected list will be analyzed.";
  button.disabled=true;button.textContent="Calculating…";
  const breadthRows=diagnostics.filter(x=>x&&x.status!=="INCOMPLETE"&&x.s50!==null&&x.s50!==undefined&&x.close!==null&&x.close!==undefined&&Number.isFinite(Number(x.s50))&&Number.isFinite(Number(x.close))&&Number(x.s50)>0&&Number(x.close)>0);
  const breadthPct=breadthRows.length?breadthRows.filter(x=>Number(x.close)>Number(x.s50)).length/breadthRows.length*100:null;
@@ -1009,13 +1039,12 @@ async function runGlobalAlphaScan(){
   const nifty=await window.TDGlobalAlphaData.loadIndexCandles("NIFTY50",from,to);
   marketRegime=window.TDGlobalAlphaData.marketRegimeFromIndex(nifty,breadthPct);
  }catch(error){marketRegime={niftyTrend:null,breadthPct:null};}
- // A manual refresh must recalculate every stock against the latest verified 52W candle set.
- // Reusing old rows here silently skipped all market, sector and fundamental refreshes.
+ // Recalculate every selected stock on refresh; never silently reuse old scores.
  const rows=base.map(()=>null);
  let next=0,done=0;
- const save=()=>{try{localStorage.setItem("tdss_global_alpha_results_v1",JSON.stringify({provider:"UPSTOX",updated_at:new Date().toISOString(),scanned:done,total:base.length,rows:rows.filter(Boolean),marketRegime}));}catch(e){}renderGlobalAlphaResults();};
- const worker=async()=>{while(true){const i=next++;if(i>=base.length)return;if(rows[i])continue;const stock=base[i];try{const candles=await window.TD52ReadCandleCache(stock.symbol);if(!Array.isArray(candles)||candles.length<253)throw new Error("Verified Upstox daily candle cache missing");const result=await window.TDGlobalAlphaData.analyzeStock(stock.symbol,candles,marketRegime);rows[i]={...result,symbol:stock.symbol,company:stock.company||result.company||stock.symbol,averageTurnoverCr:window.TDGlobalAlphaData.turnoverCr(candles)};}catch(error){rows[i]={symbol:stock.symbol,company:stock.company||stock.symbol,status:"INCOMPLETE",complete:false,eligible:false,score:null,grade:"—",missing:["data_fetch"],reason:error.message||String(error)};}done++;if(status)status.textContent="Global Alpha TEST "+done+"/"+base.length+" (sample of "+allBase.length+") • Complete "+rows.filter(x=>x&&x.complete).length+" • Missing data "+rows.filter(x=>x&&!x.complete).length;save();}};
- try{await Promise.all([worker(),worker()]);save();if(status)status.textContent="10-stock test complete • "+done+"/"+base.length+" checked from "+allBase.length+" eligible stocks • "+rows.filter(x=>x&&x.complete).length+" complete • "+rows.filter(x=>x&&!x.complete).length+" incomplete. Only complete, non-rejected candidates are ranked.";button.textContent="Refresh Global Alpha";}
+ const save=()=>{try{localStorage.setItem("tdss_global_alpha_results_v1",JSON.stringify({provider:"UPSTOX",strategy:"52W_QUALIFIED_ONLY",updated_at:new Date().toISOString(),scanned:done,total:base.length,selectedFrom52W:selectedStocks.length,excludedFinancialCount,rows:rows.filter(Boolean),marketRegime}));}catch(e){}renderGlobalAlphaResults();};
+ const worker=async()=>{while(true){const i=next++;if(i>=base.length)return;const stock=base[i];try{const candles=await window.TD52ReadCandleCache(stock.symbol);if(!Array.isArray(candles)||candles.length<253)throw new Error("Verified Upstox daily candle cache missing");const result=await window.TDGlobalAlphaData.analyzeStock(stock.symbol,candles,marketRegime);rows[i]={...result,symbol:stock.symbol,company:stock.company||result.company||stock.symbol,categoryTags:stock.categoryTags||[],averageTurnoverCr:window.TDGlobalAlphaData.turnoverCr(candles)};}catch(error){rows[i]={symbol:stock.symbol,company:stock.company||stock.symbol,categoryTags:stock.categoryTags||[],status:"INCOMPLETE",complete:false,eligible:false,score:null,grade:"—",missing:["data_fetch"],reason:error.message||String(error)};}done++;if(status)status.textContent="Global Alpha "+done+"/"+base.length+" passed 52W stocks • Complete "+rows.filter(x=>x&&x.complete).length+" • Missing data "+rows.filter(x=>x&&!x.complete).length;save();}};
+ try{await Promise.all([worker(),worker()]);save();if(status)status.textContent="52W-qualified Global Alpha complete • "+done+"/"+base.length+" unique passed stocks checked • "+rows.filter(x=>x&&x.complete).length+" complete • "+rows.filter(x=>x&&!x.complete).length+" incomplete. Only complete, non-rejected candidates are ranked.";button.textContent="Refresh Global Alpha";}
  finally{button.disabled=false;if(button.textContent==="Calculating…")button.textContent="Retry Global Alpha";}
 }
 async function initBankingModule(){
