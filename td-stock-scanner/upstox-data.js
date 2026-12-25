@@ -46,7 +46,7 @@
     root.localStorage.setItem(PROVIDER_KEY,next);return next;
   }
   async function status(){return request({action:"status"});}
-  const MASTER_CACHE_KEY="tdss_upstox_nse_eq_master_v3";
+  const MASTER_CACHE_KEY="tdss_upstox_nse_eq_master_v4";
   async function instrumentMaster(options){
     const force=!!(options&&options.force);
     if(!force){
@@ -81,6 +81,7 @@
     const clean=String(name||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
     const aliasMap={
       NIFTY50:["NIFTY50","NIFTY50INDEX"],
+      SENSEX:["SENSEX","BSESENSEX","SPBSESENSEX"],
       NIFTYBANK:["NIFTYBANK","BANKNIFTY"],
       NIFTYIT:["NIFTYIT","NIFTYITINDEX"],
       NIFTYFINANCIALSERVICES:["NIFTYFINANCIALSERVICES","NIFTYFINANCIALSERVICE","NIFTYFINSERVICE","NIFTYFINANCIALSERVICES25","NIFTYFINANCIALSERVICES50"],
@@ -143,5 +144,6 @@
     }
   }
   root.TDUpstoxData=Object.freeze({status,getProvider,setProvider,instrumentMaster,instrumentKeyFor,indexInstrumentKeyFor,history,dailyHistory,quotes,mount});
+  try{root.dispatchEvent(new CustomEvent("td-upstox-data-ready"));}catch(ignore){}
   if(root.document.readyState==="loading")root.document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 })(typeof window!=="undefined"?window:globalThis);
