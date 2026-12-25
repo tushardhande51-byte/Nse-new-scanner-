@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#08111f"><meta name="description" content="TD Stock Scanner - NSE stock screening dashboard">
+<meta name="theme-color" content="#ffffff"><meta name="description" content="TD Stock Scanner - NSE stock screening dashboard">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>TD Stock Scanner</title>
 <script>
@@ -701,6 +701,61 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
 .td-intraday-card-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #263b57;margin-top:14px;padding-top:10px;color:#9aacc3;font-size:10px}
 @media(max-width:390px){.td-intraday-stock-card{padding:16px!important}.td-intraday-stock-card .symbol{font-size:18px!important}.td-intraday-price strong{font-size:16px}.td-intraday-stock-card .metrics{gap:12px 7px}}
 
+
+/* TD APP-WIDE LIGHT DASHBOARD THEME — presentation only; no scanner/data logic changes. */
+:root{
+ color-scheme:light!important;
+ --bg:#ffffff!important;
+ --panel:#ffffff!important;
+ --panel2:#ffffff!important;
+ --line:#e2e6ec!important;
+ --muted:#5f6875!important;
+ --text:#111827!important;
+ --green:#12805c!important;
+ --red:#d13d48!important;
+ --gold:#956b12!important;
+ --blue:#245bc5!important;
+}
+html,body{background:#fff!important;color:#111!important;color-scheme:light!important}
+body{background:#fff!important}
+body *{color:#111!important}
+body :is(.muted,.sub,.company,.tape-item span,.index-tag,.market-status,.market-explain,.td-globalalpha-description,.td-globalalpha-source span,.td-globalalpha-bank-copy small,.td-globalalpha-status,.td-intraday-card-meta,.td-intraday-card-foot,footer){color:#596474!important}
+body :is(.up,.check-pass,.signal-side.up,.index-change.up,.td-stock-popup-card .up){color:#13805c!important}
+body :is(.down,.check-fail,.signal-side.down,.index-change.down,.td-stock-popup-card .down){color:#c93642!important}
+body :is(.dot,.td-header-connection-dot){color:inherit!important}
+body :is(header,main,footer,nav,.market-tape,.market-tabs,.home-section,.section-head,.report-tools,.td-globalalpha-page){background:#fff!important}
+body :is(.panel,.stat,.result,.strategy-card,.action,.feature-card,.tape-item,.market-summary>div,.signal-row,.quick-tools button,.recent-logo,.recent-empty,.td-globalalpha-hero,.td-globalalpha-bank,.td-globalalpha-workspace,.td-globalalpha-status-wrap,.td-intraday-stock-card,.td-stock-popup-card,.td-chart-modal,.td-chart-sheet){background:#fff!important;background-image:none!important;color:#111!important;border-color:#e1e5eb!important;box-shadow:0 2px 12px #1018280a!important}
+body :is(button,.chip,.top-tool,.search,input,select,textarea,.td-chart-tools button,.td-chart-head button,.td-globalalpha-run,.td-globalalpha-bank){background:#fff!important;background-image:none!important;color:#111!important;border-color:#d9dee6!important}
+body :is(.chip.active,.market-tabs button.active,nav button.active){background:#eef3fb!important;color:#111!important;border-color:#b8c8e2!important}
+body :is(.pill,.strategy-state,.strategy-state.ready,.strategy-state.pending,.td-setup-tag,.live-label,.td-globalalpha-live-mark){background:#f1f4f8!important;color:#263244!important;border-color:#dfe4eb!important}
+body nav{background:#fff!important;border-top:1px solid #e1e5eb!important;box-shadow:0 -3px 14px #1018280a!important}
+body nav button{color:#566170!important}
+body nav button.active{color:#111!important;font-weight:800!important}
+body .logo{color:#fff!important}
+body .strategy-icon,body .feature-logo,body .td-globalalpha-mark,body .td-globalalpha-bank-icon{background:#f0f3f8!important;color:#111!important;border-color:#e1e5eb!important}
+body .td-globalalpha-hero:after{opacity:.12}
+body .td-globalalpha-run{background:#e8f4ee!important;color:#111!important;border:1px solid #b9ddca!important;box-shadow:none!important}
+body .td-globalalpha-run *{color:#111!important}
+body .td-globalalpha-actions>.td-globalalpha-workspace{background:#fff!important;border-color:#e1e5eb!important}
+body .td-stock-popup{background:#0006!important}
+body .td-stock-popup-card,body .td-chart-modal,body .td-chart-sheet{background:#fff!important;color:#111!important}
+body .td-popup-close{color:#111!important}
+body .td-chart-tools button.active{background:#eef3fb!important;color:#111!important;border-color:#b8c8e2!important}
+body .search::placeholder,body input::placeholder,body textarea::placeholder{color:#778190!important;opacity:1}
+body .notice{background:#fff8e8!important;color:#604b17!important;border-color:#ead8a8!important}
+body .notice *{color:#604b17!important}
+body .empty{background:#fff!important;color:#596474!important;border-color:#d6dce5!important}
+body .empty b{color:#111!important}
+body .check-list{border-color:#e1e5eb!important}
+body .check-row{border-color:#e8ebf0!important}
+body .td-globalalpha-hero h3,body .td-globalalpha-bank-copy b,body .td-globalalpha-workspace-head h4,body .td-globalalpha-eyebrow,body .td-globalalpha-source b{color:#111!important}
+@media(prefers-color-scheme:dark){
+ :root{color-scheme:light!important}
+ html,body,body nav,body header,body main{background:#fff!important;color:#111!important}
+ body *{color:#111!important}
+ body :is(.up,.check-pass,.signal-side.up,.index-change.up){color:#13805c!important}
+ body :is(.down,.check-fail,.signal-side.down,.index-change.down){color:#c93642!important}
+}
 </style>
 </head>
 <body>
