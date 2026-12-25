@@ -25,18 +25,21 @@ module.exports = async function handler(req, res) {
       const upstoxToken=await redisGet("td:upstox:session:"+sessionId);
       if(!upstoxToken) return res.status(401).json({error:"Upstox access token expired. Login again."});
       if (String(req.query.action || "") === "instruments") {
-        const masterResponse = await fetch("https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz", { signal: AbortSignal.timeout(30000) });
-        if (!masterResponse.ok) return res.status(502).json({ error: "Unable to download the official Upstox NSE instrument master." });
-        const compressed = Buffer.from(await masterResponse.arrayBuffer());
-        const zlib = require("zlib"); let masterText;
-        try { masterText = zlib.gunzipSync(compressed).toString("utf8"); } catch (e) { masterText = compressed.toString("utf8"); }
-        const rows = JSON.parse(masterText);
-        if (!Array.isArray(rows)) return res.status(502).json({ error: "Upstox instrument master format was unexpected." });
-        const instruments = rows.filter(x=>x&&x.segment==="NSE_EQ"&&x.instrument_type==="EQ"&&x.exchange==="NSE"&&/^[A-Z0-9]+$/.test(String(x.trading_symbol||""))&&isValidEquityInstrumentKey(x.instrument_key)).map(x=>({symbol:x.trading_symbol,instrument_key:x.instrument_key,isin:x.isin||"",name:x.name||x.short_name||x.trading_symbol}));
-        const indexes = rows.filter(x=>x&&x.segment==="NSE_INDEX"&&x.exchange==="NSE"&&isValidInstrumentKey(x.instrument_key)&&String(x.instrument_key).startsWith("NSE_INDEX|")).map(x=>({symbol:x.trading_symbol||x.name||"",instrument_key:x.instrument_key,name:x.name||x.short_name||""}));
+        const zlib=require("zlib");
+        const loadMaster=async exchange=>{
+          const response=await fetch("https://assets.upstox.com/market-quote/instruments/exchange/"+exchange+".json.gz",{signal:AbortSignal.timeout(30000)});
+          if(!response.ok)throw new Error("Unable to download Upstox "+exchange+" instrument master.");
+          const compressed=Buffer.from(await response.arrayBuffer());
+          let text;try{text=zlib.gunzipSync(compressed).toString("utf8");}catch(e){text=compressed.toString("utf8");}
+          const rows=JSON.parse(text);if(!Array.isArray(rows))throw new Error("Unexpected "+exchange+" instrument master format.");return rows;
+        };
+        let nseRows;try{nseRows=await loadMaster("NSE");}catch(e){return res.status(502).json({error:"Unable to download the official Upstox NSE instrument master."});}
+        let bseRows=[];try{bseRows=await loadMaster("BSE");}catch(e){/* Keep NSE equity scans available if the optional BSE master is unavailable. */}
+        const instruments=nseRows.filter(x=>x&&x.segment==="NSE_EQ"&&x.instrument_type==="EQ"&&x.exchange==="NSE"&&/^[A-Z0-9]+$/.test(String(x.trading_symbol||""))&&isValidEquityInstrumentKey(x.instrument_key)).map(x=>({symbol:x.trading_symbol,instrument_key:x.instrument_key,isin:x.isin||"",name:x.name||x.short_name||x.trading_symbol}));
+        const indexes=nseRows.filter(x=>x&&x.segment==="NSE_INDEX"&&x.exchange==="NSE"&&isValidInstrumentKey(x.instrument_key)&&String(x.instrument_key).startsWith("NSE_INDEX|")).map(x=>({symbol:x.trading_symbol||x.name||"",instrument_key:x.instrument_key,name:x.name||x.short_name||""}));
+        indexes.push(...bseRows.filter(x=>x&&x.segment==="BSE_INDEX"&&x.exchange==="BSE"&&isValidInstrumentKey(x.instrument_key)&&String(x.instrument_key).startsWith("BSE_INDEX|")).map(x=>({symbol:x.trading_symbol||x.name||"",instrument_key:x.instrument_key,name:x.name||x.short_name||""})));
         if(!instruments.length)return res.status(502).json({error:"No NSE cash-equity instruments found in Upstox master."});
-        res.setHeader("Cache-Control","private, max-age=3600");
-        return res.status(200).json({ok:true,provider:"UPSTOX",count:instruments.length,index_count:indexes.length,instruments,indexes});
+        res.setHeader("Cache-Control","private, max-age=3600");return res.status(200).json({ok:true,provider:"UPSTOX",count:instruments.length,index_count:indexes.length,instruments,indexes});
       }
       if(String(req.query.action||"")==="status") return res.status(200).json({ok:true,configured:true,provider:"UPSTOX",message:"Upstox OAuth session verified. Secure market-data access is ready."});
       const key=String(req.query.instrument_key||""),from=String(req.query.from_date||""),to=String(req.query.to_date||""),resolution=String(req.query.resolution||"D").toUpperCase();
