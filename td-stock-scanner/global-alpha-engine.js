@@ -32,11 +32,11 @@
   }
   const retest=!breakout&&recentBreakoutLevel!==null&&retestTouch&&close>recentBreakoutLevel&&close>s20&&baseRange<=12;
   const preBreakout=!breakout&&!retest&&distHigh>=-5&&distHigh<=0&&baseRange<=8&&close>s20;
-  const f=input.fundamentals||{},rs=input.relativeStrength||{},market=input.marketRegime||{},liq=num(input.averageTurnoverCr);
+  const f=input.fundamentals||{},bank=input.bankMetrics||{},sector=String(input.sector||"").toUpperCase(),isFinancial=/BANK|NBFC|FINANC|LENDING/.test(sector),rs=input.relativeStrength||{},market=input.marketRegime||{},liq=num(input.averageTurnoverCr);
   const missing=[];
   const addMissing=(key,ok)=>{if(!ok)missing.push(key);};
   addMissing("relative_strength",num(rs.stock3m)!==null&&num(rs.benchmark3m)!==null&&num(rs.sector3m)!==null&&num(rs.stock6m)!==null&&num(rs.benchmark6m)!==null&&num(rs.sector6m)!==null&&num(rs.stock12m)!==null&&num(rs.benchmark12m)!==null&&num(rs.sector12m)!==null);
-  addMissing("fundamentals",["salesGrowth3y","profitGrowth3y","roce","roe","debtToEquity","fcfPositiveYears"].every(k=>num(f[k])!==null));
+  const bankKeys=["nim","gnpa","nnpa","crar","roa"];\n  const bankAvail=isFinancial&&bankKeys.every(k=>num(bank[k])!==null);\n  const genericAvail=["salesGrowth3y","profitGrowth3y","roce","roe","debtToEquity","fcfPositiveYears"].every(k=>num(f[k])!==null);\n  const fundamentalAvail=isFinancial?bankAvail:genericAvail;\n  addMissing("fundamentals",fundamentalAvail);
   addMissing("market_regime",["niftyTrend","breadthPct"].every(k=>market[k]!==undefined&&market[k]!==null));
   addMissing("liquidity",liq!==null);
   const factors=[];
@@ -61,7 +61,7 @@
   const score=factors.reduce((s,x)=>s+x.points,0);
   const hardReject=[];
   if(atrPct>8)hardReject.push("ATR above 8%");
-  if(fAvail&&num(f.debtToEquity)>2)hardReject.push("Debt/equity above 2");
+  if(fAvail&&!isFinancial&&num(f.debtToEquity)>2)hardReject.push("Debt/equity above 2");
   if(liq!==null&&liq<1)hardReject.push("Average turnover below ₹1 crore");
   if(!trend&&!breakout&&!preBreakout&&!retest)hardReject.push("No confirmed trend or breakout");
   const complete=missing.length===0;
