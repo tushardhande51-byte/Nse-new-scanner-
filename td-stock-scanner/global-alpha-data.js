@@ -1,6 +1,6 @@
 (function(root){
  "use strict";
- const CACHE="tdss_global_alpha_fundamental_v1_",TTL=24*60*60*1000;
+ const CACHE="tdss_global_alpha_fundamental_v2_",TTL=24*60*60*1000;
  const finite=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
  const clean=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
@@ -9,40 +9,47 @@
   const end=finite(candles[candles.length-1].close),start=finite(candles[candles.length-1-period].close);
   return end!==null&&start!==null&&start>0?(end/start-1)*100:null;
  }
- function unwrap(envelope){
-  // Prefer whichever MCapital payload actually contains fundamentals.
-  // Some MCP responses include a non-empty structuredContent shell while the
-  // parsed tool payload (data) contains the usable company fundamentals.
-  const structured=envelope&&envelope.structuredContent;
-  const payload=envelope&&envelope.data;
-  const d=structured&&structured.fundamentals?structured:
-          payload&&payload.fundamentals?payload:
-          structured||payload;
-  if(!d||!d.fundamentals){
-   const keys=x=>x&&typeof x==="object"?Object.keys(x).slice(0,24).join(","):(Array.isArray(x)?"array":typeof x);
-   const dataKeys=keys(payload),structuredKeys=keys(structured);
-   const contentTypes=Array.isArray(envelope&&envelope.raw_content)?envelope.raw_content.map(x=>x&&x.type||typeof x).join(","):"";
-   throw new Error("MCapital payload has no fundamentals. structuredContent keys=["+structuredKeys+"]; data keys=["+dataKeys+"]; raw_content types=["+contentTypes+"]; status="+String(envelope&&envelope.status||"unknown"));
+ function findFundamentalNode(envelope){
+  const roots=[envelope&&envelope.structuredContent,envelope&&envelope.data,envelope&&envelope.raw_content];
+  const queue=roots.filter(Boolean).map(value=>({value,depth:0})),seen=new Set();
+  while(queue.length){
+   const item=queue.shift(),v=item.value;
+   if(!v||typeof v!=="object"||seen.has(v)||item.depth>7)continue;
+   seen.add(v);
+   if(v.fundamentals&&typeof v.fundamentals==="object")return v;
+   if(Array.isArray(v)){for(const child of v)queue.push({value:child,depth:item.depth+1});}
+   else for(const key of Object.keys(v))if(v[key]&&typeof v[key]==="object")queue.push({value:v[key],depth:item.depth+1});
   }
-  const f=d.fundamentals,g=f.growth||{},annual=Array.isArray(f.annual)?f.annual:[];
+  return null;
+ }
+ function unwrap(envelope){
+  const d=findFundamentalNode(envelope);
+  if(!d){
+   const keys=x=>x&&typeof x==="object"?Object.keys(x).slice(0,30).join(","):(Array.isArray(x)?"array":typeof x);
+   const content=Array.isArray(envelope&&envelope.raw_content)?envelope.raw_content.map(x=>x&&x.type||typeof x).join(","):"";
+   throw new Error("MCapital fundamentals not found in nested response. structuredContent=["+keys(envelope&&envelope.structuredContent)+"]; data=["+keys(envelope&&envelope.data)+"]; raw_content=["+content+"]; status="+String(envelope&&envelope.status||"unknown"));
+  }
+  const f=d.fundamentals||{},g=f.growth||{},annual=Array.isArray(f.annual)?f.annual:[];
   const summary=d.summary||{},latest=annual[annual.length-1]||{};
   const holding=f.shareholding||d.shareholding||{};
   const fcfs=annual.slice(-3).map(x=>finite(x.fcfCr??x.freeCashFlow??x.freeCashFlowCr));
   const fcfPositiveYears=fcfs.length===3?fcfs.filter(x=>x!==null&&x>0).length:null;
-  const sector=d.company?.sector||d.company?.industry||summary.sector||summary.industry||f.sector||f.industry||null;
+  const sector=d.company?.sector||d.company?.industry||summary.sector||summary.industry||f.sector||f.industry||d.sector||d.industry||null;
+  const bankMetrics=envelope&&envelope.bank_metrics&&typeof envelope.bank_metrics==="object"?envelope.bank_metrics:
+   d.bank_metrics||d.bankMetrics||d.ratios?.bank||{};
   return {
    fundamentals:{
-    salesGrowth3y:finite(g.salesCagr3y??g.salesGrowth3y??summary.salesGrowth3y??f.salesGrowth3y),
-    profitGrowth3y:finite(g.profitCagr3y??g.profitGrowth3y??summary.profitGrowth3y??f.profitGrowth3y),
+    salesGrowth3y:finite(g.salesCagr3y??g.salesGrowth3y??summary.salesGrowth3y??f.salesGrowth3y??f.sales_growth_3y),
+    profitGrowth3y:finite(g.profitCagr3y??g.profitGrowth3y??summary.profitGrowth3y??f.profitGrowth3y??f.profit_growth_3y),
     roce:finite(summary.roce??summary.ROCE??latest.roce??latest.ROCE??f.roce),
     roe:finite(g.roeLatest??summary.roe??latest.roe??latest.ROE??f.roe),
     debtToEquity:finite(summary.debt_to_equity??summary.debtToEquity??latest.debt_to_equity??latest.debtToEquity??latest.debtEquity??f.debtToEquity),
     fcfPositiveYears
    },
    sector:String(sector||"").trim(),
-   company:d.company?.name||null,
-   bankMetrics:envelope&&envelope.bank_metrics&&typeof envelope.bank_metrics==="object"?envelope.bank_metrics:{},
-   asOf:payload?.meta?.as_of||summary.quote?.asOf||f.provenance?.latestFiscalYear?.period||null
+   company:d.company?.name||d.name||null,
+   bankMetrics,
+   asOf:envelope?.data?.meta?.as_of||d.meta?.as_of||summary.quote?.asOf||f.provenance?.latestFiscalYear?.period||null
   };
  }
  async function getFundamental(symbol,options){
@@ -135,7 +142,7 @@
    relativeStrength["benchmark"+period]=pctReturn(nifty,n);
    relativeStrength["sector"+period]=sectorCandles?pctReturn(sectorCandles,n):null;
   }
-  const result=root.TDGlobalAlpha.analyze({candles,relativeStrength,fundamentals:fund.fundamentals,marketRegime:market,averageTurnoverCr:turnoverCr(candles)});
+  const result=root.TDGlobalAlpha.analyze({candles,relativeStrength,fundamentals:fund.fundamentals,bankMetrics:fund.bankMetrics,sector:fund.sector,marketRegime:market,averageTurnoverCr:turnoverCr(candles)});
   return {...result,sector:fund.sector||null,sectorIndex:sectorName,company:fund.company||symbol,fundamentalAsOf:fund.asOf||null,sectorError:sectorError||null};
  }
  root.TDGlobalAlphaData=Object.freeze({getFundamental,analyzeStock,loadIndexCandles,unwrap,pctReturn,turnoverCr,sectorCandidates,marketRegimeFromIndex});
