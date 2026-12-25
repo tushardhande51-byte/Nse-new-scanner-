@@ -62,7 +62,7 @@ async function company(req, res) {
     await rpc({ jsonrpc: "2.0", method: "notifications/initialized", params: {} }, true);
     const called = await rpc({
       jsonrpc: "2.0", id: 2, method: "tools/call",
-      params: { name: "get_company", arguments: { company: symbol, include: ["summary", "fundamentals", "shareholding", "holders", "statements", "credit", "banking", "ratios", "financials"], quarters: 8, years: 5 } }
+      params: { name: "get_company", arguments: { company: symbol, include: ["summary", "fundamentals", "shareholding", "holders", "statements", "credit"], quarters: 8, years: 5 } }
     });
     if (called && called.error) throw new Error(called.error.message || "get_company failed");
     const result = called && called.result || {};
