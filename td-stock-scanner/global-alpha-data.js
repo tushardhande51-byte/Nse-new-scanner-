@@ -1,6 +1,6 @@
 (function(root){
  "use strict";
- const CACHE="tdss_global_alpha_fundamental_v2_",TTL=24*60*60*1000;
+ const CACHE="tdss_global_alpha_fundamental_v3_",TTL=24*60*60*1000;
  const finite=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
  const clean=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
  const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
