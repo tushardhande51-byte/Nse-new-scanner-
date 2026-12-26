@@ -89,7 +89,7 @@
  }
  function simulatePortfolio(candlesBySymbol,trades,options){
   options=options||{};
-  const startingCapital=finite(options.startingCapital)??100000;
+  const startingCapital=finite(options.startingCapital)??10000;
   const maxPositions=Math.floor(finite(options.maxPositions)??5);
   const costBps=finite(options.roundTripCostBps)??30;
   const zerodhaDelivery=options.costModel==="ZERODHA_DELIVERY";
@@ -310,7 +310,7 @@
  function portfolioCapacityComparison(candlesBySymbol,options){
   options=options||{};
   const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75];
-  const positions=Array.isArray(options.positionLevels)?options.positionLevels:[3,5,8,10];
+  const positions=Array.isArray(options.positionLevels)?options.positionLevels:[3,5,8];
   const stopLevels=Array.isArray(options.stopLevels)?options.stopLevels:[null,2.5];
   const startingCapital=finite(options.startingCapital)??100000;
   const symbols=Object.keys(candlesBySymbol||{}),dateSet=new Set();
