@@ -32,11 +32,15 @@
   }
   const retest=!breakout&&recentBreakoutLevel!==null&&retestTouch&&close>recentBreakoutLevel&&close>s20&&baseRange<=12;
   const preBreakout=!breakout&&!retest&&distHigh>=-5&&distHigh<=0&&baseRange<=8&&close>s20;
-  const f=input.fundamentals||{},bank=input.bankMetrics||{},sector=String(input.sector||"").toUpperCase(),isFinancial=/BANK|NBFC|FINANC|LENDING/.test(sector),rs=input.relativeStrength||{},market=input.marketRegime||{},liq=num(input.averageTurnoverCr);
+  const f=input.fundamentals||{},bank=input.bankMetrics||{},sector=String(input.sector||"").toUpperCase(),symbol=String(input.symbol||"").toUpperCase();
+  const bankSymbols=new Set(["HDFCBANK","ICICIBANK","SBIN","AXISBANK","KOTAKBANK","BANKBARODA","CANBK","PNB","IDFCFIRSTB","INDUSINDBK"]);
+  const nbfcSymbols=new Set(["BAJFINANCE","SHRIRAMFIN","CHOLAFIN","MUTHOOTFIN","MANAPPURAM","LTF","BAJAJFINSV","POONAWALLA"]);
+  const financialType=bankSymbols.has(symbol)||/\\bBANK\\b/.test(sector)?"BANK":nbfcSymbols.has(symbol)||/NBFC|NON.?BANK/.test(sector)?"NBFC":/FINANC|LENDING/.test(sector)?"FINANCIAL":null;
+  const isFinancial=!!financialType,rs=input.relativeStrength||{},market=input.marketRegime||{},liq=num(input.averageTurnoverCr);
   const missing=[];
   const addMissing=(key,ok)=>{if(!ok)missing.push(key);};
   addMissing("relative_strength",num(rs.stock3m)!==null&&num(rs.benchmark3m)!==null&&num(rs.sector3m)!==null&&num(rs.stock6m)!==null&&num(rs.benchmark6m)!==null&&num(rs.sector6m)!==null&&num(rs.stock12m)!==null&&num(rs.benchmark12m)!==null&&num(rs.sector12m)!==null);
-  const bankKeys=["nim","gnpa","nnpa","crar","roa"];
+  const bankKeys=financialType==="BANK"?["nim","gnpa","nnpa","crar","roa"]:["nim","gnpa","nnpa","roa"];
   const bankAvail=isFinancial&&bankKeys.every(k=>num(bank[k])!==null);
   const genericAvail=["salesGrowth3y","profitGrowth3y","roce","roe","debtToEquity","fcfPositiveYears"].every(k=>num(f[k])!==null);
   const fundamentalAvail=isFinancial?bankAvail:genericAvail;
@@ -44,26 +48,38 @@
   addMissing("market_regime",["niftyTrend","breadthPct"].every(k=>market[k]!==undefined&&market[k]!==null));
   addMissing("liquidity",liq!==null);
   const factors=[];
-  function factor(name,points,pass,available=true,detail=""){factors.push({name,points:available&&pass?points:0,possible:points,pass:available?!!pass:null,available,detail});}
+  const clamp=(value,min=0,max=1)=>Math.max(min,Math.min(max,value));
+  function factor(name,points,earned,pass,available=true,detail=""){
+   const raw=available?clamp(earned):0,rounded=Math.round(points*raw*100)/100;
+   factors.push({name,points:rounded,possible:points,pass:available?!!pass:null,available,detail});
+  }
   const excess=(period)=>num(rs["stock"+period])!==null&&num(rs["benchmark"+period])!==null&&num(rs["sector"+period])!==null?Math.min(num(rs["stock"+period])-num(rs["benchmark"+period]),num(rs["stock"+period])-num(rs["sector"+period])):null;
   const e3=excess("3m"),e6=excess("6m"),e12=excess("12m");
   const rsAvail=e3!==null&&e6!==null&&e12!==null;
-  factor("Relative strength vs benchmark and sector",20,rsAvail&&e3>0&&e6>0&&e12>0,rsAvail,"3m/6m/12m excess returns");
-  factor("Trend quality",15,trend&&atrPct<=6,true,"20/50/200 DMA alignment and rising averages");
+  const rsParts=[e3,e6,e12].map(v=>v===null?0:clamp((v+5)/13));
+  factor("Relative strength vs benchmark and sector",20,avg(rsParts),rsAvail&&e3>0&&e6>0&&e12>0,rsAvail,"3m/6m/12m excess returns; partial credit for improving relative strength");
+  const trendParts=[close>s20,s20>s50,s50>s200,s20>s20prev&&s50>s50prev&&s200>s200prev,atrPct<=6].filter(Boolean).length/5;
+  factor("Trend quality",15,trendParts,trend&&atrPct<=6,true,"20/50/200 DMA alignment, rising averages and ATR");
   const breakoutQuality=breakout&&close>prior20&&volumeRatio!==null&&volumeRatio>=1.5&&close>=Number(last.open);
-  factor("Breakout quality",12,breakoutQuality,true,"Confirmed daily close and volume");
+  const breakoutParts=[breakout,close>prior20,volumeRatio!==null&&volumeRatio>=1.5,close>=Number(last.open)].filter(Boolean).length/4;
+  factor("Breakout quality",12,breakoutParts,breakoutQuality,true,"Confirmed daily close, price structure and volume");
   const fAvail=fundamentalAvail;
-  const fChecks=isFinancial
-   ?(bankAvail?[num(bank.nim)>=2.5,num(bank.gnpa)<=3,num(bank.nnpa)<=1,num(bank.crar)>=12,num(bank.roa)>=0.8]:[])
+  const fChecks=isFinancial?(bankAvail?(financialType==="BANK"?[num(bank.nim)>=2.5,num(bank.gnpa)<=3,num(bank.nnpa)<=1,num(bank.crar)>=12,num(bank.roa)>=0.8]:[num(bank.nim)>=2.5,num(bank.gnpa)<=3,num(bank.nnpa)<=1,num(bank.roa)>=0.8]):[])
    :(genericAvail?[num(f.salesGrowth3y)>=10,num(f.profitGrowth3y)>=10,num(f.roce)>=15,num(f.roe)>=15,num(f.debtToEquity)<1,num(f.fcfPositiveYears)>=2]:[]);
-  factor("Fundamental quality",15,fAvail&&fChecks.filter(Boolean).length>=(isFinancial?3:4),fAvail,isFinancial?"Bank/NBFC NIM, asset quality, capital adequacy and ROA":"Growth, returns, leverage and cash flow");
-  factor("Base / consolidation",10,baseRange<=10&&close>s20,true,"20-session base range "+baseRange.toFixed(2)+"%");
-  factor("Volume confirmation",8,volumeRatio!==null&&volumeRatio>=1.5,true,"Relative volume "+(volumeRatio===null?"N/A":volumeRatio.toFixed(2)+"x"));
+  const fundamentalRatio=fAvail&&fChecks.length?fChecks.filter(Boolean).length/fChecks.length:0;
+  factor("Fundamental quality",15,fundamentalRatio,fAvail&&fChecks.filter(Boolean).length>=(isFinancial?3:4),fAvail,isFinancial?(financialType==="BANK"?"Bank NIM, asset quality, CRAR and ROA":"NBFC NIM, asset quality and ROA; CRAR not mandatory"):"Growth, returns, leverage and cash flow");
+  const baseQuality=baseRange<=5?1:baseRange<=10?.8:baseRange<=15?.5:baseRange<=20?.2:0;
+  factor("Base / consolidation",10,baseQuality,baseRange<=10&&close>s20,true,"20-session base range "+baseRange.toFixed(2)+"%");
+  factor("Volume confirmation",8,volumeRatio===null?0:clamp(volumeRatio/1.5),volumeRatio!==null&&volumeRatio>=1.5,volumeRatio!==null,"Relative volume "+(volumeRatio===null?"N/A":volumeRatio.toFixed(2)+"x"));
   const riskPass=atrPct<=5&&distHigh<=8&&close>s50;
-  factor("Risk and overextension",10,riskPass,true,"ATR "+atrPct.toFixed(2)+"%; distance from 52W high "+distHigh.toFixed(2)+"%");
+  const atrQuality=atrPct<=3?1:atrPct<=5?.8:atrPct<=8?.35:0;
+  const extensionQuality=distHigh<=8?1:distHigh<=12?.5:0;
+  const riskQuality=(atrQuality+extensionQuality+(close>s50?1:0))/3;
+  factor("Risk and overextension",10,riskQuality,riskPass,true,"ATR "+atrPct.toFixed(2)+"%; distance from 52W high "+distHigh.toFixed(2)+"%");
   const marketAvail=market.niftyTrend!==undefined&&market.niftyTrend!==null&&num(market.breadthPct)!==null;
-  factor("Market regime",5,marketAvail&&String(market.niftyTrend).toUpperCase()==="BULLISH"&&num(market.breadthPct)>=45,marketAvail,"Nifty trend and market breadth");
-  factor("Liquidity",5,liq!==null&&liq>=5,liq!==null,"Average turnover ₹"+(liq===null?"N/A":liq.toFixed(2))+" crore");
+  const breadth=num(market.breadthPct),marketQuality=marketAvail?(String(market.niftyTrend).toUpperCase()==="BULLISH"?clamp((breadth-25)/40):.15):0;
+  factor("Market regime",5,marketQuality,marketAvail&&String(market.niftyTrend).toUpperCase()==="BULLISH"&&breadth>=45,marketAvail,"Nifty trend and market breadth; weak regimes reduce points without hiding stock quality");
+  factor("Liquidity",5,liq===null?0:clamp(liq/5),liq!==null&&liq>=5,liq!==null,"Average turnover ₹"+(liq===null?"N/A":liq.toFixed(2))+" crore");
   const score=factors.reduce((s,x)=>s+x.points,0);
   const hardReject=[];
   if(atrPct>8)hardReject.push("ATR above 8%");
@@ -73,7 +89,7 @@
   const complete=missing.length===0;
   const grade=!complete||hardReject.length?"—":score>=90?"S":score>=80?"A":score>=70?"B":"C";
   const setup=breakout?"FRESH_BREAKOUT":retest?"BREAKOUT_RETEST":preBreakout?"PRE_BREAKOUT_WATCHLIST":trend?"STRONG_TREND":"NO_SETUP";
-  return {status:hardReject.length?"REJECTED":complete?"COMPLETE":"INCOMPLETE",eligible:complete&&!hardReject.length&&score>=70&&setup!=="PRE_BREAKOUT_WATCHLIST",complete,score,grade,setup,missing,hardReject,reason:missing.length?"Missing data: "+missing.join(", "):null,close,high52,distHigh,volumeRatio,atrPct,baseRange,trend,breakout,retest,recentBreakoutLevel,factors,relativeStrength:{excess3m:e3,excess6m:e6,excess12m:e12},fundamentalChecks:fChecks};
+  return {status:hardReject.length?"REJECTED":complete?"COMPLETE":"INCOMPLETE",eligible:complete&&!hardReject.length&&score>=70&&setup!=="PRE_BREAKOUT_WATCHLIST",complete,score,grade,setup,missing,hardReject,reason:missing.length?"Missing data: "+missing.join(", "):null,close,high52,distHigh,volumeRatio,atrPct,baseRange,trend,breakout,retest,recentBreakoutLevel,financialType,factors,relativeStrength:{excess3m:e3,excess6m:e6,excess12m:e12},fundamentalChecks:fChecks};
  }
  root.TDGlobalAlpha=Object.freeze({analyze});
 })(typeof window!=="undefined"?window:globalThis);
