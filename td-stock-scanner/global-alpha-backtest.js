@@ -131,7 +131,7 @@
   Object.keys(rowsBySymbol).forEach(symbol=>{priceMaps[symbol]=new Map(rowsBySymbol[symbol].map(r=>[String(r.date),Number(r.close)]));});
   const orderedDates=Array.from(dates).sort().filter(d=>!options.endDate||d<=String(options.endDate)),costRate=costBps/10000;
   let cash=startingCapital,peak=startingCapital,maxDrawdown=0,skipped=0,skippedCapacity=0,skippedCapital=0,totalCharges=0,totalBuyCharges=0,totalSellCharges=0;
-  const open=new Map(),closed=[],equityCurve=[];
+  const open=new Map(),closed=[],equityCurve=[];let maxSectorExposurePct=0,maxSectorName="—",sectorExposureSum=0,sectorExposureDays=0;
   const liquidationCost=(pos,mark)=>zerodhaDelivery?zerodhaDeliveryOrderCharges(pos.quantity*mark,"SELL").total:pos.notional*costRate;
   function closePosition(symbol,pos,day,exitPrice){
    const sellValue=pos.quantity*exitPrice,grossPnl=pos.quantity*(exitPrice-pos.entryPrice);
@@ -184,6 +184,9 @@
     if(Number.isFinite(close)&&close>0)pos.lastPrice=close;
     equity+=pos.quantity*pos.lastPrice-liquidationCost(pos,pos.lastPrice);
    }
+   const sectorValues={};let investedValue=0;
+   for(const [symbol,pos] of open.entries()){const value=pos.quantity*pos.lastPrice,sector=String(pos.trade.sector||"Unknown");sectorValues[sector]=(sectorValues[sector]||0)+value;investedValue+=value;}
+   if(investedValue>0){const topSector=Object.entries(sectorValues).sort((a,b)=>b[1]-a[1])[0];const concentration=topSector?topSector[1]/investedValue*100:0;sectorExposureSum+=concentration;sectorExposureDays++;if(concentration>maxSectorExposurePct){maxSectorExposurePct=concentration;maxSectorName=topSector[0];}}
    peak=Math.max(peak,equity);
    maxDrawdown=Math.max(maxDrawdown,peak>0?(peak-equity)/peak*100:0);
    equityCurve.push({date:day,equity});
@@ -194,7 +197,7 @@
   const firstDate=orderedDates[0],lastDate=orderedDates[orderedDates.length-1];
   const spanDays=firstDate&&lastDate?Math.max(1,(Date.parse(lastDate+"T00:00:00Z")-Date.parse(firstDate+"T00:00:00Z"))/86400000):0;
   const cagrPct=spanDays>0&&endingEquity>0?(Math.pow(endingEquity/startingCapital,365.25/spanDays)-1)*100:null;
-  return {startingCapital,endingEquity,totalReturnPct,cagrPct,maxDrawdownPct:maxDrawdown,stopAtrMultiple:stopMultiple,stopHits:closed.filter(t=>t.exitReason==="ATR_STOP").length,stopUnavailable:allTrades.filter(t=>t.stopUnavailable).length,executedTrades:closed.length,skippedTrades:skipped,skippedCapacity,skippedCapital,openPositions:open.size,winRatePct:returns.length?returns.filter(x=>x>0).length/returns.length*100:null,avgTradeReturnPct:returns.length?returns.reduce((a,b)=>a+b,0)/returns.length:null,bestTradePct:returns.length?Math.max(...returns):null,worstTradePct:returns.length?Math.min(...returns):null,totalCharges,totalBuyCharges,totalSellCharges,grossRealizedPnl,realizedNetPnl,unrealizedNetPnl,ledgerCharges,ledgerReconciliationError,accountingReconciled:Math.abs(ledgerReconciliationError)<0.02,gapStopExits:gapStopTrades.length,avgGapThroughStopLossPct:gapLossValues.length?gapLossValues.reduce((a,b)=>a+b,0)/gapLossValues.length:null,worstGapThroughStopLossPct:gapLossValues.length?Math.max(...gapLossValues):null,avgMaePct:maeValues.length?maeValues.reduce((a,b)=>a+b,0)/maeValues.length:null,worstMaePct:maeValues.length?Math.max(...maeValues):null,avgMfePct:mfeValues.length?mfeValues.reduce((a,b)=>a+b,0)/mfeValues.length:null,worstMfePct:mfeValues.length?Math.max(...mfeValues):null,costModel:zerodhaDelivery?"ZERODHA_DELIVERY_ESTIMATE":"ROUND_TRIP_BPS_ESTIMATE",equityCurve,closedTrades:closed};
+  return {startingCapital,endingEquity,totalReturnPct,cagrPct,maxDrawdownPct:maxDrawdown,stopAtrMultiple:stopMultiple,stopHits:closed.filter(t=>t.exitReason==="ATR_STOP").length,stopUnavailable:allTrades.filter(t=>t.stopUnavailable).length,executedTrades:closed.length,skippedTrades:skipped,skippedCapacity,skippedCapital,openPositions:open.size,winRatePct:returns.length?returns.filter(x=>x>0).length/returns.length*100:null,avgTradeReturnPct:returns.length?returns.reduce((a,b)=>a+b,0)/returns.length:null,bestTradePct:returns.length?Math.max(...returns):null,worstTradePct:returns.length?Math.min(...returns):null,totalCharges,totalBuyCharges,totalSellCharges,grossRealizedPnl,realizedNetPnl,unrealizedNetPnl,ledgerCharges,ledgerReconciliationError,accountingReconciled:Math.abs(ledgerReconciliationError)<0.02,gapStopExits:gapStopTrades.length,avgGapThroughStopLossPct:gapLossValues.length?gapLossValues.reduce((a,b)=>a+b,0)/gapLossValues.length:null,worstGapThroughStopLossPct:gapLossValues.length?Math.max(...gapLossValues):null,avgMaePct:maeValues.length?maeValues.reduce((a,b)=>a+b,0)/maeValues.length:null,worstMaePct:maeValues.length?Math.max(...maeValues):null,avgMfePct:mfeValues.length?mfeValues.reduce((a,b)=>a+b,0)/mfeValues.length:null,worstMfePct:mfeValues.length?Math.max(...mfeValues):null,maxSectorExposurePct,maxSectorName,avgTopSectorExposurePct:sectorExposureDays?sectorExposureSum/sectorExposureDays:null,sectorTradeBreakdown:Object.values(closed.reduce((acc,t)=>{const sector=String(t.sector||"Unknown"),item=acc[sector]||(acc[sector]={sector,trades:0,netPnl:0,stopExits:0});item.trades++;item.netPnl+=finite(t.netPnl)??0;if(t.exitReason==="ATR_STOP")item.stopExits++;return acc;},{})).sort((a,b)=>b.netPnl-a.netPnl),costModel:zerodhaDelivery?"ZERODHA_DELIVERY_ESTIMATE":"ROUND_TRIP_BPS_ESTIMATE",equityCurve,closedTrades:closed};
  }
  function runUniverse(candlesBySymbol,options){
   options=options||{};
@@ -312,7 +315,7 @@
     if(trainingBars<60||testBars<21){excluded.push({symbol,trainingBars,testBars});continue;}
     eligible[symbol]=candles;
     const result=backtest(candles,{roundTripCostBps:30,signalStartDate:win.from,signalEndDate:win.to});
-    if(result.status==="COMPLETE")trades.push(...result.horizons[20].trades.map(t=>({...t,symbol})));
+    if(result.status==="COMPLETE")trades.push(...result.horizons[20].trades.map(t=>({...t,symbol,sector:String(options.sectorBySymbol&&options.sectorBySymbol[symbol]||"Unknown")})));
    }
    let benchmark=null;
    if(Array.isArray(options.benchmarkCandles)){
