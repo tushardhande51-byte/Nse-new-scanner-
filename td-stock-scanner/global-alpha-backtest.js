@@ -40,7 +40,9 @@
   const horizons={};
   for(const days of DAYS){
    const trades=[];let nextEntryAllowed=0;
-   for(let i=20;i<rows.length-days;i++){
+   const requestedStart=options.signalStartDate?rows.findIndex(r=>String(r.date)>=String(options.signalStartDate)):20;
+   const firstSignalIndex=Math.max(20,requestedStart<0?rows.length:requestedStart);
+   for(let i=firstSignalIndex;i<rows.length-days;i++){
     if(i<nextEntryAllowed)continue;
     const prior=rows.slice(i-20,i),priorHigh=Math.max(...prior.map(x=>Number(x.high)));
     const avgVolume=prior.reduce((sum,x)=>sum+Number(x.volume),0)/20;
@@ -86,7 +88,7 @@
   const rowsBySymbol={},dates=new Set(),entryEvents=new Map(),rawTrades=Array.isArray(trades)?trades.slice():[];
   Object.keys(candlesBySymbol||{}).forEach(symbol=>{
    rowsBySymbol[symbol]=validRows(candlesBySymbol[symbol]);
-   rowsBySymbol[symbol].forEach(row=>dates.add(String(row.date)));
+   rowsBySymbol[symbol].forEach(row=>{if(!options.startDate||String(row.date)>=String(options.startDate))dates.add(String(row.date));});
   });
   const stopMultiple=finite(options.stopAtrMultiple);
   const allTrades=rawTrades.map(t=>stopMultiple>0?withAtrStop(rowsBySymbol[String(t.symbol||"")]||[],t,stopMultiple):{...t,exitReason:"TIME_EXIT"});
@@ -196,5 +198,39 @@
   for(const costBps of costs)for(const stopAtrMultiple of stopLevels){const portfolio=simulatePortfolio(candlesBySymbol,trades,{roundTripCostBps:costBps,startingCapital,maxPositions,selectionMode:"RANKED",...(stopAtrMultiple?{stopAtrMultiple}:{})});rows.push({costBps,days:20,maxPositions,stopAtrMultiple,portfolio});}
   return {startingCapital,maxPositions,costLevels:costs,stopLevels,signals:trades.length,rows,methodology:"Method B historical technical ranking; 20-session planned exit. ATR(14) is simple average true range through signal date only. Stop is entry open minus 1.5x/2x/2.5x ATR. If session open gaps below stop, fill at open; otherwise if session low touches stop, fill at stop. Stop checked from entry session onward. Technical-only proxy, not full Global Alpha or live recommendation."};
  }
- root.TDGlobalAlphaBacktest=Object.freeze({backtest,runUniverse,simulatePortfolio,benchmarkStats,robustnessMatrix,selectionComparison,riskManagementComparison});
+ function outOfSampleValidation(candlesBySymbol,options){
+  options=options||{};
+  const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75];
+  const stopLevels=Array.isArray(options.stopLevels)?options.stopLevels:[null,1.5,2,2.5];
+  const maxPositions=Math.floor(finite(options.maxPositions)??5);
+  const startingCapital=finite(options.startingCapital)??100000;
+  const symbols=Object.keys(candlesBySymbol||{}),dateSet=new Set();
+  for(const symbol of symbols)validRows(candlesBySymbol[symbol]).forEach(row=>dateSet.add(String(row.date)));
+  const dates=Array.from(dateSet).sort();
+  if(dates.length<120)return {status:"INSUFFICIENT_DATA",reason:"At least 120 distinct trading sessions are required for a 70/30 chronological holdout.",sessions:dates.length,rows:[],excluded:[]};
+  const splitIndex=Math.floor(dates.length*.70),splitDate=dates[splitIndex],testSessions=dates.length-splitIndex;
+  const eligible={},excluded=[],trades=[];
+  for(const symbol of symbols){
+   const rows=validRows(candlesBySymbol[symbol]);
+   const trainingBars=rows.filter(row=>String(row.date)<splitDate).length;
+   const testBars=rows.filter(row=>String(row.date)>=splitDate).length;
+   if(trainingBars<60||testBars<21){excluded.push({symbol,trainingBars,testBars,reason:trainingBars<60?"Fewer than 60 pre-split warm-up candles":"Fewer than 21 holdout candles"});continue;}
+   eligible[symbol]=rows;
+   const result=backtest(rows,{roundTripCostBps:30,signalStartDate:splitDate});
+   if(result.status==="COMPLETE")trades.push(...result.horizons[20].trades.map(trade=>({...trade,symbol})));
+  }
+  const rows=[];
+  for(const costBps of costs)for(const stopAtrMultiple of stopLevels){
+   const portfolio=simulatePortfolio(eligible,trades,{roundTripCostBps:costBps,startingCapital,maxPositions,selectionMode:"RANKED",startDate:splitDate,...(stopAtrMultiple?{stopAtrMultiple}:{})});
+   rows.push({costBps,stopAtrMultiple,portfolio});
+  }
+  let benchmark=null;
+  if(Array.isArray(options.benchmarkCandles)){
+   const b=validRows(options.benchmarkCandles).filter(row=>String(row.date)>=splitDate);
+   if(b.length>=2)benchmark={status:"AVAILABLE",from:b[0].date,to:b[b.length-1].date,returnPct:(Number(b[b.length-1].close)/Number(b[0].close)-1)*100};
+   else benchmark={status:"UNAVAILABLE",reason:"Not enough Nifty 50 candles in the holdout period."};
+  }
+  return {status:"COMPLETE",splitRatio:"70/30",splitDate,from:splitDate,to:dates[dates.length-1],totalSessions:dates.length,trainingSessions:splitIndex,testSessions,symbolsRequested:symbols.length,symbolsEligible:Object.keys(eligible).length,excluded,signals:trades.length,scoredSignals:trades.filter(t=>finite(t.historicalRankScore)!==null).length,startingCapital,maxPositions,costLevels:costs,stopLevels,benchmark,rows,methodology:"Chronological 70/30 holdout. The earliest 70% of distinct trading dates provide historical warm-up; only breakout signals on or after the final 30% split date are eligible. Each symbol requires at least 60 pre-split candles and 21 holdout candles. Method B ranking uses only candles through each signal date. Portfolio drawdown and CAGR begin at the split date. Retrospective holdout only: earlier full-period results were already reviewed, so this is not a pristine independent test. Technical-only proxy, not full Global Alpha or live advice."};
+ }
+ root.TDGlobalAlphaBacktest=Object.freeze({backtest,runUniverse,simulatePortfolio,benchmarkStats,robustnessMatrix,selectionComparison,riskManagementComparison,outOfSampleValidation});
 })(typeof window!=="undefined"?window:globalThis);
