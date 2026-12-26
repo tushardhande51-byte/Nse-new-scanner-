@@ -1642,7 +1642,8 @@ async function runGlobalAlphaBacktest(){
   renderGlobalAlphaHoldoutValidation(holdout);
    const walkForward=window.TDGlobalAlphaBacktest.walkForwardValidation(data,{startingCapital,maxPositions:5,costLevels:[30,50,75],stopLevels:[null,2.5],benchmarkCandles});
    renderGlobalAlphaWalkForward(walkForward);
-   const capacity=window.TDGlobalAlphaBacktest.portfolioCapacityComparison(data,{startingCapital,costLevels:[30,50,75],positionLevels:[3,5,8,10],stopLevels:[null,2.5]});
+   const sectorBySymbol=Object.fromEntries(saved.rows.map(row=>[String(row.symbol||"").toUpperCase(),String(row.sectorIndex||row.sector||"Unknown")]));
+   const capacity=window.TDGlobalAlphaBacktest.portfolioCapacityComparison(data,{startingCapital,sectorBySymbol,costLevels:[30,50,75],positionLevels:[3,5,8],stopLevels:[null,2.5]});
    renderGlobalAlphaCapacityComparison(capacity);
   if(status)status.textContent="Backtest complete • "+result.symbolsTested+"/"+result.symbolsRequested+" symbols • full-period robustness, Method B risk, holdout, walk-forward and capacity comparison.";
  }finally{button.disabled=false;button.textContent="Run Portfolio Test";}
