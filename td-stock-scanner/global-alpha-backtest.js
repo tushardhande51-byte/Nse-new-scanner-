@@ -281,5 +281,36 @@
   }
   return {status:"COMPLETE",method:"EXPANDING_40_60_THREE_WINDOWS",sessions:dates.length,firstTestDate:windows[0].from,lastTestDate:windows[2].to,windows:windowSummaries,rows,startingCapital,maxPositions,costLevels:costs,stopLevels,methodology:"Expanding-window walk-forward: first 40% of chronological sessions are initial warm-up; remaining 60% is split into three consecutive test windows. Each window uses all prior candles for indicator warm-up and historical ranking, but only signals whose full 20-session exit fits inside that window are admitted. No current/future Global Alpha fundamentals are used. Capital resets to the stated starting capital at each window; window returns are not a single continuously compounded portfolio. Retrospective research because earlier full-period and holdout results were already reviewed."};
  }
- root.TDGlobalAlphaBacktest=Object.freeze({backtest,runUniverse,simulatePortfolio,benchmarkStats,robustnessMatrix,selectionComparison,riskManagementComparison,outOfSampleValidation,walkForwardValidation});
+ function portfolioCapacityComparison(candlesBySymbol,options){
+  options=options||{};
+  const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75];
+  const positions=Array.isArray(options.positionLevels)?options.positionLevels:[3,5,8,10];
+  const stopLevels=Array.isArray(options.stopLevels)?options.stopLevels:[null,2.5];
+  const startingCapital=finite(options.startingCapital)??100000;
+  const symbols=Object.keys(candlesBySymbol||{}),dateSet=new Set();
+  for(const symbol of symbols)validRows(candlesBySymbol[symbol]).forEach(row=>dateSet.add(String(row.date)));
+  const dates=Array.from(dateSet).sort();
+  if(dates.length<150)return {status:"INSUFFICIENT_DATA",reason:"At least 150 distinct sessions are required for three capacity test windows.",sessions:dates.length,windows:[],rows:[]};
+  const firstTestIndex=Math.floor(dates.length*.40),remaining=dates.length-firstTestIndex,windowSize=Math.floor(remaining/3);
+  if(windowSize<21)return {status:"INSUFFICIENT_DATA",reason:"Each capacity test window needs at least 21 sessions for a complete 20-session exit.",sessions:dates.length,windows:[],rows:[]};
+  const windows=[];
+  for(let w=0;w<3;w++){const startIndex=firstTestIndex+w*windowSize,endIndex=w===2?dates.length-1:firstTestIndex+(w+1)*windowSize-1;windows.push({id:w+1,from:dates[startIndex],to:dates[endIndex],trainingSessions:startIndex,testSessions:endIndex-startIndex+1});}
+  const rows=[];
+  for(const win of windows){
+   const eligible={},trades=[],excluded=[];
+   for(const symbol of symbols){
+    const candles=validRows(candlesBySymbol[symbol]),trainingBars=candles.filter(r=>String(r.date)<win.from).length,testBars=candles.filter(r=>String(r.date)>=win.from&&String(r.date)<=win.to).length;
+    if(trainingBars<60||testBars<21){excluded.push({symbol,trainingBars,testBars});continue;}
+    eligible[symbol]=candles;
+    const result=backtest(candles,{roundTripCostBps:30,signalStartDate:win.from,signalEndDate:win.to});
+    if(result.status==="COMPLETE")trades.push(...result.horizons[20].trades.map(t=>({...t,symbol})));
+   }
+   for(const maxPositions of positions)for(const costBps of costs)for(const stopAtrMultiple of stopLevels){
+    const portfolio=simulatePortfolio(eligible,trades,{roundTripCostBps:costBps,startingCapital,maxPositions,selectionMode:"RANKED",startDate:win.from,endDate:win.to,...(stopAtrMultiple?{stopAtrMultiple}:{})});
+    rows.push({window:win.id,from:win.from,to:win.to,trainingSessions:win.trainingSessions,testSessions:win.testSessions,maxPositions,costBps,stopAtrMultiple,signals:trades.length,eligibleSymbols:Object.keys(eligible).length,excludedSymbols:excluded.length,portfolio});
+   }
+  }
+  return {status:"COMPLETE",method:"EXPANDING_40_60_THREE_WINDOWS",sessions:dates.length,windows,rows,positionLevels:positions,costLevels:costs,stopLevels,startingCapital,methodology:"Capacity comparison reuses the same three chronological test windows and the same Method B ranked 20-session signal set within each window for every configuration. Only max positions, transaction cost and stop rule change. Capital resets to startingCapital per window and per configuration. No current/future fundamentals are used. Retrospective research, not a pristine independent test or live recommendation."};
+ }
+ root.TDGlobalAlphaBacktest=Object.freeze({backtest,runUniverse,simulatePortfolio,benchmarkStats,robustnessMatrix,selectionComparison,riskManagementComparison,outOfSampleValidation,walkForwardValidation,portfolioCapacityComparison});
 })(typeof window!=="undefined"?window:globalThis);
