@@ -598,6 +598,32 @@ nav button{max-width:none;font-size:11px}
 @media(max-width:390px){.td-intraday-stock-card{padding:16px!important}.td-intraday-stock-card .symbol{font-size:18px!important}.td-intraday-price strong{font-size:16px}.td-intraday-stock-card .metrics{gap:12px 7px}}
 
 </style>
+<style id="td-apk-dashboard-v1">
+#dashboard.td-apk-home{padding:2px 0 18px}
+.td-apk-welcome{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:20px 18px;margin:8px 0 22px;border:1px solid #263c5a;border-radius:22px;background:radial-gradient(circle at 85% 10%,#254c69 0,transparent 38%),linear-gradient(130deg,#14243b,#171a36 58%,#102b35);box-shadow:0 12px 32px #0005}
+.td-apk-welcome small{font-size:9px;font-weight:850;letter-spacing:1.7px;color:#66e4df}
+.td-apk-welcome h2{font-size:25px;line-height:1.12;margin:7px 0 6px;color:#fff;font-weight:850}
+.td-apk-welcome p{font-size:11px;color:#b9c9db;line-height:1.5;margin:0;max-width:260px}
+.td-apk-logo{width:52px;height:52px;flex:0 0 52px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(145deg,#4de1d0,#6474ff 55%,#bd65ef);color:#06121e;font-size:18px;font-weight:950}
+.td-apk-heading{display:flex;justify-content:space-between;align-items:flex-end;margin:0 2px 12px}
+.td-apk-heading small{font-size:9px;letter-spacing:1.4px;font-weight:850;color:#7f9bb9}
+.td-apk-heading h3{font-size:18px;margin:4px 0 0;color:#f4f8ff;font-weight:850}
+.td-apk-count{font-size:9px;font-weight:850;color:#9bb4cf;background:#19283b;border:1px solid #2b405a;border-radius:20px;padding:6px 9px}
+.td-apk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.td-apk-tile{min-width:0;min-height:100px;display:flex;align-items:center;gap:10px;text-align:left;padding:12px 10px;border:1px solid #293b53;border-radius:17px;color:#f5f8ff;background:linear-gradient(145deg,#162337,#101a29);box-shadow:0 6px 18px #0003}
+.td-apk-tile:active{transform:scale(.98)}
+.td-apk-icon{width:40px;height:40px;flex:0 0 40px;border-radius:13px;display:grid;place-items:center;font-size:20px;font-weight:900}
+.td-apk-copy{display:block;min-width:0;flex:1}
+.td-apk-copy b{display:block;font-size:12px;line-height:1.3;font-weight:850}
+.td-apk-copy small{display:block;font-size:9px;line-height:1.4;color:#a9b9cc;margin-top:5px}
+.td-apk-tile i{font-style:normal;color:#91a6bf;font-size:22px}
+.td-apk-cyan{border-top:2px solid #36d6df}.td-apk-cyan .td-apk-icon{background:#123f4b;color:#5debf0}
+.td-apk-violet{border-top:2px solid #9b83ff}.td-apk-violet .td-apk-icon{background:#30264f;color:#b7a4ff}
+.td-apk-orange{border-top:2px solid #ffad57}.td-apk-orange .td-apk-icon{background:#4b3020;color:#ffc078}
+.td-apk-green{border-top:2px solid #45d69b}.td-apk-green .td-apk-icon{background:#173f35;color:#66e8b0}
+.td-apk-blue{border-top:2px solid #8796ff}.td-apk-blue .td-apk-icon{background:#272e58;color:#aab4ff}
+@media(max-width:360px){.td-apk-welcome{padding:16px 14px}.td-apk-welcome h2{font-size:22px}.td-apk-tile{gap:7px;padding:10px 8px;min-height:94px}.td-apk-icon{width:34px;height:34px;flex-basis:34px;font-size:18px}.td-apk-copy b{font-size:11px}.td-apk-copy small{font-size:8px}}
+</style>
 </head>
 <body>
 <header class="app-header">
@@ -620,13 +646,18 @@ nav button{max-width:none;font-size:11px}
   <div class="tape-item"><div class="tape-top"><b>SENSEX</b><span class="index-tag">INDEX</span></div><strong id="sensexValue">—</strong><span id="sensexTape" class="index-change neutral">Market feed not connected</span></div>
 </div>
 <main>
-  <section id="dashboard">
-    <div class="section-head td-terminal-heading"><h2>SCANNER TERMINAL</h2><span>5 MODULES</span></div>
-    <div class="quick-tools td-terminal-grid">
-      <button data-tab="positional"><span>▥</span><b>Positional Scanner</b><small>Multi-day trend structures &amp; delivery setups</small><i>›</i></button><button data-tab="52week"><span>↗</span><b>52W High Scanner</b><small>Strong trend • Fresh breakout • Near breakout</small><i>›</i></button>
-      <button data-tab="market"><span>◎</span><b>Intraday Stock</b><small>Broad-market momentum &amp; volume screeners</small><i>›</i></button>
-      <button data-tab="watchlist"><span>♧</span><b>Watchlist</b><small>Tracked equities, alerts &amp; custom baskets</small><i>›</i></button>
-      <button data-tab="fundamental"><span>♜</span><b>Fundamental Scanner</b><small>Earnings quality, ROE &amp; valuation filters</small><i>›</i></button>
+  <section id="dashboard" class="td-apk-home">
+    <div class="td-apk-welcome">
+      <div><small>TD MARKET WORKSPACE</small><h2>Market Dashboard</h2><p>Your existing scanners, clearly organised in one place.</p></div>
+      <div class="td-apk-logo">TD</div>
+    </div>
+    <div class="td-apk-heading"><div><small>AVAILABLE IN THIS APK</small><h3>Choose a scanner</h3></div><span class="td-apk-count">5 MODULES</span></div>
+    <div class="td-apk-grid">
+      <button class="td-apk-tile td-apk-violet" data-tab="positional"><span class="td-apk-icon">▥</span><span class="td-apk-copy"><b>Positional Scanner</b><small>Multi-day trend and delivery setups</small></span><i>›</i></button>
+      <button class="td-apk-tile td-apk-cyan" data-tab="52week"><span class="td-apk-icon">↗</span><span class="td-apk-copy"><b>52W High Scanner</b><small>Fresh breakout and strong trend</small></span><i>›</i></button>
+      <button class="td-apk-tile td-apk-orange" data-tab="market"><span class="td-apk-icon">◎</span><span class="td-apk-copy"><b>Intraday Stock</b><small>Market momentum and volume scan</small></span><i>›</i></button>
+      <button class="td-apk-tile td-apk-green" data-tab="watchlist"><span class="td-apk-icon">☆</span><span class="td-apk-copy"><b>Watchlist</b><small>Your saved stocks and lists</small></span><i>›</i></button>
+      <button class="td-apk-tile td-apk-blue" data-tab="fundamental"><span class="td-apk-icon">▤</span><span class="td-apk-copy"><b>Fundamental Scanner</b><small>Company quality and fundamentals</small></span><i>›</i></button>
     </div>
   </section>
   <section id="module" class="hidden"><div class="section-head"><h2 id="moduleTitle">Scanner</h2><button class="chip" id="back">← Dashboard</button></div><div class="panel" id="moduleBody"></div></section>
