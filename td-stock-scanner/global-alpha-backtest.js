@@ -1,6 +1,7 @@
 (function(root){
  "use strict";
  const finite=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
+ const DAYS=[5,10,20];
  function stats(trades){
   if(!trades.length)return {trades:0,winRatePct:null,avgReturnPct:null,medianReturnPct:null,netReturnPct:null,maxDrawdownPct:null,bestPct:null,worstPct:null};
   const returns=trades.map(t=>t.netReturnPct),sorted=returns.slice().sort((a,b)=>a-b);
@@ -8,43 +9,120 @@
   for(const r of returns){equity*=1+r/100;peak=Math.max(peak,equity);maxDrawdown=Math.max(maxDrawdown,(peak-equity)/peak*100);}
   return {trades:trades.length,winRatePct:returns.filter(x=>x>0).length/returns.length*100,avgReturnPct:returns.reduce((a,b)=>a+b,0)/returns.length,medianReturnPct:sorted.length%2?sorted[(sorted.length-1)/2]:(sorted[sorted.length/2-1]+sorted[sorted.length/2])/2,netReturnPct:(equity-1)*100,maxDrawdownPct:maxDrawdown,bestPct:Math.max(...returns),worstPct:Math.min(...returns)};
  }
+ function validRows(candles){
+  return (Array.isArray(candles)?candles:[]).filter(c=>c&&c.date&&["open","high","low","close","volume"].every(k=>finite(c[k])!==null)).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ }
  function backtest(candles,options){
   options=options||{};
   const costBps=finite(options.roundTripCostBps)??30;
   if(costBps<0||costBps>500)throw new Error("Round-trip cost must be between 0 and 500 basis points.");
-  const rows=(Array.isArray(candles)?candles:[]).filter(c=>c&&[ "open","high","low","close","volume"].every(k=>finite(c[k])!==null));
+  const rows=validRows(candles);
   if(rows.length<60)return {status:"INSUFFICIENT_DATA",candles:rows.length,reason:"At least 60 valid daily candles are required.",horizons:{}};
   const horizons={};
-  for(const days of [5,10,20]){
+  for(const days of DAYS){
    const trades=[];let nextEntryAllowed=0;
    for(let i=20;i<rows.length-days;i++){
     if(i<nextEntryAllowed)continue;
     const prior=rows.slice(i-20,i),priorHigh=Math.max(...prior.map(x=>Number(x.high)));
     const avgVolume=prior.reduce((sum,x)=>sum+Number(x.volume),0)/20;
     const volumeRatio=avgVolume>0?Number(rows[i].volume)/avgVolume:null;
-    const signal=Number(rows[i].close)>priorHigh&&volumeRatio!==null&&volumeRatio>=1.5;
-    if(!signal)continue;
-    const entry=rows[i+1],exit=rows[i+days];
-    const entryPrice=finite(entry.open),exitPrice=finite(exit.close);
+    if(!(Number(rows[i].close)>priorHigh&&volumeRatio!==null&&volumeRatio>=1.5))continue;
+    const entry=rows[i+1],exit=rows[i+days],entryPrice=finite(entry.open),exitPrice=finite(exit.close);
     if(entryPrice===null||exitPrice===null||entryPrice<=0||exitPrice<=0)continue;
     const gross=(exitPrice/entryPrice-1)*100,net=gross-costBps/100;
-    trades.push({signalDate:rows[i].date||null,entryDate:entry.date||null,exitDate:exit.date||null,entryPrice,exitPrice,volumeRatio, grossReturnPct:gross,netReturnPct:net,holdingDays:days});
+    trades.push({signalDate:rows[i].date,entryDate:entry.date,exitDate:exit.date,entryPrice,exitPrice,volumeRatio,grossReturnPct:gross,netReturnPct:net,holdingDays:days});
     nextEntryAllowed=i+days;
    }
    horizons[days]={...stats(trades),trades};
   }
-  return {status:"COMPLETE",candles:rows.length,from:rows[0].date||null,to:rows[rows.length-1].date||null,roundTripCostBps:costBps,signalRule:"Daily close above prior 20-session high with volume at least 1.5x prior 20-session average; entry next session open.",executionRule:"Exit at close after 5, 10 or 20 trading sessions. One open trade per symbol at a time.",horizons};
+  return {status:"COMPLETE",candles:rows.length,from:rows[0].date,to:rows[rows.length-1].date,roundTripCostBps:costBps,signalRule:"Daily close above prior 20-session high with volume at least 1.5x prior 20-session average; entry next session open.",executionRule:"Exit at close after 5, 10 or 20 trading sessions. One open trade per symbol at a time.",horizons};
+ }
+ function benchmarkStats(candles){
+  const rows=validRows(candles);
+  if(rows.length<2)return {status:"UNAVAILABLE",reason:"Nifty 50 daily history unavailable."};
+  const first=Number(rows[0].close),last=Number(rows[rows.length-1].close);
+  return {status:"AVAILABLE",from:rows[0].date,to:rows[rows.length-1].date,returnPct:(last/first-1)*100};
+ }
+ function simulatePortfolio(candlesBySymbol,trades,options){
+  options=options||{};
+  const startingCapital=finite(options.startingCapital)??100000;
+  const maxPositions=Math.floor(finite(options.maxPositions)??5);
+  const costBps=finite(options.roundTripCostBps)??30;
+  if(startingCapital<=0)throw new Error("Starting capital must be greater than zero.");
+  if(maxPositions<1||maxPositions>50)throw new Error("Maximum open positions must be between 1 and 50.");
+  if(costBps<0||costBps>500)throw new Error("Round-trip cost must be between 0 and 500 basis points.");
+  const rowsBySymbol={},dates=new Set(),entryEvents=new Map(),allTrades=Array.isArray(trades)?trades.slice():[];
+  Object.keys(candlesBySymbol||{}).forEach(symbol=>{
+   rowsBySymbol[symbol]=validRows(candlesBySymbol[symbol]);
+   rowsBySymbol[symbol].forEach(row=>dates.add(String(row.date)));
+  });
+  allTrades.sort((a,b)=>String(a.entryDate).localeCompare(String(b.entryDate))||String(a.symbol).localeCompare(String(b.symbol)));
+  allTrades.forEach(t=>{const d=String(t.entryDate||"");if(!d)return;if(!entryEvents.has(d))entryEvents.set(d,[]);entryEvents.get(d).push(t);});
+  const priceMaps={};
+  Object.keys(rowsBySymbol).forEach(symbol=>{priceMaps[symbol]=new Map(rowsBySymbol[symbol].map(r=>[String(r.date),Number(r.close)]));});
+  const orderedDates=Array.from(dates).sort(),costRate=costBps/10000;
+  let cash=startingCapital,peak=startingCapital,maxDrawdown=0,skipped=0,skippedCapacity=0,skippedCapital=0;
+  const open=new Map(),closed=[],equityCurve=[];
+  for(const day of orderedDates){
+   // Exit positions before processing today's entries so released capital can be reused.
+   for(const [symbol,pos] of Array.from(open.entries())){
+    if(pos.trade.exitDate!==day)continue;
+    const exitPrice=finite(pos.trade.exitPrice);
+    if(exitPrice===null||exitPrice<=0)continue;
+    const grossPnl=pos.quantity*(exitPrice-pos.entryPrice),cost=pos.notional*costRate;
+    const netPnl=grossPnl-cost;
+    cash+=pos.notional+netPnl;
+    closed.push({...pos.trade,quantity:pos.quantity,allocatedCapital:pos.notional,netPnl,netReturnPct:pos.notional?netPnl/pos.notional*100:0});
+    open.delete(symbol);
+   }
+   for(const trade of entryEvents.get(day)||[]){
+    const symbol=String(trade.symbol||"");
+    if(!symbol||open.has(symbol))continue;
+    if(open.size>=maxPositions){skipped++;skippedCapacity++;continue;}
+    const currentEquity=cash+Array.from(open.entries()).reduce((sum,[s,p])=>sum+p.quantity*(priceMaps[s].get(day)||p.lastPrice)-p.notional*costRate,0);
+    const targetAllocation=currentEquity/maxPositions;
+    const allocation=Math.min(cash,targetAllocation);
+    const entryPrice=finite(trade.entryPrice);
+    const quantity=entryPrice>0?Math.floor(allocation/entryPrice):0;
+    if(quantity<1){skipped++;skippedCapital++;continue;}
+    const notional=quantity*entryPrice;
+    cash-=notional;
+    open.set(symbol,{trade,entryPrice,quantity,notional,lastPrice:entryPrice});
+   }
+   let equity=cash;
+   for(const [symbol,pos] of open.entries()){
+    const close=priceMaps[symbol].get(day);
+    if(Number.isFinite(close)&&close>0)pos.lastPrice=close;
+    equity+=pos.quantity*pos.lastPrice-pos.notional*costRate;
+   }
+   peak=Math.max(peak,equity);
+   maxDrawdown=Math.max(maxDrawdown,peak>0?(peak-equity)/peak*100:0);
+   equityCurve.push({date:day,equity});
+  }
+  // Any unclosed position indicates missing exit-date data; value it at its last available close and report it as open.
+  let endingEquity=cash;
+  for(const [symbol,pos] of open.entries())endingEquity+=pos.quantity*pos.lastPrice-pos.notional*costRate;
+  const returns=closed.map(t=>t.netReturnPct),totalReturnPct=(endingEquity/startingCapital-1)*100;
+  const firstDate=orderedDates[0],lastDate=orderedDates[orderedDates.length-1];
+  const spanDays=firstDate&&lastDate?Math.max(1,(Date.parse(lastDate+"T00:00:00Z")-Date.parse(firstDate+"T00:00:00Z"))/86400000):0;
+  const cagrPct=spanDays>0&&endingEquity>0?(Math.pow(endingEquity/startingCapital,365.25/spanDays)-1)*100:null;
+  return {startingCapital,endingEquity,totalReturnPct,cagrPct,maxDrawdownPct:maxDrawdown,executedTrades:closed.length,skippedTrades:skipped,skippedCapacity,skippedCapital,openPositions:open.size,winRatePct:returns.length?returns.filter(x=>x>0).length/returns.length*100:null,avgTradeReturnPct:returns.length?returns.reduce((a,b)=>a+b,0)/returns.length:null,bestTradePct:returns.length?Math.max(...returns):null,worstTradePct:returns.length?Math.min(...returns):null,equityCurve,closedTrades:closed};
  }
  function runUniverse(candlesBySymbol,options){
+  options=options||{};
   const symbols=Object.keys(candlesBySymbol||{}),perSymbol={},combined={5:[],10:[],20:[]},excluded=[];
   for(const symbol of symbols){
    const result=backtest(candlesBySymbol[symbol],options);
    if(result.status!=="COMPLETE"){excluded.push({symbol,reason:result.reason||"Insufficient data",candles:result.candles||0});continue;}
    perSymbol[symbol]=result;
-   for(const h of [5,10,20])combined[h].push(...result.horizons[h].trades.map(t=>({...t,symbol})));
+   for(const h of DAYS)combined[h].push(...result.horizons[h].trades.map(t=>({...t,symbol})));
   }
-  const horizons={};for(const h of [5,10,20])horizons[h]={...stats(combined[h]),trades:combined[h]};
-  return {status:"COMPLETE",symbolsRequested:symbols.length,symbolsTested:Object.keys(perSymbol).length,excluded,perSymbol,horizons,roundTripCostBps:finite(options&&options.roundTripCostBps)??30,methodology:"Technical-only historical simulation. It does not apply today's MCapital fundamentals or today's Global Alpha score to past dates."};
+  const horizons={};
+  for(const h of DAYS){
+   const pooled=combined[h];
+   horizons[h]={...stats(pooled),pooledTrades:pooled,portfolio:simulatePortfolio(candlesBySymbol,pooled,{...options,roundTripCostBps:finite(options.roundTripCostBps)??30})};
+  }
+  return {status:"COMPLETE",symbolsRequested:symbols.length,symbolsTested:Object.keys(perSymbol).length,excluded,perSymbol,horizons,roundTripCostBps:finite(options.roundTripCostBps)??30,portfolioAssumptions:{startingCapital:finite(options.startingCapital)??100000,maxPositions:Math.floor(finite(options.maxPositions)??5),allocationRule:"Equal target allocation: current portfolio equity divided by maximum open positions; whole shares only; no leverage; exits processed before same-day entries.",costRule:"Estimated all-in round-trip cost deducted from invested notional at exit."},methodology:"Technical-only historical simulation. It does not apply today's MCapital fundamentals or today's Global Alpha score to past dates. Pooled trade statistics are research diagnostics only; portfolio results use chronological entries/exits, finite cash, equal target allocations and daily mark-to-market drawdown."};
  }
- root.TDGlobalAlphaBacktest=Object.freeze({backtest,runUniverse});
+ root.TDGlobalAlphaBacktest=Object.freeze({backtest,runUniverse,simulatePortfolio,benchmarkStats});
 })(typeof window!=="undefined"?window:globalThis);
