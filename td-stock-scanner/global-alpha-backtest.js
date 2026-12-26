@@ -42,7 +42,10 @@
    const trades=[];let nextEntryAllowed=0;
    const requestedStart=options.signalStartDate?rows.findIndex(r=>String(r.date)>=String(options.signalStartDate)):20;
    const firstSignalIndex=Math.max(20,requestedStart<0?rows.length:requestedStart);
-   for(let i=firstSignalIndex;i<rows.length-days;i++){
+   const requestedEnd=options.signalEndDate?rows.findIndex(r=>String(r.date)>String(options.signalEndDate)):rows.length;
+   const signalEndIndex=requestedEnd<0?rows.length:requestedEnd;
+   for(let i=firstSignalIndex;i<Math.min(rows.length-days,signalEndIndex);i++){
+    if(options.signalEndDate&&String(rows[i+days].date)>String(options.signalEndDate))continue;
     if(i<nextEntryAllowed)continue;
     const prior=rows.slice(i-20,i),priorHigh=Math.max(...prior.map(x=>Number(x.high)));
     const avgVolume=prior.reduce((sum,x)=>sum+Number(x.volume),0)/20;
@@ -96,7 +99,7 @@
   allTrades.forEach(t=>{const d=String(t.entryDate||"");if(!d)return;if(!entryEvents.has(d))entryEvents.set(d,[]);entryEvents.get(d).push(t);});
   const priceMaps={};
   Object.keys(rowsBySymbol).forEach(symbol=>{priceMaps[symbol]=new Map(rowsBySymbol[symbol].map(r=>[String(r.date),Number(r.close)]));});
-  const orderedDates=Array.from(dates).sort(),costRate=costBps/10000;
+  const orderedDates=Array.from(dates).sort().filter(d=>!options.endDate||d<=String(options.endDate)),costRate=costBps/10000;
   let cash=startingCapital,peak=startingCapital,maxDrawdown=0,skipped=0,skippedCapacity=0,skippedCapital=0;
   const open=new Map(),closed=[],equityCurve=[];
   for(const day of orderedDates){
@@ -232,5 +235,51 @@
   }
   return {status:"COMPLETE",splitRatio:"70/30",splitDate,from:splitDate,to:dates[dates.length-1],totalSessions:dates.length,trainingSessions:splitIndex,testSessions,symbolsRequested:symbols.length,symbolsEligible:Object.keys(eligible).length,excluded,signals:trades.length,scoredSignals:trades.filter(t=>finite(t.historicalRankScore)!==null).length,startingCapital,maxPositions,costLevels:costs,stopLevels,benchmark,rows,methodology:"Chronological 70/30 holdout. The earliest 70% of distinct trading dates provide historical warm-up; only breakout signals on or after the final 30% split date are eligible. Each symbol requires at least 60 pre-split candles and 21 holdout candles. Method B ranking uses only candles through each signal date. Portfolio drawdown and CAGR begin at the split date. Retrospective holdout only: earlier full-period results were already reviewed, so this is not a pristine independent test. Technical-only proxy, not full Global Alpha or live advice."};
  }
- root.TDGlobalAlphaBacktest=Object.freeze({backtest,runUniverse,simulatePortfolio,benchmarkStats,robustnessMatrix,selectionComparison,riskManagementComparison,outOfSampleValidation});
+
+ function walkForwardValidation(candlesBySymbol,options){
+  options=options||{};
+  const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75];
+  const stopLevels=Array.isArray(options.stopLevels)?options.stopLevels:[null,2.5];
+  const maxPositions=Math.floor(finite(options.maxPositions)??5);
+  const startingCapital=finite(options.startingCapital)??100000;
+  const symbols=Object.keys(candlesBySymbol||{}),dateSet=new Set();
+  for(const symbol of symbols)validRows(candlesBySymbol[symbol]).forEach(row=>dateSet.add(String(row.date)));
+  const dates=Array.from(dateSet).sort();
+  if(dates.length<150)return {status:"INSUFFICIENT_DATA",reason:"At least 150 distinct sessions are required for expanding-window walk-forward validation.",sessions:dates.length,windows:[],rows:[]};
+  const firstTestIndex=Math.floor(dates.length*.40),remaining=dates.length-firstTestIndex,windowSize=Math.floor(remaining/3);
+  if(windowSize<21)return {status:"INSUFFICIENT_DATA",reason:"Each of the three test windows needs at least 21 sessions so a 20-session exit can complete.",sessions:dates.length,windows:[],rows:[]};
+  const windows=[];
+  for(let w=0;w<3;w++){
+   const startIndex=firstTestIndex+w*windowSize;
+   const endIndex=w===2?dates.length-1:firstTestIndex+(w+1)*windowSize-1;
+   windows.push({id:w+1,from:dates[startIndex],to:dates[endIndex],trainingSessions:startIndex,testSessions:endIndex-startIndex+1});
+  }
+  const rows=[],windowSummaries=[];
+  for(const win of windows){
+   const eligible={},excluded=[],trades=[];
+   for(const symbol of symbols){
+    const candles=validRows(candlesBySymbol[symbol]);
+    const trainingBars=candles.filter(r=>String(r.date)<win.from).length;
+    const testBars=candles.filter(r=>String(r.date)>=win.from&&String(r.date)<=win.to).length;
+    if(trainingBars<60||testBars<21){excluded.push({symbol,trainingBars,testBars});continue;}
+    eligible[symbol]=candles;
+    const result=backtest(candles,{roundTripCostBps:30,signalStartDate:win.from,signalEndDate:win.to});
+    if(result.status==="COMPLETE")trades.push(...result.horizons[20].trades.map(t=>({...t,symbol})));
+   }
+   let benchmark=null;
+   if(Array.isArray(options.benchmarkCandles)){
+    const b=validRows(options.benchmarkCandles).filter(r=>String(r.date)>=win.from&&String(r.date)<=win.to);
+    benchmark=b.length>=2?{status:"AVAILABLE",from:b[0].date,to:b[b.length-1].date,returnPct:(Number(b[b.length-1].close)/Number(b[0].close)-1)*100}:{status:"UNAVAILABLE"};
+   }
+   const windowRows=[];
+   for(const costBps of costs)for(const stopAtrMultiple of stopLevels){
+    const portfolio=simulatePortfolio(eligible,trades,{roundTripCostBps:costBps,startingCapital,maxPositions,selectionMode:"RANKED",startDate:win.from,endDate:win.to,...(stopAtrMultiple?{stopAtrMultiple}:{})});
+    const row={window:win.id,from:win.from,to:win.to,trainingSessions:win.trainingSessions,testSessions:win.testSessions,costBps,stopAtrMultiple,signals:trades.length,eligibleSymbols:Object.keys(eligible).length,excludedSymbols:excluded.length,benchmark,portfolio};
+    rows.push(row);windowRows.push(row);
+   }
+   windowSummaries.push({ ...win,signals:trades.length,eligibleSymbols:Object.keys(eligible).length,excludedSymbols:excluded.length,benchmark,configurations:windowRows.length});
+  }
+  return {status:"COMPLETE",method:"EXPANDING_40_60_THREE_WINDOWS",sessions:dates.length,firstTestDate:windows[0].from,lastTestDate:windows[2].to,windows:windowSummaries,rows,startingCapital,maxPositions,costLevels:costs,stopLevels,methodology:"Expanding-window walk-forward: first 40% of chronological sessions are initial warm-up; remaining 60% is split into three consecutive test windows. Each window uses all prior candles for indicator warm-up and historical ranking, but only signals whose full 20-session exit fits inside that window are admitted. No current/future Global Alpha fundamentals are used. Capital resets to the stated starting capital at each window; window returns are not a single continuously compounded portfolio. Retrospective research because earlier full-period and holdout results were already reviewed."};
+ }
+ root.TDGlobalAlphaBacktest=Object.freeze({backtest,runUniverse,simulatePortfolio,benchmarkStats,robustnessMatrix,selectionComparison,riskManagementComparison,outOfSampleValidation,walkForwardValidation});
 })(typeof window!=="undefined"?window:globalThis);
