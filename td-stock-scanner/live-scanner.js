@@ -402,7 +402,7 @@
   if(positionalScanPromise)return positionalScanPromise;
   positionalScanPromise=(async()=>{
    if(!Array.isArray(universe)||!universe.length)throw new Error("NSE shortlist load nahi hui. Internet check karke refresh karein.");
-   const provider=providerName();const connected=provider==="UPSTOX"?/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_upstox_private_access_key_v1")||""):/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"");if(!connected)throw new Error("Connect "+provider+" first.");
+   const provider=providerName();const connected=provider==="UPSTOX"?/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_upstox_app_session_v1")||""):/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"");if(!connected)throw new Error("Connect "+provider+" first.");
    const selected=universe.slice(0,100),key=selected.map(x=>String(x.symbol||"").toUpperCase()).join(",");
    let checkpoint=readPositionalCheckpoint();
    if(!checkpoint||checkpoint.universe_key!==key||checkpoint.status==="complete"){
