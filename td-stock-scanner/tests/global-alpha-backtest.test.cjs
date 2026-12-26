@@ -102,3 +102,15 @@ test("selection comparison evaluates both methods across costs and exit horizons
  assert.ok(r.rows.every(x=>x.baseline&&x.ranked&&x.days&&x.costBps));
  assert.ok(r.rows.some(x=>x.scoredSignals>0));
 });
+
+test("ATR stop exits on a stop touch using signal-date ATR",()=>{
+ const rows=candles(150);rows[71]={...rows[71],low:rows[71].open-20};
+ const r=B.backtest(rows,{roundTripCostBps:30}),trade={...r.horizons[20].trades[0],symbol:"AAA"};
+ const p=B.simulatePortfolio({AAA:rows},[trade],{startingCapital:100000,maxPositions:1,roundTripCostBps:30,stopAtrMultiple:1.5});
+ assert.equal(p.executedTrades,1);assert.equal(p.stopHits,1);assert.equal(p.closedTrades[0].exitReason,"ATR_STOP");assert.equal(p.closedTrades[0].exitDate,trade.entryDate);
+});
+test("risk management comparison evaluates baseline and three ATR stops at all costs",()=>{
+ const r=B.riskManagementComparison({AAA:candles(),BBB:candles()},{startingCapital:100000,maxPositions:5});
+ assert.equal(r.rows.length,12);assert.deepEqual(r.rows.map(x=>x.costBps).filter((x,i,a)=>a.indexOf(x)===i),[30,50,75]);
+ assert.deepEqual(r.rows.map(x=>x.stopAtrMultiple).filter((x,i,a)=>a.indexOf(x)===i),[null,1.5,2,2.5]);assert.ok(r.rows.every(x=>Number.isFinite(x.portfolio.totalReturnPct)));
+});
