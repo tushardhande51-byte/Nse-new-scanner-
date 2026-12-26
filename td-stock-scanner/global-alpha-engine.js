@@ -35,7 +35,7 @@
   const f=input.fundamentals||{},bank=input.bankMetrics||{},sector=String(input.sector||"").toUpperCase(),symbol=String(input.symbol||"").toUpperCase();
   const bankSymbols=new Set(["HDFCBANK","ICICIBANK","SBIN","AXISBANK","KOTAKBANK","BANKBARODA","CANBK","PNB","IDFCFIRSTB","INDUSINDBK"]);
   const nbfcSymbols=new Set(["BAJFINANCE","SHRIRAMFIN","CHOLAFIN","MUTHOOTFIN","MANAPPURAM","LTF","BAJAJFINSV","POONAWALLA"]);
-  const financialType=bankSymbols.has(symbol)||/\\bBANK\\b/.test(sector)?"BANK":nbfcSymbols.has(symbol)||/NBFC|NON.?BANK/.test(sector)?"NBFC":/FINANC|LENDING/.test(sector)?"FINANCIAL":null;
+  const financialType=bankSymbols.has(symbol)||/BANK/.test(sector)?"BANK":nbfcSymbols.has(symbol)||/NBFC|NON.?BANK/.test(sector)?"NBFC":/FINANC|LENDING/.test(sector)?"FINANCIAL":null;
   const isFinancial=!!financialType,rs=input.relativeStrength||{},market=input.marketRegime||{},liq=num(input.averageTurnoverCr);
   const missing=[];
   const addMissing=(key,ok)=>{if(!ok)missing.push(key);};
@@ -77,7 +77,7 @@
   const riskQuality=(atrQuality+extensionQuality+(close>s50?1:0))/3;
   factor("Risk and overextension",10,riskQuality,riskPass,true,"ATR "+atrPct.toFixed(2)+"%; distance from 52W high "+distHigh.toFixed(2)+"%");
   const marketAvail=market.niftyTrend!==undefined&&market.niftyTrend!==null&&num(market.breadthPct)!==null;
-  const breadth=num(market.breadthPct),marketQuality=marketAvail?(String(market.niftyTrend).toUpperCase()==="BULLISH"?clamp((breadth-25)/40):.15):0;
+  const breadth=num(market.breadthPct),marketQuality=marketAvail?(String(market.niftyTrend).toUpperCase()==="BULLISH"?clamp((breadth-25)/35):.15):0;
   factor("Market regime",5,marketQuality,marketAvail&&String(market.niftyTrend).toUpperCase()==="BULLISH"&&breadth>=45,marketAvail,"Nifty trend and market breadth; weak regimes reduce points without hiding stock quality");
   factor("Liquidity",5,liq===null?0:clamp(liq/5),liq!==null&&liq>=5,liq!==null,"Average turnover ₹"+(liq===null?"N/A":liq.toFixed(2))+" crore");
   const score=factors.reduce((s,x)=>s+x.points,0);
