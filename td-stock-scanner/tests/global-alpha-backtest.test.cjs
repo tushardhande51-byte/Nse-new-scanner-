@@ -4,7 +4,7 @@ require("../global-alpha-backtest.js");
 const B=globalThis.TDGlobalAlphaBacktest;
 function candles(n=150){
  const rows=[];
- for(let i=0;i<n;i++){const close=100+i*.15;rows.push({date:"2025-01-"+String((i%28)+1).padStart(2,"0"),open:close-.1,high:close+.2,low:close-.2,close,volume:100000});}
+ for(let i=0;i<n;i++){const close=100+i*.15;rows.push({date:new Date(Date.UTC(2025,0,1+i)).toISOString().slice(0,10),open:close-.1,high:close+.2,low:close-.2,close,volume:100000});}
  // Add a deterministic breakout with volume confirmation and a next-session entry.
  const i=70,priorHigh=Math.max(...rows.slice(i-20,i).map(x=>x.high));
  rows[i]={...rows[i],open:priorHigh+.1,high:priorHigh+2,close:priorHigh+1,volume:200000};
@@ -69,5 +69,5 @@ test("portfolio releases a slot on exit before accepting a same-day entry",()=>{
 test("portfolio benchmark return uses actual supplied Nifty daily candles",()=>{
  const p=B.benchmarkStats([{date:"2025-01-01",open:100,high:101,low:99,close:100,volume:1},{date:"2025-01-02",open:110,high:111,low:109,close:110,volume:1}]);
  assert.equal(p.status,"AVAILABLE");
- assert.equal(p.returnPct,10);
+ assert.ok(Math.abs(p.returnPct-10)<1e-9);
 });
