@@ -8,7 +8,7 @@ test("MCapital adapter extracts only reported numeric fields and preserves missi
  assert.equal(v.fundamentals.salesGrowth3y,18);assert.equal(v.fundamentals.profitGrowth3y,21);
  assert.equal(v.fundamentals.roce,19);assert.equal(v.fundamentals.roe,17);
  assert.equal(v.fundamentals.debtToEquity,.2);assert.equal(v.fundamentals.fcfPositiveYears,2);\n assert.equal(v.fundamentals.operatingMargin,14);assert.equal(v.fundamentals.profitMargin,8);assert.equal(v.fundamentals.interestCoverage,4);
- assert.deepEqual(v.fundamentalDiagnostics.mappedFields,{salesGrowth3y:true,profitGrowth3y:true,roce:true,roe:true,debtToEquity:true,fcfPositiveYears:true});
+ assert.deepEqual(v.fundamentalDiagnostics.mappedFields,{salesGrowth3y:true,profitGrowth3y:true,roce:true,roe:true,debtToEquity:true,fcfPositiveYears:true,operatingMargin:true,profitMargin:true,interestCoverage:true});
  assert.ok(v.fundamentalDiagnostics.growthKeys.includes("salesCagr3y"));
 });
 test("MCapital adapter does not invent unavailable fundamentals",()=>{
