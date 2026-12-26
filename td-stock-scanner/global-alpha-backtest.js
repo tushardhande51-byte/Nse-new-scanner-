@@ -313,9 +313,9 @@
   return {status:"COMPLETE",method:"EXPANDING_40_60_THREE_WINDOWS",sessions:dates.length,windows,rows,positionLevels:positions,costLevels:costs,stopLevels,startingCapital,methodology:"Capacity comparison reuses the same three chronological test windows and the same Method B ranked 20-session signal set within each window for every configuration. Only max positions, transaction cost and stop rule change. Capital resets to startingCapital per window and per configuration. No current/future fundamentals are used. Retrospective research, not a pristine independent test or live recommendation."};
  }
 
- function mtfOrderCharges(notional){
+ function mtfOrderCharges(notional,isBuy){
   const value=Math.max(0,Number(notional)||0),brokerage=Math.min(20,value*.003),exchange=value*.0000307, sebi=value*.000001;
-  const stt=value*.001,stamp=value*.00015,gst=(brokerage+exchange+sebi)*.18;
+  const stt=value*.001,stamp=isBuy?value*.00015:0,gst=(brokerage+exchange+sebi)*.18;
   return {brokerage,exchange,sebi,stt,stamp,gst,total:brokerage+exchange+sebi+stt+stamp+gst};
  }
  function mtfPortfolioComparison(candlesBySymbol,options){
@@ -358,11 +358,10 @@
       if(p.trade.exitDate!==day)continue;
       const exit=finite(p.trade.exitPrice);if(!(exit>0))continue;
       const sellValue=p.quantity*exit,days=Math.max(0,Math.round((Date.parse(day+"T00:00:00Z")-Date.parse(p.trade.entryDate+"T00:00:00Z"))/86400000));
-      const interest=p.funded*interestDaily/100*days, buyFees=mtfOrderCharges(p.notional),sellFees=mtfOrderCharges(sellValue);
-      const pledge=15*1.18,unpledge=15*1.18,fees=buyFees.total+sellFees.total+pledge+unpledge+interest;
-      const netPnl=sellValue-p.notional-fees;
-      cash+=p.margin+netPnl;
-      totalInterest+=interest;totalCharges+=fees;totalBrokerage+=buyFees.brokerage+sellFees.brokerage;totalPledge+=pledge+unpledge;totalStatutory+=buyFees.stt+buyFees.stamp+buyFees.exchange+buyFees.sebi+buyFees.gst+sellFees.stt+sellFees.stamp+sellFees.exchange+sellFees.sebi+sellFees.gst;
+      const interest=p.funded*interestDaily/100*days,sellFees=mtfOrderCharges(sellValue,false),unpledge=15*1.18,exitFees=sellFees.total+unpledge+interest;
+      const fees=p.entryCharges+exitFees,netPnl=sellValue-p.notional-fees;
+      cash+=p.margin+(sellValue-p.notional)-exitFees;
+      totalInterest+=interest;totalCharges+=exitFees;totalBrokerage+=sellFees.brokerage;totalPledge+=unpledge;totalStatutory+=sellFees.stt+sellFees.stamp+sellFees.exchange+sellFees.sebi+sellFees.gst;
       closed.push({...p.trade,quantity:p.quantity,notional:p.notional,marginUsed:p.margin,fundedAmount:p.funded,interestDays:days,interestCost:interest,charges:fees,netPnl,netReturnOnMarginPct:p.margin?netPnl/p.margin*100:0});
       open.delete(symbol);executed++;
      }
@@ -372,10 +371,10 @@
       const equity=cash+Array.from(open.values()).reduce((sum,p)=>{const row=priceMaps[p.trade.symbol].get(day),mark=row?Number(row.close):p.lastPrice;const accrued=p.funded*interestDaily/100*Math.max(0,Math.round((Date.parse(day+"T00:00:00Z")-Date.parse(p.trade.entryDate+"T00:00:00Z"))/86400000));return sum+p.quantity*mark-p.funded-accrued;},0);
       const targetMargin=equity/maxPositions,desiredNotional=targetMargin/(marginPct/100),qty=Math.floor(desiredNotional/entry);
       if(qty<1){skipped++;continue;}
-      const notional=qty*entry,margin=notional*marginPct/100,funded=notional-margin;
-      if(margin>cash){skipped++;continue;}
-      cash-=margin;
-      open.set(symbol,{trade,quantity:qty,notional,margin,funded,lastPrice:entry});
+      const notional=qty*entry,margin=notional*marginPct/100,funded=notional-margin,buyFees=mtfOrderCharges(notional,true),pledge=15*1.18,entryCharges=buyFees.total+pledge;
+      if(margin+entryCharges>cash){skipped++;continue;}
+      cash-=margin+entryCharges;totalCharges+=entryCharges;totalBrokerage+=buyFees.brokerage;totalPledge+=pledge;totalStatutory+=buyFees.stt+buyFees.stamp+buyFees.exchange+buyFees.sebi+buyFees.gst;
+      open.set(symbol,{trade,quantity:qty,notional,margin,funded,lastPrice:entry,entryCharges});
      }
      let equity=cash;
      for(const p of open.values()){const row=priceMaps[p.trade.symbol].get(day);if(row)p.lastPrice=Number(row.close);const days=Math.max(0,Math.round((Date.parse(day+"T00:00:00Z")-Date.parse(p.trade.entryDate+"T00:00:00Z"))/86400000));const accrued=p.funded*interestDaily/100*days;equity+=p.quantity*p.lastPrice-p.funded-accrued;}
