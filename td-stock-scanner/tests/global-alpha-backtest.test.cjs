@@ -79,3 +79,26 @@ test("robustness matrix evaluates all nine cost and position combinations",()=>{
  assert.deepEqual(r.rows.map(x=>x.maxPositions).filter((x,i,a)=>a.indexOf(x)===i),[3,5,8]);
  assert.ok(r.rows.every(x=>x.horizons[20]&&Number.isFinite(x.horizons[20].totalReturnPct)));
 });
+
+test("ranked selection gives the position slot to the higher historical technical score",()=>{
+ const rows=Array.from({length:5},(_,i)=>({date:"2025-04-0"+(i+1),open:100,high:102,low:99,close:100,volume:1000}));
+ const trades=[
+  {symbol:"AAA",entryDate:"2025-04-01",exitDate:"2025-04-03",entryPrice:100,exitPrice:105,historicalRankScore:42},
+  {symbol:"BBB",entryDate:"2025-04-01",exitDate:"2025-04-03",entryPrice:100,exitPrice:105,historicalRankScore:91}
+ ];
+ const p=B.simulatePortfolio({AAA:rows,BBB:rows},trades,{startingCapital:1000,maxPositions:1,roundTripCostBps:30,selectionMode:"RANKED"});
+ assert.equal(p.closedTrades.length,1);
+ assert.equal(p.closedTrades[0].symbol,"BBB");
+});
+test("historical technical rank is calculated for signals with sufficient past candles only",()=>{
+ const r=B.backtest(candles(),{roundTripCostBps:30});
+ const trade=r.horizons[5].trades[0];
+ assert.equal(typeof trade.historicalRankScore,"number");
+ assert.ok(trade.historicalRankScore>=0&&trade.historicalRankScore<=100);
+});
+test("selection comparison evaluates both methods across costs and exit horizons",()=>{
+ const r=B.selectionComparison({AAA:candles(),BBB:candles()},{startingCapital:100000,maxPositions:5});
+ assert.equal(r.rows.length,9);
+ assert.ok(r.rows.every(x=>x.baseline&&x.ranked&&x.days&&x.costBps));
+ assert.ok(r.rows.some(x=>x.scoredSignals>0));
+});
