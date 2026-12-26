@@ -1522,16 +1522,47 @@ async function runGlobalAlphaBacktest(){
  if(!saved||saved.strategy!=="52W_QUALIFIED_ONLY"||!Array.isArray(saved.rows)||!saved.rows.length)throw new Error("Pehle Global Alpha scan complete karein.");
  const cost=Number($("#gaBacktestCost")?.value??30);
  if(!Number.isFinite(cost)||cost<0||cost>500)throw new Error("Round-trip cost 0 se 500 basis points ke beech rakhein.");
- button.disabled=true;button.textContent="Backtesting…";if(status)status.textContent="Upstox daily candle cache se historical technical signals test ho rahe hain…";
+ button.disabled=true;button.textContent="Backtesting…";if(status)status.textContent="52W-qualified symbols ke Upstox daily candles load ho rahe hain…";
  try{
-  const symbols=Array.from(new Set(saved.rows.map(x=>String(x.symbol||"").toUpperCase()).filter(Boolean)));
-  const data={};let done=0;
-  for(const symbol of symbols){try{const candles=await window.TD52ReadCandleCache(symbol);if(Array.isArray(candles))data[symbol]=candles;}catch(e){}done++;if(status)status.textContent="Backtest data "+done+"/"+symbols.length+" symbols loaded…";}
+  const symbols=Array.from(new Set(saved.rows.map(x=>String(x.symbol||"").trim().toUpperCase()).filter(Boolean)));
+  if(!symbols.length)throw new Error("Saved Global Alpha rows mein stock symbols nahi mile. Pehle Global Alpha ko Refresh karein.");
+  const data={};let done=0,cacheHits=0,historyHits=0,missing=0;
+  const adapter=window.TDUpstoxData;
+  const now=new Date(),to=now.toISOString().slice(0,10),from=new Date(now.getTime()-420*86400000).toISOString().slice(0,10);
+  const istToday=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(now);
+  for(const symbol of symbols){
+   let candles=[];
+   try{
+    const cached=typeof window.TD52ReadCandleCache==="function"?await window.TD52ReadCandleCache(symbol):null;
+    if(Array.isArray(cached)&&cached.length>=60){candles=cached;cacheHits++;}
+    if(candles.length<60&&adapter&&typeof adapter.instrumentKeyFor==="function"&&typeof adapter.history==="function"){
+     const key=await adapter.instrumentKeyFor(symbol);
+     const response=await adapter.history(key,"D",from,to);
+     const raw=response&&response.data&&Array.isArray(response.data.candles)?response.data.candles:[];
+     const fetched=raw.map(row=>{
+      if(!Array.isArray(row)||row.length<6)return null;
+      const date=new Date(row[0]);if(!Number.isFinite(date.getTime()))return null;
+      const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
+      const [open,high,low,close,volume]=row.slice(1,6).map(Number);
+      if(![open,high,low,close,volume].every(Number.isFinite)||open<=0||high<=0||low<=0||close<=0||volume<0||high<Math.max(open,close)||low>Math.min(open,close)||day>=istToday)return null;
+      return {date:day,open,high,low,close,volume,completed:true};
+     }).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date));
+     if(fetched.length>candles.length){candles=fetched;historyHits++;}
+    }
+   }catch(error){console.warn("TD Global Alpha backtest candle load failed for "+symbol,error);}
+   // Keep every requested symbol in the universe. Missing candles are counted as exclusions,
+   // rather than silently disappearing and producing a misleading 0/0 result.
+   data[symbol]=candles.length>=60?candles:[];
+   if(data[symbol].length<60)missing++;
+   done++;
+   if(status)status.textContent="Backtest data "+done+"/"+symbols.length+" • cache "+cacheHits+" • Upstox history "+historyHits+" • missing/short "+missing;
+  }
   const result=window.TDGlobalAlphaBacktest.runUniverse(data,{roundTripCostBps:cost});
   result.updatedAt=new Date().toISOString();result.strategyUniverse="52W_QUALIFIED_ONLY";
+  result.candleSources={cacheHits,historyHits,missing};
   localStorage.setItem("tdss_global_alpha_backtest_v1",JSON.stringify(result));
   renderGlobalAlphaBacktest(result);
-  if(status)status.textContent="Technical backtest complete • "+result.symbolsTested+" symbols tested • "+[5,10,20].map(h=>h+"D: "+result.horizons[h].trades+" trades").join(" • ");
+  if(status)status.textContent="Technical backtest complete • "+result.symbolsTested+"/"+result.symbolsRequested+" symbols tested • "+result.excluded.length+" insufficient candle data • "+[5,10,20].map(h=>h+"D: "+result.horizons[h].trades+" trades").join(" • ");
  }finally{button.disabled=false;button.textContent="Run Backtest";}
 }
 async function runGlobalAlphaScan(){
