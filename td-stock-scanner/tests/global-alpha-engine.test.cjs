@@ -63,3 +63,32 @@ test("recent confirmed breakout retest is detected without an external flag",()=
  assert.equal(r.retest,true,JSON.stringify({setup:r.setup,level:r.recentBreakoutLevel}));
  assert.equal(r.setup,"BREAKOUT_RETEST");
 });
+
+test("Global Alpha gives graded partial points instead of binary zero for mixed relative strength",()=>{
+ const input=sample();
+ input.relativeStrength={stock3m:5,benchmark3m:7,sector3m:6,stock6m:25,benchmark6m:10,sector6m:9,stock12m:55,benchmark12m:20,sector12m:25};
+ const r=E.analyze(input);
+ const factor=r.factors.find(x=>x.name==="Relative strength vs benchmark and sector");
+ assert.ok(factor.points>0&&factor.points<factor.possible,JSON.stringify(factor));
+ assert.equal(factor.pass,false);
+});
+test("Global Alpha recognizes NBFC metrics without requiring bank CRAR",()=>{
+ const input=sample();
+ input.symbol="BAJFINANCE";input.sector="NBFC";
+ input.bankMetrics={nim:4,gnpa:1.5,nnpa:.5,roa:2};
+ delete input.fundamentals;
+ const r=E.analyze(input);
+ assert.equal(r.financialType,"NBFC");
+ assert.equal(r.complete,true,JSON.stringify(r.missing));
+ assert.equal(r.fundamentalChecks.length,4);
+ assert.ok(!r.missing.includes("fundamentals"));
+});
+test("Global Alpha still requires CRAR for banks",()=>{
+ const input=sample();
+ input.symbol="HDFCBANK";input.sector="Bank";
+ input.bankMetrics={nim:3,gnpa:2,nnpa:.5,roa:1};
+ delete input.fundamentals;
+ const r=E.analyze(input);
+ assert.equal(r.complete,false);
+ assert.ok(r.missing.includes("fundamentals"));
+});
