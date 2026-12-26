@@ -92,3 +92,32 @@ test("Global Alpha still requires CRAR for banks",()=>{
  assert.equal(r.complete,false);
  assert.ok(r.missing.includes("fundamentals"));
 });
+
+test("optional reported margins and interest coverage refine fundamental score without blocking completeness",()=>{
+ const input=sample();
+ const base=E.analyze(input);
+ assert.equal(base.complete,true);
+ input.fundamentals.operatingMargin=14;
+ input.fundamentals.profitMargin=8;
+ input.fundamentals.interestCoverage=4;
+ const strong=E.analyze(input);
+ assert.equal(strong.complete,true);
+ assert.equal(strong.fundamentalMetrics.operatingMargin,14);
+ assert.equal(strong.fundamentalMetrics.profitMargin,8);
+ assert.equal(strong.fundamentalMetrics.interestCoverage,4);
+ assert.equal(strong.factors.find(x=>x.name==="Fundamental quality").points,15);
+ input.fundamentals.operatingMargin=4;
+ input.fundamentals.profitMargin=2;
+ input.fundamentals.interestCoverage=1;
+ const weak=E.analyze(input);
+ assert.equal(weak.complete,true);
+ assert.ok(weak.factors.find(x=>x.name==="Fundamental quality").points<15);
+});
+test("missing optional fundamental fields are not fabricated or treated as missing core data",()=>{
+ const input=sample();
+ const r=E.analyze(input);
+ assert.equal(r.complete,true);
+ assert.equal(r.fundamentalMetrics.operatingMargin,null);
+ assert.equal(r.fundamentalMetrics.profitMargin,null);
+ assert.equal(r.fundamentalMetrics.interestCoverage,null);
+});
