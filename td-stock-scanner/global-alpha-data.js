@@ -43,7 +43,10 @@
    roce:finite(summary.roce??summary.ROCE??latest.roce??latest.ROCE??f.roce),
    roe:finite(g.roeLatest??summary.roe??latest.roe??latest.ROE??f.roe),
    debtToEquity:finite(summary.debt_to_equity??summary.debtToEquity??latest.debt_to_equity??latest.debtToEquity??latest.debtEquity??f.debtToEquity),
-   fcfPositiveYears
+   fcfPositiveYears,
+   operatingMargin:finite(g.operatingMargin??g.operatingMarginLatest??summary.operatingMargin??summary.operating_margin??latest.operatingMargin??latest.operating_margin??f.operatingMargin),
+   profitMargin:finite(g.profitMargin??g.netProfitMargin??summary.profitMargin??summary.netProfitMargin??summary.net_profit_margin??latest.profitMargin??latest.netProfitMargin??f.profitMargin),
+   interestCoverage:finite(summary.interestCoverage??summary.interest_coverage??latest.interestCoverage??latest.interest_coverage??f.interestCoverage)
   };
   // Keep a compact field-shape diagnostic so provider coverage and adapter
   // mapping gaps can be distinguished without exposing raw financial payloads.
