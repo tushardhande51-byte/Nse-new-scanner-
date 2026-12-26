@@ -71,3 +71,11 @@ test("portfolio benchmark return uses actual supplied Nifty daily candles",()=>{
  assert.equal(p.status,"AVAILABLE");
  assert.ok(Math.abs(p.returnPct-10)<1e-9);
 });
+
+test("robustness matrix evaluates all nine cost and position combinations",()=>{
+ const r=B.robustnessMatrix({AAA:candles()},{startingCapital:100000});
+ assert.equal(r.rows.length,9);
+ assert.deepEqual(r.rows.map(x=>x.costBps).filter((x,i,a)=>a.indexOf(x)===i),[30,50,75]);
+ assert.deepEqual(r.rows.map(x=>x.maxPositions).filter((x,i,a)=>a.indexOf(x)===i),[3,5,8]);
+ assert.ok(r.rows.every(x=>x.horizons[20]&&Number.isFinite(x.horizons[20].totalReturnPct)));
+});
