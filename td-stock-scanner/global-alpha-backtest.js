@@ -62,6 +62,19 @@
   const first=Number(rows[0].close),last=Number(rows[rows.length-1].close);
   return {status:"AVAILABLE",from:rows[0].date,to:rows[rows.length-1].date,returnPct:(last/first-1)*100};
  }
+ function atrAtSignal(rows,index){
+  if(index<14)return null;const ranges=[];
+  for(let i=index-13;i<=index;i++){const high=Number(rows[i].high),low=Number(rows[i].low),prev=Number(rows[i-1].close);ranges.push(Math.max(high-low,Math.abs(high-prev),Math.abs(low-prev)));}
+  return ranges.every(Number.isFinite)?ranges.reduce((a,b)=>a+b,0)/ranges.length:null;
+ }
+ function withAtrStop(rows,trade,multiple){
+  if(!(multiple>0))return {...trade,exitReason:"TIME_EXIT"};
+  const signalIndex=rows.findIndex(r=>String(r.date)===String(trade.signalDate)),entryIndex=rows.findIndex(r=>String(r.date)===String(trade.entryDate)),plannedExitIndex=rows.findIndex(r=>String(r.date)===String(trade.exitDate)),atr=signalIndex>=0?atrAtSignal(rows,signalIndex):null;
+  if(atr===null||entryIndex<0||plannedExitIndex<entryIndex||!(Number(trade.entryPrice)>0))return {...trade,exitReason:"TIME_EXIT",stopUnavailable:true};
+  const stop=Number(trade.entryPrice)-atr*multiple;if(!(stop>0))return {...trade,exitReason:"TIME_EXIT",stopUnavailable:true};
+  for(let i=entryIndex;i<=plannedExitIndex;i++){const row=rows[i],open=Number(row.open),low=Number(row.low);if(open<=stop||low<=stop){const fill=open<=stop?open:stop;return {...trade,plannedExitDate:trade.exitDate,plannedExitPrice:trade.exitPrice,exitDate:row.date,exitPrice:fill,exitReason:"ATR_STOP",stopLossPrice:stop,atrAtSignal:atr,stopAtrMultiple:multiple};}}
+  return {...trade,exitReason:"TIME_EXIT",stopLossPrice:stop,atrAtSignal:atr,stopAtrMultiple:multiple};
+ }
  function simulatePortfolio(candlesBySymbol,trades,options){
   options=options||{};
   const startingCapital=finite(options.startingCapital)??100000;
@@ -70,11 +83,13 @@
   if(startingCapital<=0)throw new Error("Starting capital must be greater than zero.");
   if(maxPositions<1||maxPositions>50)throw new Error("Maximum open positions must be between 1 and 50.");
   if(costBps<0||costBps>500)throw new Error("Round-trip cost must be between 0 and 500 basis points.");
-  const rowsBySymbol={},dates=new Set(),entryEvents=new Map(),allTrades=Array.isArray(trades)?trades.slice():[];
+  const rowsBySymbol={},dates=new Set(),entryEvents=new Map(),rawTrades=Array.isArray(trades)?trades.slice():[];
   Object.keys(candlesBySymbol||{}).forEach(symbol=>{
    rowsBySymbol[symbol]=validRows(candlesBySymbol[symbol]);
    rowsBySymbol[symbol].forEach(row=>dates.add(String(row.date)));
   });
+  const stopMultiple=finite(options.stopAtrMultiple);
+  const allTrades=rawTrades.map(t=>stopMultiple>0?withAtrStop(rowsBySymbol[String(t.symbol||"")]||[],t,stopMultiple):{...t,exitReason:"TIME_EXIT"});
   allTrades.sort((a,b)=>String(a.entryDate).localeCompare(String(b.entryDate))||(options.selectionMode==="RANKED"?(finite(b.historicalRankScore)??-1)-(finite(a.historicalRankScore)??-1):0)||String(a.symbol).localeCompare(String(b.symbol)));
   allTrades.forEach(t=>{const d=String(t.entryDate||"");if(!d)return;if(!entryEvents.has(d))entryEvents.set(d,[]);entryEvents.get(d).push(t);});
   const priceMaps={};
@@ -106,7 +121,8 @@
     if(quantity<1){skipped++;skippedCapital++;continue;}
     const notional=quantity*entryPrice;
     cash-=notional;
-    open.set(symbol,{trade,entryPrice,quantity,notional,lastPrice:entryPrice});
+    const position={trade,entryPrice,quantity,notional,lastPrice:entryPrice};open.set(symbol,position);
+    if(trade.exitDate===day){const exitPrice=finite(trade.exitPrice);if(exitPrice!==null&&exitPrice>0){const grossPnl=quantity*(exitPrice-entryPrice),cost=notional*costRate,netPnl=grossPnl-cost;cash+=notional+netPnl;closed.push({...trade,quantity,allocatedCapital:notional,netPnl,netReturnPct:notional?netPnl/notional*100:0});open.delete(symbol);}}
    }
    let equity=cash;
    for(const [symbol,pos] of open.entries()){
@@ -125,7 +141,7 @@
   const firstDate=orderedDates[0],lastDate=orderedDates[orderedDates.length-1];
   const spanDays=firstDate&&lastDate?Math.max(1,(Date.parse(lastDate+"T00:00:00Z")-Date.parse(firstDate+"T00:00:00Z"))/86400000):0;
   const cagrPct=spanDays>0&&endingEquity>0?(Math.pow(endingEquity/startingCapital,365.25/spanDays)-1)*100:null;
-  return {startingCapital,endingEquity,totalReturnPct,cagrPct,maxDrawdownPct:maxDrawdown,executedTrades:closed.length,skippedTrades:skipped,skippedCapacity,skippedCapital,openPositions:open.size,winRatePct:returns.length?returns.filter(x=>x>0).length/returns.length*100:null,avgTradeReturnPct:returns.length?returns.reduce((a,b)=>a+b,0)/returns.length:null,bestTradePct:returns.length?Math.max(...returns):null,worstTradePct:returns.length?Math.min(...returns):null,equityCurve,closedTrades:closed};
+  return {startingCapital,endingEquity,totalReturnPct,cagrPct,maxDrawdownPct:maxDrawdown,stopAtrMultiple:stopMultiple,stopHits:closed.filter(t=>t.exitReason==="ATR_STOP").length,stopUnavailable:allTrades.filter(t=>t.stopUnavailable).length,executedTrades:closed.length,skippedTrades:skipped,skippedCapacity,skippedCapital,openPositions:open.size,winRatePct:returns.length?returns.filter(x=>x>0).length/returns.length*100:null,avgTradeReturnPct:returns.length?returns.reduce((a,b)=>a+b,0)/returns.length:null,bestTradePct:returns.length?Math.max(...returns):null,worstTradePct:returns.length?Math.min(...returns):null,equityCurve,closedTrades:closed};
  }
  function runUniverse(candlesBySymbol,options){
   options=options||{};
@@ -174,5 +190,11 @@
   }}
   return {startingCapital,costLevels:costs,positionLevels:positions,rows};
  }
- root.TDGlobalAlphaBacktest=Object.freeze({backtest,runUniverse,simulatePortfolio,benchmarkStats,robustnessMatrix,selectionComparison});
+ function riskManagementComparison(candlesBySymbol,options){
+  options=options||{};const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75],maxPositions=Math.floor(finite(options.maxPositions)??5),startingCapital=finite(options.startingCapital)??100000,stopLevels=Array.isArray(options.stopLevels)?options.stopLevels:[null,1.5,2,2.5];
+  const universe=runUniverse(candlesBySymbol,{roundTripCostBps:30,startingCapital,maxPositions}),trades=universe.horizons[20].trades,rows=[];
+  for(const costBps of costs)for(const stopAtrMultiple of stopLevels){const portfolio=simulatePortfolio(candlesBySymbol,trades,{roundTripCostBps:costBps,startingCapital,maxPositions,selectionMode:"RANKED",...(stopAtrMultiple?{stopAtrMultiple}:{})});rows.push({costBps,days:20,maxPositions,stopAtrMultiple,portfolio});}
+  return {startingCapital,maxPositions,costLevels:costs,stopLevels,signals:trades.length,rows,methodology:"Method B historical technical ranking; 20-session planned exit. ATR(14) is simple average true range through signal date only. Stop is entry open minus 1.5x/2x/2.5x ATR. If session open gaps below stop, fill at open; otherwise if session low touches stop, fill at stop. Stop checked from entry session onward. Technical-only proxy, not full Global Alpha or live recommendation."};
+ }
+ root.TDGlobalAlphaBacktest=Object.freeze({backtest,runUniverse,simulatePortfolio,benchmarkStats,robustnessMatrix,selectionComparison,riskManagementComparison});
 })(typeof window!=="undefined"?window:globalThis);
