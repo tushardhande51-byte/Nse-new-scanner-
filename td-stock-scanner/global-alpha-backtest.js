@@ -312,5 +312,82 @@
   }
   return {status:"COMPLETE",method:"EXPANDING_40_60_THREE_WINDOWS",sessions:dates.length,windows,rows,positionLevels:positions,costLevels:costs,stopLevels,startingCapital,methodology:"Capacity comparison reuses the same three chronological test windows and the same Method B ranked 20-session signal set within each window for every configuration. Only max positions, transaction cost and stop rule change. Capital resets to startingCapital per window and per configuration. No current/future fundamentals are used. Retrospective research, not a pristine independent test or live recommendation."};
  }
- root.TDGlobalAlphaBacktest=Object.freeze({backtest,runUniverse,simulatePortfolio,benchmarkStats,robustnessMatrix,selectionComparison,riskManagementComparison,outOfSampleValidation,walkForwardValidation,portfolioCapacityComparison});
+
+ function mtfOrderCharges(notional){
+  const value=Math.max(0,Number(notional)||0),brokerage=Math.min(20,value*.003),exchange=value*.0000307, sebi=value*.000001;
+  const stt=value*.001,stamp=value*.00015,gst=(brokerage+exchange+sebi)*.18;
+  return {brokerage,exchange,sebi,stt,stamp,gst,total:brokerage+exchange+sebi+stt+stamp+gst};
+ }
+ function mtfPortfolioComparison(candlesBySymbol,options){
+  options=options||{};
+  const startingCapital=finite(options.startingCapital)??30000;
+  const positions=Array.isArray(options.positionLevels)?options.positionLevels:[3,8];
+  const marginPct=finite(options.marginPct)??50;
+  const stopMultiple=finite(options.stopAtrMultiple)??2.5;
+  const interestDaily=finite(options.interestDailyPct)??.04;
+  const symbols=Object.keys(candlesBySymbol||{}),dateSet=new Set();
+  for(const symbol of symbols)validRows(candlesBySymbol[symbol]).forEach(row=>dateSet.add(String(row.date)));
+  const dates=Array.from(dateSet).sort();
+  if(dates.length<60)return {status:"INSUFFICIENT_DATA",reason:"At least 60 distinct daily sessions are required for the MTF 20-session test.",rows:[],sessions:dates.length};
+  if(startingCapital<1000||marginPct<10||marginPct>90||interestDaily<0||interestDaily>.2)return {status:"INVALID_OPTIONS",reason:"Check capital, MTF margin contribution (10–90%) and daily interest assumptions.",rows:[]};
+  const firstTestIndex=Math.floor(dates.length*.40),remaining=dates.length-firstTestIndex,windowSize=Math.floor(remaining/3);
+  const windows=[];
+  if(windowSize>=21){for(let w=0;w<3;w++){const a=firstTestIndex+w*windowSize,b=w===2?dates.length-1:firstTestIndex+(w+1)*windowSize-1;windows.push({id:w+1,from:dates[a],to:dates[b],testSessions:b-a+1});}}
+  else windows.push({id:1,from:dates[0],to:dates[dates.length-1],testSessions:dates.length});
+  const rows=[];
+  for(const win of windows){
+   const eligible={},trades=[],excluded=[];
+   for(const symbol of symbols){
+    const candles=validRows(candlesBySymbol[symbol]),bars=candles.filter(r=>String(r.date)>=win.from&&String(r.date)<=win.to).length;
+    if(candles.filter(r=>String(r.date)<win.from).length<40||bars<21){excluded.push(symbol);continue;}
+    eligible[symbol]=candles;
+    const result=backtest(candles,{roundTripCostBps:0,signalStartDate:win.from,signalEndDate:win.to});
+    if(result.status==="COMPLETE")trades.push(...result.horizons[20].trades.map(t=>({...t,symbol})));
+   }
+   for(const maxPositions of positions){
+    const events=new Map(),priceMaps={},rowsBySymbol={};
+    Object.keys(eligible).forEach(symbol=>{rowsBySymbol[symbol]=validRows(eligible[symbol]);priceMaps[symbol]=new Map(rowsBySymbol[symbol].map(r=>[String(r.date),r]));});
+    const adjusted=trades.map(t=>stopMultiple>0?withAtrStop(rowsBySymbol[t.symbol]||[],t,stopMultiple):{...t,exitReason:"TIME_EXIT"});
+    adjusted.sort((a,b)=>String(a.entryDate).localeCompare(String(b.entryDate))||(finite(b.historicalRankScore)??-1)-(finite(a.historicalRankScore)??-1)||String(a.symbol).localeCompare(String(b.symbol)));
+    adjusted.forEach(t=>{if(!events.has(t.entryDate))events.set(t.entryDate,[]);events.get(t.entryDate).push(t);});
+    let cash=startingCapital,peak=startingCapital,maxDD=0,skipped=0,executed=0,totalInterest=0,totalCharges=0,totalBrokerage=0,totalPledge=0,totalStatutory=0;
+    const open=new Map(),closed=[],curve=[];
+    const windowDates=dates.filter(d=>d>=win.from&&d<=win.to);
+    for(const day of windowDates){
+     for(const [symbol,p] of Array.from(open.entries())){
+      if(p.trade.exitDate!==day)continue;
+      const exit=finite(p.trade.exitPrice);if(!(exit>0))continue;
+      const sellValue=p.quantity*exit,days=Math.max(0,Math.round((Date.parse(day+"T00:00:00Z")-Date.parse(p.trade.entryDate+"T00:00:00Z"))/86400000));
+      const interest=p.funded*interestDaily/100*days, buyFees=mtfOrderCharges(p.notional),sellFees=mtfOrderCharges(sellValue);
+      const pledge=15*1.18,unpledge=15*1.18,fees=buyFees.total+sellFees.total+pledge+unpledge+interest;
+      const netPnl=sellValue-p.notional-fees;
+      cash+=p.margin+netPnl;
+      totalInterest+=interest;totalCharges+=fees;totalBrokerage+=buyFees.brokerage+sellFees.brokerage;totalPledge+=pledge+unpledge;totalStatutory+=buyFees.stt+buyFees.stamp+buyFees.exchange+buyFees.sebi+buyFees.gst+sellFees.stt+sellFees.stamp+sellFees.exchange+sellFees.sebi+sellFees.gst;
+      closed.push({...p.trade,quantity:p.quantity,notional:p.notional,marginUsed:p.margin,fundedAmount:p.funded,interestDays:days,interestCost:interest,charges:fees,netPnl,netReturnOnMarginPct:p.margin?netPnl/p.margin*100:0});
+      open.delete(symbol);executed++;
+     }
+     for(const trade of events.get(day)||[]){
+      const symbol=trade.symbol;if(open.has(symbol)||open.size>=maxPositions) {skipped++;continue;}
+      const entry=finite(trade.entryPrice);if(!(entry>0))continue;
+      const equity=cash+Array.from(open.values()).reduce((sum,p)=>{const row=priceMaps[p.trade.symbol].get(day),mark=row?Number(row.close):p.lastPrice;const accrued=p.funded*interestDaily/100*Math.max(0,Math.round((Date.parse(day+"T00:00:00Z")-Date.parse(p.trade.entryDate+"T00:00:00Z"))/86400000));return sum+p.quantity*mark-p.funded-accrued;},0);
+      const targetMargin=equity/maxPositions,desiredNotional=targetMargin/(marginPct/100),qty=Math.floor(desiredNotional/entry);
+      if(qty<1){skipped++;continue;}
+      const notional=qty*entry,margin=notional*marginPct/100,funded=notional-margin;
+      if(margin>cash){skipped++;continue;}
+      cash-=margin;
+      open.set(symbol,{trade,quantity:qty,notional,margin,funded,lastPrice:entry});
+     }
+     let equity=cash;
+     for(const p of open.values()){const row=priceMaps[p.trade.symbol].get(day);if(row)p.lastPrice=Number(row.close);const days=Math.max(0,Math.round((Date.parse(day+"T00:00:00Z")-Date.parse(p.trade.entryDate+"T00:00:00Z"))/86400000));const accrued=p.funded*interestDaily/100*days;equity+=p.quantity*p.lastPrice-p.funded-accrued;}
+     peak=Math.max(peak,equity);maxDD=Math.max(maxDD,peak>0?(peak-equity)/peak*100:0);curve.push({date:day,equity});
+    }
+    let ending=cash;
+    for(const p of open.values()){const days=Math.max(0,Math.round((Date.parse(win.to+"T00:00:00Z")-Date.parse(p.trade.entryDate+"T00:00:00Z"))/86400000));ending+=p.quantity*p.lastPrice-p.funded-p.funded*interestDaily/100*days;}
+    const totalReturnPct=(ending/startingCapital-1)*100;
+    rows.push({window:win.id,from:win.from,to:win.to,testSessions:win.testSessions,maxPositions,marginPct,interestDailyPct:interestDaily,stopAtrMultiple:stopMultiple,signals:trades.length,eligibleSymbols:Object.keys(eligible).length,excludedSymbols:excluded.length,executedTrades:executed,skippedTrades:skipped,openPositions:open.size,startingCapital,endingEquity:ending,totalReturnPct,maxDrawdownPct:maxDD,totalInterest,totalCharges,totalBrokerage,totalPledge,totalStatutory,winRatePct:closed.length?closed.filter(t=>t.netPnl>0).length/closed.length*100:null,closedTrades:closed,equityCurve});
+   }
+  }
+  return {status:"COMPLETE",method:"MTF_20_SESSION_METHOD_B",startingCapital,marginPct,interestDailyPct:interestDaily,stopAtrMultiple:stopMultiple,positionLevels:positions,windows,rows,assumptions:{marginPct:"Scenario input: investor contribution percentage, not a live Zerodha symbol-specific margin quote.",eligibility:"Historical universe symbols are assumed MTF-eligible for this simulation; verify each symbol in Kite before any order.",interest:"0.04% per calendar day on funded amount, counted from T+1 through sale date using calendar-day difference.",brokerage:"₹20 or 0.3% per executed order, whichever is lower.",pledge:"₹15 + GST per ISIN on entry and exit, one purchase lot per symbol in this model.",statutory:"Illustrative NSE equity STT, stamp duty, transaction, SEBI and GST rates; verify contract note for exact current charges.",execution:"20-session planned exit or 2.5× ATR stop; entry next session open; no leverage beyond the marginPct assumption; no forced square-off charge modelled."}};
+ }
+ root.TDGlobalAlphaBacktest=Object.freeze({backtest,runUniverse,simulatePortfolio,benchmarkStats,robustnessMatrix,selectionComparison,riskManagementComparison,outOfSampleValidation,walkForwardValidation,portfolioCapacityComparison,mtfPortfolioComparison});
 })(typeof window!=="undefined"?window:globalThis);
