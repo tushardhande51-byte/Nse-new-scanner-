@@ -598,6 +598,51 @@ nav button{max-width:none;font-size:11px}
 @media(max-width:390px){.td-intraday-stock-card{padding:16px!important}.td-intraday-stock-card .symbol{font-size:18px!important}.td-intraday-price strong{font-size:16px}.td-intraday-stock-card .metrics{gap:12px 7px}}
 
 </style>
+
+<style id="td-functional-dashboard-v1">
+#dashboard.td-home-v2{padding:2px 0 18px}
+.td-welcome{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:20px 18px;margin:8px 0 22px;border:1px solid #263c5a;border-radius:22px;background:radial-gradient(circle at 85% 10%,#254c69 0,transparent 38%),linear-gradient(130deg,#14243b,#171a36 58%,#102b35);box-shadow:0 12px 32px #0005;overflow:hidden}
+.td-eyebrow{font-size:9px;font-weight:850;letter-spacing:1.7px;color:#66e4df}
+.td-welcome h2{font-size:25px;line-height:1.12;margin:7px 0 6px;color:#fff;font-weight:850;letter-spacing:-.7px}
+.td-welcome p{font-size:11px;color:#b9c9db;line-height:1.5;margin:0;max-width:260px}
+.td-mark{width:52px;height:52px;flex:0 0 52px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(145deg,#4de1d0,#6474ff 55%,#bd65ef);color:#06121e;font-size:18px;font-weight:950;box-shadow:0 8px 24px #0005}
+.td-mark span{font-size:8px;color:#baff82;margin-left:3px}
+.td-section-title{display:flex;justify-content:space-between;align-items:flex-end;margin:0 2px 12px}
+.td-section-title small{font-size:9px;letter-spacing:1.4px;font-weight:850;color:#7f9bb9}
+.td-section-title h3{font-size:18px;margin:4px 0 0;color:#f4f8ff;font-weight:850;letter-spacing:-.35px}
+.td-count{font-size:9px;font-weight:850;color:#9bb4cf;background:#19283b;border:1px solid #2b405a;border-radius:20px;padding:6px 9px}
+.td-scanner-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.td-tool{min-width:0;min-height:92px;display:flex;align-items:center;gap:10px;text-align:left;padding:12px 10px;border:1px solid #293b53;border-radius:17px;color:#f5f8ff;background:linear-gradient(145deg,#162337,#101a29);box-shadow:0 6px 18px #0003;transition:transform .15s,border-color .15s}
+.td-tool:active,.td-workspace-card:active{transform:scale(.98)}
+.td-tool-icon{width:38px;height:38px;flex:0 0 38px;border-radius:13px;display:grid;place-items:center;font-size:20px;font-weight:900}
+.td-tool-copy{display:block;min-width:0;flex:1}
+.td-tool-copy b{display:block;font-size:12px;line-height:1.3;font-weight:850;white-space:normal}
+.td-tool-copy small{display:block;font-size:9px;line-height:1.35;color:#a9b9cc;margin-top:5px}
+.td-tool>i,.td-workspace-card>i{font-style:normal;color:#91a6bf;font-size:22px;flex:0 0 auto}
+.td-cyan{border-top:2px solid #36d6df}.td-cyan .td-tool-icon{background:#123f4b;color:#5debf0}
+.td-violet{border-top:2px solid #9b83ff}.td-violet .td-tool-icon{background:#30264f;color:#b7a4ff}
+.td-orange{border-top:2px solid #ffad57}.td-orange .td-tool-icon{background:#4b3020;color:#ffc078}
+.td-green{border-top:2px solid #45d69b}.td-green .td-tool-icon{background:#173f35;color:#66e8b0}
+.td-pink{border-top:2px solid #f17eb6}.td-pink .td-tool-icon{background:#49263b;color:#ff9ac9}
+.td-blue{border-top:2px solid #65a9ff}.td-blue .td-tool-icon{background:#1d3655;color:#8bc1ff}
+.td-gold{border-top:2px solid #e6c16a}.td-gold .td-tool-icon{background:#493d22;color:#f4d77e}
+.td-teal{border-top:2px solid #4cd5c1}.td-teal .td-tool-icon{background:#17433f;color:#75eadb}
+.td-indigo{border-top:2px solid #8796ff}.td-indigo .td-tool-icon{background:#272e58;color:#aab4ff}
+.td-rose{border-top:2px solid #ff7e83}.td-rose .td-tool-icon{background:#4a292e;color:#ffa0a5}
+.td-research-title{margin-top:23px}
+.td-workspace-grid{display:grid;grid-template-columns:1fr;gap:9px}
+.td-workspace-card{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:13px;border:1px solid #30415a;border-radius:16px;color:#f7f9ff;background:linear-gradient(110deg,#182944,#172137);min-width:0}
+.td-workspace-icon{width:39px;height:39px;flex:0 0 39px;border-radius:13px;display:grid;place-items:center;font-size:20px;font-weight:900}
+.td-alpha .td-workspace-icon{background:linear-gradient(140deg,#3b315f,#273d64);color:#d1b5ff}
+.td-watch .td-workspace-icon{background:linear-gradient(140deg,#174c47,#1e3c59);color:#7af0d1}
+.td-workspace-card>span:nth-child(2){flex:1;min-width:0}
+.td-workspace-card b{display:block;font-size:12px;font-weight:850}
+.td-workspace-card small{display:block;font-size:9px;color:#aebed1;margin-top:4px}
+.td-home-note{margin:14px 1px 0;padding:10px 12px;border:1px dashed #34445b;border-radius:12px;color:#8fa2b8;font-size:9px;line-height:1.5}
+.td-home-note span{color:#62d9b2;margin-right:5px}
+@media(max-width:360px){.td-welcome{padding:16px 14px}.td-welcome h2{font-size:22px}.td-tool{gap:7px;padding:10px 8px;min-height:88px}.td-tool-icon{width:33px;height:33px;flex-basis:33px;font-size:18px}.td-tool-copy b{font-size:11px}.td-tool-copy small{font-size:8px}}
+</style>
+
 </head>
 <body>
 <header class="app-header">
@@ -620,14 +665,30 @@ nav button{max-width:none;font-size:11px}
   <div class="tape-item"><div class="tape-top"><b>SENSEX</b><span class="index-tag">INDEX</span></div><strong id="sensexValue">—</strong><span id="sensexTape" class="index-change neutral">Market feed not connected</span></div>
 </div>
 <main>
-  <section id="dashboard">
-    <div class="section-head td-terminal-heading"><h2>SCANNER TERMINAL</h2><span>5 MODULES</span></div>
-    <div class="quick-tools td-terminal-grid">
-      <button data-tab="positional"><span>▥</span><b>Positional Scanner</b><small>Multi-day trend structures &amp; delivery setups</small><i>›</i></button><button data-tab="52week"><span>↗</span><b>52W High Scanner</b><small>Strong trend • Fresh breakout • Near breakout</small><i>›</i></button>
-      <button data-tab="market"><span>◎</span><b>Intraday Stock</b><small>Broad-market momentum &amp; volume screeners</small><i>›</i></button>
-      <button data-tab="watchlist"><span>♧</span><b>Watchlist</b><small>Tracked equities, alerts &amp; custom baskets</small><i>›</i></button>
-      <button data-tab="fundamental"><span>♜</span><b>Fundamental Scanner</b><small>Earnings quality, ROE &amp; valuation filters</small><i>›</i></button>
+  <section id="dashboard" class="td-home-v2">
+    <div class="td-welcome">
+      <div><span class="td-eyebrow">TD MARKET WORKSPACE</span><h2>Market Dashboard</h2><p>All your existing scanners, research and watchlists in one place.</p></div>
+      <div class="td-mark">TD<span>●</span></div>
     </div>
+    <div class="td-section-title"><div><small>YOUR WORKSPACE</small><h3>Choose a scanner</h3></div><span class="td-count">10 TOOLS</span></div>
+    <div class="td-scanner-grid">
+      <button class="td-tool td-cyan" data-tab="52week"><span class="td-tool-icon">↗</span><span class="td-tool-copy"><b>52W High Scanner</b><small>Breakout • Near high • Strong trend</small></span><i>›</i></button>
+      <button class="td-tool td-violet" data-tab="positional"><span class="td-tool-icon">▥</span><span class="td-tool-copy"><b>Positional Scanner</b><small>Multi-day delivery setups</small></span><i>›</i></button>
+      <button class="td-tool td-orange" data-tab="intraday"><span class="td-tool-icon">◉</span><span class="td-tool-copy"><b>Intraday Scanner</b><small>6/6 intraday setups</small></span><i>›</i></button>
+      <button class="td-tool td-green" data-tab="swing"><span class="td-tool-icon">⌁</span><span class="td-tool-copy"><b>Swing / EOD Scanner</b><small>Short-term trend opportunities</small></span><i>›</i></button>
+      <button class="td-tool td-pink" data-tab="breakout"><span class="td-tool-icon">⤴</span><span class="td-tool-copy"><b>Breakout Scanner</b><small>Price and volume breakouts</small></span><i>›</i></button>
+      <button class="td-tool td-blue" data-tab="trend"><span class="td-tool-icon">◫</span><span class="td-tool-copy"><b>EOD Trend Scanner</b><small>Monthly • Weekly • Daily trend</small></span><i>›</i></button>
+      <button class="td-tool td-gold" data-tab="mtf"><span class="td-tool-icon">⇧</span><span class="td-tool-copy"><b>MTF Opportunities</b><small>Multi-timeframe setups</small></span><i>›</i></button>
+      <button class="td-tool td-teal" data-tab="market"><span class="td-tool-icon">◎</span><span class="td-tool-copy"><b>Market-wide Scanner</b><small>NSE market breadth and stocks</small></span><i>›</i></button>
+      <button class="td-tool td-indigo" data-tab="fundamental"><span class="td-tool-icon">▤</span><span class="td-tool-copy"><b>Fundamental Scanner</b><small>11 quality checks • MCapital</small></span><i>›</i></button>
+      <button class="td-tool td-rose" data-tab="stockdetail"><span class="td-tool-icon">⌕</span><span class="td-tool-copy"><b>Stock Details</b><small>Search and inspect stocks</small></span><i>›</i></button>
+    </div>
+    <div class="td-section-title td-research-title"><div><small>RESEARCH & TRACKING</small><h3>Your saved workspace</h3></div></div>
+    <div class="td-workspace-grid">
+      <button class="td-workspace-card td-alpha" data-tab="52week"><span class="td-workspace-icon">✦</span><span><b>TD Global Alpha</b><small>Quality Momentum • Open inside 52W Scanner</small></span><i>›</i></button>
+      <button class="td-workspace-card td-watch" data-tab="watchlist"><span class="td-workspace-icon">☆</span><span><b>My Watchlist</b><small>Saved stocks and custom lists</small></span><i>›</i></button>
+    </div>
+    <div class="td-home-note"><span>●</span> Market prices and scan results appear only when the connected data source provides them. No sample market values are shown.</div>
   </section>
   <section id="module" class="hidden"><div class="section-head"><h2 id="moduleTitle">Scanner</h2><button class="chip" id="back">← Dashboard</button></div><div class="panel" id="moduleBody"></div></section>
 </main>
