@@ -64,8 +64,13 @@
   const breakoutParts=[breakout,close>prior20,volumeRatio!==null&&volumeRatio>=1.5,close>=Number(last.open)].filter(Boolean).length/4;
   factor("Breakout quality",12,breakoutParts,breakoutQuality,true,"Confirmed daily close, price structure and volume");
   const fAvail=fundamentalAvail;
+  const optionalFundamentalChecks=[
+   ["Operating margin",num(f.operatingMargin),v=>v>=10],
+   ["Net profit margin",num(f.profitMargin),v=>v>=5],
+   ["Interest coverage",num(f.interestCoverage),v=>v>=2]
+  ].filter(([,value])=>value!==null).map(([,value,check])=>check(value));
   const fChecks=isFinancial?(bankAvail?(financialType==="BANK"?[num(bank.nim)>=2.5,num(bank.gnpa)<=3,num(bank.nnpa)<=1,num(bank.crar)>=12,num(bank.roa)>=0.8]:[num(bank.nim)>=2.5,num(bank.gnpa)<=3,num(bank.nnpa)<=1,num(bank.roa)>=0.8]):[])
-   :(genericAvail?[num(f.salesGrowth3y)>=10,num(f.profitGrowth3y)>=10,num(f.roce)>=15,num(f.roe)>=15,num(f.debtToEquity)<1,num(f.fcfPositiveYears)>=2]:[]);
+   :(genericAvail?[num(f.salesGrowth3y)>=10,num(f.profitGrowth3y)>=10,num(f.roce)>=15,num(f.roe)>=15,num(f.debtToEquity)<1,num(f.fcfPositiveYears)>=2,...optionalFundamentalChecks]:[]);
   const fundamentalRatio=fAvail&&fChecks.length?fChecks.filter(Boolean).length/fChecks.length:0;
   factor("Fundamental quality",15,fundamentalRatio,fAvail&&fChecks.filter(Boolean).length>=(isFinancial?3:4),fAvail,isFinancial?(financialType==="BANK"?"Bank NIM, asset quality, CRAR and ROA":"NBFC NIM, asset quality and ROA; CRAR not mandatory"):"Growth, returns, leverage and cash flow");
   const baseQuality=baseRange<=5?1:baseRange<=10?.8:baseRange<=15?.5:baseRange<=20?.2:0;
@@ -89,7 +94,7 @@
   const complete=missing.length===0;
   const grade=!complete||hardReject.length?"—":score>=90?"S":score>=80?"A":score>=70?"B":"C";
   const setup=breakout?"FRESH_BREAKOUT":retest?"BREAKOUT_RETEST":preBreakout?"PRE_BREAKOUT_WATCHLIST":trend?"STRONG_TREND":"NO_SETUP";
-  return {status:hardReject.length?"REJECTED":complete?"COMPLETE":"INCOMPLETE",eligible:complete&&!hardReject.length&&score>=70&&setup!=="PRE_BREAKOUT_WATCHLIST",complete,score,grade,setup,missing,hardReject,reason:missing.length?"Missing data: "+missing.join(", "):null,close,high52,distHigh,volumeRatio,atrPct,baseRange,trend,breakout,retest,recentBreakoutLevel,financialType,factors,relativeStrength:{excess3m:e3,excess6m:e6,excess12m:e12},fundamentalChecks:fChecks};
+  return {status:hardReject.length?"REJECTED":complete?"COMPLETE":"INCOMPLETE",eligible:complete&&!hardReject.length&&score>=70&&setup!=="PRE_BREAKOUT_WATCHLIST",complete,score,grade,setup,missing,hardReject,reason:missing.length?"Missing data: "+missing.join(", "):null,close,high52,distHigh,volumeRatio,atrPct,baseRange,trend,breakout,retest,recentBreakoutLevel,financialType,fundamentalMetrics:{salesGrowth3y:num(f.salesGrowth3y),profitGrowth3y:num(f.profitGrowth3y),roce:num(f.roce),roe:num(f.roe),debtToEquity:num(f.debtToEquity),fcfPositiveYears:num(f.fcfPositiveYears),operatingMargin:num(f.operatingMargin),profitMargin:num(f.profitMargin),interestCoverage:num(f.interestCoverage)},factors,relativeStrength:{excess3m:e3,excess6m:e6,excess12m:e12},fundamentalChecks:fChecks};
  }
  root.TDGlobalAlpha=Object.freeze({analyze});
 })(typeof window!=="undefined"?window:globalThis);
