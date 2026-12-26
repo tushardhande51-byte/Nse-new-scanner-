@@ -41,3 +41,33 @@ test("universe results aggregate symbols and preserve excluded data reasons",()=
 test("cost assumptions are validated",()=>{
  assert.throws(()=>B.backtest(candles(),{roundTripCostBps:501}),/between 0 and 500/);
 });
+
+test("portfolio simulation respects starting capital, whole shares and position capacity",()=>{
+ const rows=Array.from({length:5},(_,i)=>({date:"2025-02-0"+(i+1),open:100,high:102,low:99,close:100,volume:1000}));
+ const trades=[
+  {symbol:"AAA",entryDate:"2025-02-01",exitDate:"2025-02-03",entryPrice:100,exitPrice:110,grossReturnPct:10,netReturnPct:9.7},
+  {symbol:"BBB",entryDate:"2025-02-01",exitDate:"2025-02-03",entryPrice:100,exitPrice:110,grossReturnPct:10,netReturnPct:9.7}
+ ];
+ const p=B.simulatePortfolio({AAA:rows,BBB:rows},trades,{startingCapital:1000,maxPositions:1,roundTripCostBps:30});
+ assert.equal(p.executedTrades,1);
+ assert.equal(p.skippedTrades,1);
+ assert.equal(p.skippedCapacity,1);
+ assert.ok(p.endingEquity<=1100);
+ assert.ok(p.endingEquity>=1000);
+});
+test("portfolio releases a slot on exit before accepting a same-day entry",()=>{
+ const rows=Array.from({length:5},(_,i)=>({date:"2025-03-0"+(i+1),open:100,high:102,low:99,close:100,volume:1000}));
+ const trades=[
+  {symbol:"AAA",entryDate:"2025-03-01",exitDate:"2025-03-03",entryPrice:100,exitPrice:105,grossReturnPct:5,netReturnPct:4.7},
+  {symbol:"BBB",entryDate:"2025-03-03",exitDate:"2025-03-05",entryPrice:100,exitPrice:105,grossReturnPct:5,netReturnPct:4.7}
+ ];
+ const p=B.simulatePortfolio({AAA:rows,BBB:rows},trades,{startingCapital:10000,maxPositions:1,roundTripCostBps:30});
+ assert.equal(p.executedTrades,2);
+ assert.equal(p.skippedTrades,0);
+ assert.equal(p.openPositions,0);
+});
+test("portfolio benchmark return uses actual supplied Nifty daily candles",()=>{
+ const p=B.benchmarkStats([{date:"2025-01-01",open:100,high:101,low:99,close:100,volume:1},{date:"2025-01-02",open:110,high:111,low:109,close:110,volume:1}]);
+ assert.equal(p.status,"AVAILABLE");
+ assert.equal(p.returnPct,10);
+});
