@@ -1560,7 +1560,10 @@ async function runGlobalAlphaBacktest(){
   const result=window.TDGlobalAlphaBacktest.runUniverse(data,{roundTripCostBps:cost});
   result.updatedAt=new Date().toISOString();result.strategyUniverse="52W_QUALIFIED_ONLY";
   result.candleSources={cacheHits,historyHits,missing};
-  localStorage.setItem("tdss_global_alpha_backtest_v1",JSON.stringify(result));
+  // Backtest results contain full trade ledgers for every symbol and can exceed
+  // browser localStorage quotas. Keep the result in memory for rendering only.
+  // Remove any oversized result saved by earlier versions; never persist candle/trade payloads.
+  try{localStorage.removeItem("tdss_global_alpha_backtest_v1");}catch(storageError){console.warn("Could not clear old backtest cache",storageError);}
   renderGlobalAlphaBacktest(result);
   if(status)status.textContent="Technical backtest complete • "+result.symbolsTested+"/"+result.symbolsRequested+" symbols tested • "+result.excluded.length+" insufficient candle data • "+[5,10,20].map(h=>h+"D: "+result.horizons[h].trades+" trades").join(" • ");
  }finally{button.disabled=false;button.textContent="Run Backtest";}
