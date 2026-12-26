@@ -72,13 +72,35 @@
   for(let i=index-13;i<=index;i++){const high=Number(rows[i].high),low=Number(rows[i].low),prev=Number(rows[i-1].close);ranges.push(Math.max(high-low,Math.abs(high-prev),Math.abs(low-prev)));}
   return ranges.every(Number.isFinite)?ranges.reduce((a,b)=>a+b,0)/ranges.length:null;
  }
+ function tradeExcursionMetrics(rows,trade,exitDate,exitPrice,stopPrice){
+  const entryIndex=rows.findIndex(r=>String(r.date)===String(trade.entryDate));
+  const endIndex=rows.findIndex(r=>String(r.date)===String(exitDate));
+  if(entryIndex<0||endIndex<entryIndex)return {maxAdverseExcursionPct:null,maxFavorableExcursionPct:null,gapThroughStop:false,gapThroughStopLossPct:null,stopGapSlipPerShare:null};
+  const entry=Number(trade.entryPrice);let worstLow=entry,bestHigh=entry;
+  for(let i=entryIndex;i<=endIndex;i++){const row=rows[i];if(Number.isFinite(Number(row.low)))worstLow=Math.min(worstLow,Number(row.low));if(Number.isFinite(Number(row.high)))bestHigh=Math.max(bestHigh,Number(row.high));}
+  const exitRow=rows[endIndex],gapThroughStop=Number.isFinite(Number(stopPrice))&&Number(exitRow.open)<=Number(stopPrice)&&String(exitDate)!==String(trade.entryDate);
+  return {maxAdverseExcursionPct:entry>0?(entry-worstLow)/entry*100:null,maxFavorableExcursionPct:entry>0?(bestHigh-entry)/entry*100:null,gapThroughStop,gapThroughStopLossPct:gapThroughStop&&entry>0?(entry-Number(exitPrice))/entry*100:null,stopGapSlipPerShare:gapThroughStop?Math.max(0,Number(stopPrice)-Number(exitPrice)):0};
+ }
  function withAtrStop(rows,trade,multiple){
-  if(!(multiple>0))return {...trade,exitReason:"TIME_EXIT"};
+  if(!(multiple>0)){const base={...trade,exitReason:"TIME_EXIT"};return {...base,...tradeExcursionMetrics(rows,trade,base.exitDate,base.exitPrice,null)};}
   const signalIndex=rows.findIndex(r=>String(r.date)===String(trade.signalDate)),entryIndex=rows.findIndex(r=>String(r.date)===String(trade.entryDate)),plannedExitIndex=rows.findIndex(r=>String(r.date)===String(trade.exitDate)),atr=signalIndex>=0?atrAtSignal(rows,signalIndex):null;
-  if(atr===null||entryIndex<0||plannedExitIndex<entryIndex||!(Number(trade.entryPrice)>0))return {...trade,exitReason:"TIME_EXIT",stopUnavailable:true};
-  const stop=Number(trade.entryPrice)-atr*multiple;if(!(stop>0))return {...trade,exitReason:"TIME_EXIT",stopUnavailable:true};
-  for(let i=entryIndex;i<=plannedExitIndex;i++){const row=rows[i],open=Number(row.open),low=Number(row.low);if(open<=stop||low<=stop){const fill=open<=stop?open:stop;return {...trade,plannedExitDate:trade.exitDate,plannedExitPrice:trade.exitPrice,exitDate:row.date,exitPrice:fill,exitReason:"ATR_STOP",stopLossPrice:stop,atrAtSignal:atr,stopAtrMultiple:multiple};}}
-  return {...trade,exitReason:"TIME_EXIT",stopLossPrice:stop,atrAtSignal:atr,stopAtrMultiple:multiple};
+  if(atr===null||entryIndex<0||plannedExitIndex<entryIndex||!(Number(trade.entryPrice)>0)){
+   const base={...trade,exitReason:"TIME_EXIT",stopUnavailable:true};
+   return {...base,...tradeExcursionMetrics(rows,trade,base.exitDate,base.exitPrice,null)};
+  }
+  const stop=Number(trade.entryPrice)-atr*multiple;if(!(stop>0)){
+   const base={...trade,exitReason:"TIME_EXIT",stopUnavailable:true};
+   return {...base,...tradeExcursionMetrics(rows,trade,base.exitDate,base.exitPrice,null)};
+  }
+  for(let i=entryIndex;i<=plannedExitIndex;i++){
+   const row=rows[i],open=Number(row.open),low=Number(row.low);
+   if(open<=stop||low<=stop){
+    const fill=open<=stop?open:stop,base={...trade,plannedExitDate:trade.exitDate,plannedExitPrice:trade.exitPrice,exitDate:row.date,exitPrice:fill,exitReason:"ATR_STOP",stopLossPrice:stop,atrAtSignal:atr,stopAtrMultiple:multiple};
+    return {...base,...tradeExcursionMetrics(rows,trade,base.exitDate,base.exitPrice,stop)};
+   }
+  }
+  const base={...trade,exitReason:"TIME_EXIT",stopLossPrice:stop,atrAtSignal:atr,stopAtrMultiple:multiple};
+  return {...base,...tradeExcursionMetrics(rows,trade,base.exitDate,base.exitPrice,stop)};
  }
  function zerodhaDeliveryOrderCharges(notional,side){
   const value=Math.max(0,finite(notional)??0),isBuy=side==="BUY";
@@ -168,11 +190,11 @@
   }
   let endingEquity=cash;
   for(const [symbol,pos] of open.entries())endingEquity+=pos.quantity*pos.lastPrice-liquidationCost(pos,pos.lastPrice);
-  const returns=closed.map(t=>t.netReturnPct),totalReturnPct=(endingEquity/startingCapital-1)*100;
+  const returns=closed.map(t=>t.netReturnPct),totalReturnPct=(endingEquity/startingCapital-1)*100,realizedNetPnl=closed.reduce((sum,t)=>sum+(finite(t.netPnl)??0),0),unrealizedNetPnl=Array.from(open.entries()).reduce((sum,[symbol,pos])=>sum+pos.quantity*(pos.lastPrice-pos.entryPrice)-pos.entryCharges-liquidationCost(pos,pos.lastPrice),0),ledgerReconciliationError=endingEquity-(startingCapital+realizedNetPnl+unrealizedNetPnl),grossRealizedPnl=closed.reduce((sum,t)=>sum+(finite(t.grossPnl)??0),0),ledgerCharges=closed.reduce((sum,t)=>sum+(finite(t.charges)??0),0),gapStopTrades=closed.filter(t=>t.exitReason==="ATR_STOP"&&t.gapThroughStop),maeValues=closed.map(t=>t.maxAdverseExcursionPct).filter(Number.isFinite),mfeValues=closed.map(t=>t.maxFavorableExcursionPct).filter(Number.isFinite),gapLossValues=gapStopTrades.map(t=>t.gapThroughStopLossPct).filter(Number.isFinite);
   const firstDate=orderedDates[0],lastDate=orderedDates[orderedDates.length-1];
   const spanDays=firstDate&&lastDate?Math.max(1,(Date.parse(lastDate+"T00:00:00Z")-Date.parse(firstDate+"T00:00:00Z"))/86400000):0;
   const cagrPct=spanDays>0&&endingEquity>0?(Math.pow(endingEquity/startingCapital,365.25/spanDays)-1)*100:null;
-  return {startingCapital,endingEquity,totalReturnPct,cagrPct,maxDrawdownPct:maxDrawdown,stopAtrMultiple:stopMultiple,stopHits:closed.filter(t=>t.exitReason==="ATR_STOP").length,stopUnavailable:allTrades.filter(t=>t.stopUnavailable).length,executedTrades:closed.length,skippedTrades:skipped,skippedCapacity,skippedCapital,openPositions:open.size,winRatePct:returns.length?returns.filter(x=>x>0).length/returns.length*100:null,avgTradeReturnPct:returns.length?returns.reduce((a,b)=>a+b,0)/returns.length:null,bestTradePct:returns.length?Math.max(...returns):null,worstTradePct:returns.length?Math.min(...returns):null,totalCharges,totalBuyCharges,totalSellCharges,costModel:zerodhaDelivery?"ZERODHA_DELIVERY_ESTIMATE":"ROUND_TRIP_BPS_ESTIMATE",equityCurve,closedTrades:closed};
+  return {startingCapital,endingEquity,totalReturnPct,cagrPct,maxDrawdownPct:maxDrawdown,stopAtrMultiple:stopMultiple,stopHits:closed.filter(t=>t.exitReason==="ATR_STOP").length,stopUnavailable:allTrades.filter(t=>t.stopUnavailable).length,executedTrades:closed.length,skippedTrades:skipped,skippedCapacity,skippedCapital,openPositions:open.size,winRatePct:returns.length?returns.filter(x=>x>0).length/returns.length*100:null,avgTradeReturnPct:returns.length?returns.reduce((a,b)=>a+b,0)/returns.length:null,bestTradePct:returns.length?Math.max(...returns):null,worstTradePct:returns.length?Math.min(...returns):null,totalCharges,totalBuyCharges,totalSellCharges,grossRealizedPnl,realizedNetPnl,unrealizedNetPnl,ledgerCharges,ledgerReconciliationError,accountingReconciled:Math.abs(ledgerReconciliationError)<0.02,gapStopExits:gapStopTrades.length,avgGapThroughStopLossPct:gapLossValues.length?gapLossValues.reduce((a,b)=>a+b,0)/gapLossValues.length:null,worstGapThroughStopLossPct:gapLossValues.length?Math.max(...gapLossValues):null,avgMaePct:maeValues.length?maeValues.reduce((a,b)=>a+b,0)/maeValues.length:null,worstMaePct:maeValues.length?Math.max(...maeValues):null,avgMfePct:mfeValues.length?mfeValues.reduce((a,b)=>a+b,0)/mfeValues.length:null,worstMfePct:mfeValues.length?Math.max(...mfeValues):null,costModel:zerodhaDelivery?"ZERODHA_DELIVERY_ESTIMATE":"ROUND_TRIP_BPS_ESTIMATE",equityCurve,closedTrades:closed};
  }
  function runUniverse(candlesBySymbol,options){
   options=options||{};
