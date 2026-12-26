@@ -153,3 +153,24 @@ test("walk-forward validation rejects history too short for three 20-session tes
  assert.equal(r.status,"INSUFFICIENT_DATA");
  assert.equal(r.rows.length,0);
 });
+
+test("portfolio capacity comparison reuses three walk-forward windows across 3/5/8/10 positions",()=>{
+ const r=B.portfolioCapacityComparison({AAA:candles(240),BBB:candles(240)},{startingCapital:100000,costLevels:[30,50,75],positionLevels:[3,5,8,10],stopLevels:[null,2.5]});
+ assert.equal(r.status,"COMPLETE");
+ assert.equal(r.windows.length,3);
+ assert.equal(r.rows.length,72);
+ assert.deepEqual(r.positionLevels,[3,5,8,10]);
+ for(const w of [1,2,3]){
+  const rows=r.rows.filter(x=>x.window===w);
+  assert.equal(rows.length,24);
+  assert.equal(new Set(rows.map(x=>x.signals)).size,1);
+  assert.equal(new Set(rows.map(x=>x.eligibleSymbols)).size,1);
+ }
+ assert.ok(r.rows.every(x=>Number.isFinite(x.portfolio.totalReturnPct)));
+ assert.ok(r.rows.every(x=>x.portfolio.equityCurve.every(p=>p.date>=x.from&&p.date<=x.to)));
+});
+test("portfolio capacity comparison rejects insufficient chronological history",()=>{
+ const r=B.portfolioCapacityComparison({AAA:candles(120)});
+ assert.equal(r.status,"INSUFFICIENT_DATA");
+ assert.equal(r.rows.length,0);
+});
