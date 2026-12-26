@@ -114,3 +114,23 @@ test("risk management comparison evaluates baseline and three ATR stops at all c
  assert.equal(r.rows.length,12);assert.deepEqual(r.rows.map(x=>x.costBps).filter((x,i,a)=>a.indexOf(x)===i),[30,50,75]);
  assert.deepEqual(r.rows.map(x=>x.stopAtrMultiple).filter((x,i,a)=>a.indexOf(x)===i),[null,1.5,2,2.5]);assert.ok(r.rows.every(x=>Number.isFinite(x.portfolio.totalReturnPct)));
 });
+
+test("chronological holdout validation uses only post-split signals and tests all cost/stop variants",()=>{
+ const rows=candles(200);
+ const i=160,priorHigh=Math.max(...rows.slice(i-20,i).map(x=>x.high));
+ rows[i]={...rows[i],open:priorHigh+.1,high:priorHigh+2,close:priorHigh+1,volume:200000};
+ rows[i+1]={...rows[i+1],open:priorHigh+1.2,high:priorHigh+2,low:priorHigh+1,close:priorHigh+1.8};
+ const r=B.outOfSampleValidation({AAA:rows},{startingCapital:100000,maxPositions:5});
+ assert.equal(r.status,"COMPLETE");
+ assert.equal(r.splitRatio,"70/30");
+ assert.equal(r.rows.length,12);
+ assert.ok(r.splitDate>rows[70].date);
+ assert.ok(r.signals>=1);
+ assert.ok(r.rows.every(x=>Number.isFinite(x.portfolio.totalReturnPct)));
+ assert.ok(r.rows.every(x=>x.portfolio.equityCurve.length>0&&x.portfolio.equityCurve[0].date>=r.splitDate));
+});
+test("chronological holdout refuses too little history",()=>{
+ const r=B.outOfSampleValidation({AAA:candles(100)});
+ assert.equal(r.status,"INSUFFICIENT_DATA");
+ assert.equal(r.rows.length,0);
+});
