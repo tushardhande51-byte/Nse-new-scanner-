@@ -12,6 +12,25 @@
  function validRows(candles){
   return (Array.isArray(candles)?candles:[]).filter(c=>c&&c.date&&["open","high","low","close","volume"].every(k=>finite(c[k])!==null)).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  }
+ function clamp(value,min=0,max=100){return Math.max(min,Math.min(max,value));}
+ function historicalTechnicalRank(rows,index,volumeRatio){
+  // Uses only candles through the signal date. No present-day fundamentals or future prices.
+  if(index<49)return null;
+  const close=Number(rows[index].close),prior50=rows.slice(index-49,index+1);
+  const sma50=prior50.reduce((sum,r)=>sum+Number(r.close),0)/prior50.length;
+  const momentum20=close/Number(rows[index-20].close)-1;
+  const momentum50=close/Number(rows[index-49].close)-1;
+  const priorHigh=Math.max(...rows.slice(index-20,index).map(r=>Number(r.high)));
+  const breakoutPct=priorHigh>0?(close/priorHigh-1)*100:0;
+  const ranges=rows.slice(index-13,index+1).map(r=>(Number(r.high)-Number(r.low))/Number(r.close)*100);
+  const atrPct=ranges.reduce((a,b)=>a+b,0)/ranges.length;
+  const trend=clamp(50+(close/sma50-1)*500);
+  const momentum=clamp(50+((momentum20*100)*1.5)+((momentum50*100)*0.5));
+  const breakout=clamp(50+breakoutPct*25);
+  const volume=clamp((Number(volumeRatio)||0)/3*100);
+  const risk=clamp(100-atrPct*12);
+  return Math.round((trend*.25+momentum*.25+breakout*.20+volume*.20+risk*.10)*100)/100;
+ }
  function backtest(candles,options){
   options=options||{};
   const costBps=finite(options.roundTripCostBps)??30;
@@ -30,7 +49,7 @@
     const entry=rows[i+1],exit=rows[i+days],entryPrice=finite(entry.open),exitPrice=finite(exit.close);
     if(entryPrice===null||exitPrice===null||entryPrice<=0||exitPrice<=0)continue;
     const gross=(exitPrice/entryPrice-1)*100,net=gross-costBps/100;
-    trades.push({signalDate:rows[i].date,entryDate:entry.date,exitDate:exit.date,entryPrice,exitPrice,volumeRatio,grossReturnPct:gross,netReturnPct:net,holdingDays:days});
+    trades.push({signalDate:rows[i].date,entryDate:entry.date,exitDate:exit.date,entryPrice,exitPrice,volumeRatio,historicalRankScore:historicalTechnicalRank(rows,i,volumeRatio),grossReturnPct:gross,netReturnPct:net,holdingDays:days});
     nextEntryAllowed=i+days;
    }
    horizons[days]={...stats(trades),trades};
@@ -56,7 +75,7 @@
    rowsBySymbol[symbol]=validRows(candlesBySymbol[symbol]);
    rowsBySymbol[symbol].forEach(row=>dates.add(String(row.date)));
   });
-  allTrades.sort((a,b)=>String(a.entryDate).localeCompare(String(b.entryDate))||String(a.symbol).localeCompare(String(b.symbol)));
+  allTrades.sort((a,b)=>String(a.entryDate).localeCompare(String(b.entryDate))||(options.selectionMode==="RANKED"?(finite(b.historicalRankScore)??-1)-(finite(a.historicalRankScore)??-1):0)||String(a.symbol).localeCompare(String(b.symbol)));
   allTrades.forEach(t=>{const d=String(t.entryDate||"");if(!d)return;if(!entryEvents.has(d))entryEvents.set(d,[]);entryEvents.get(d).push(t);});
   const priceMaps={};
   Object.keys(rowsBySymbol).forEach(symbol=>{priceMaps[symbol]=new Map(rowsBySymbol[symbol].map(r=>[String(r.date),Number(r.close)]));});
@@ -125,6 +144,24 @@
   return {status:"COMPLETE",symbolsRequested:symbols.length,symbolsTested:Object.keys(perSymbol).length,excluded,perSymbol,horizons,roundTripCostBps:finite(options.roundTripCostBps)??30,portfolioAssumptions:{startingCapital:finite(options.startingCapital)??100000,maxPositions:Math.floor(finite(options.maxPositions)??5),allocationRule:"Equal target allocation: current portfolio equity divided by maximum open positions; whole shares only; no leverage; exits processed before same-day entries.",costRule:"Estimated all-in round-trip cost deducted from invested notional at exit."},methodology:"Technical-only historical simulation. It does not apply today's MCapital fundamentals or today's Global Alpha score to past dates. Pooled trade statistics are research diagnostics only; portfolio results use chronological entries/exits, finite cash, equal target allocations and daily mark-to-market drawdown."};
  }
 
+ function selectionComparison(candlesBySymbol,options){
+  options=options||{};
+  const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75];
+  const maxPositions=Math.floor(finite(options.maxPositions)??5);
+  const startingCapital=finite(options.startingCapital)??100000;
+  const rows=[];
+  for(const costBps of costs){
+   const universe=runUniverse(candlesBySymbol,{roundTripCostBps:costBps,startingCapital,maxPositions});
+   for(const days of DAYS){
+    const trades=universe.horizons[days].trades;
+    const baseline=simulatePortfolio(candlesBySymbol,trades,{roundTripCostBps:costBps,startingCapital,maxPositions,selectionMode:"SIGNAL_FIRST"});
+    const ranked=simulatePortfolio(candlesBySymbol,trades,{roundTripCostBps:costBps,startingCapital,maxPositions,selectionMode:"RANKED"});
+    const scored=trades.filter(t=>finite(t.historicalRankScore)!==null).length;
+    rows.push({costBps,days,maxPositions,baseline,ranked,signals:trades.length,scoredSignals:scored,unscoredSignals:trades.length-scored});
+   }
+  }
+  return {startingCapital,maxPositions,costLevels:costs,rows,methodology:"Method A processes same-day signals by NSE symbol order (signal timestamps are unavailable). Method B ranks same-day candidates by a historical technical score calculated only from candles available through each signal date: 50-session trend, 20/50-session momentum, breakout strength, volume confirmation and 14-session range risk. It is not the full Global Alpha score and uses no current fundamentals."};
+ }
  function robustnessMatrix(candlesBySymbol,options){
   options=options||{};
   const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75];
@@ -137,5 +174,5 @@
   }}
   return {startingCapital,costLevels:costs,positionLevels:positions,rows};
  }
- root.TDGlobalAlphaBacktest=Object.freeze({backtest,runUniverse,simulatePortfolio,benchmarkStats,robustnessMatrix});
+ root.TDGlobalAlphaBacktest=Object.freeze({backtest,runUniverse,simulatePortfolio,benchmarkStats,robustnessMatrix,selectionComparison});
 })(typeof window!=="undefined"?window:globalThis);
