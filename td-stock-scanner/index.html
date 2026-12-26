@@ -946,6 +946,14 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
 .td52-warning-tag{color:#e6b84d!important;font-weight:800}
 @media(min-width:560px){.td52-detail-grid{grid-template-columns:1fr 1fr}.td52-scan-summary{padding:14px}}
 @media(prefers-color-scheme:light){.td52-scan-summary{background:#f0f5fc;border-color:#d5e0ee}.td52-scan-summary>div{background:#fff}.td52-scan-summary span,.td52-scan-summary p{color:#62758e}.td52-scan-summary b{color:#182538}.td52-detail-section{background:#f6f8fc;border-color:#dce5f0}.td52-detail-section h5,.td52-factor-details summary{color:#315b8c}.td52-detail-metric{background:#fff}.td52-detail-metric>span,.td52-detail-metric small{color:#667992}.td52-detail-metric>b{color:#182538}}
+
+/* Keep each Global Alpha price beside its ticker and make both easy to scan. */
+.ga-stock .result-top>div:first-child{min-width:0;flex:1}
+.ga-stock .symbol{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:0!important}
+.ga-stock .ga-symbol-name{font-size:19px;font-weight:900;letter-spacing:.2px;color:#f5f9ff}
+.ga-stock .ga-price{display:inline-flex;align-items:center;padding:5px 9px;border:1px solid #168b80;border-radius:9px;background:linear-gradient(135deg,#104c4b,#123b50);color:#70f0dc;font-size:17px;font-weight:900;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ga-stock .ga-rank{flex:0 0 27px}
+@media(max-width:390px){.ga-stock .ga-symbol-name{font-size:18px}.ga-stock .ga-price{font-size:16px;padding:5px 7px}.ga-stock .result-top{gap:7px}.ga-stock .pill{font-size:9px;padding:5px 7px}}
 </style>
 </head>
 <body>
@@ -2464,11 +2472,3 @@ startHomeMarketLive();
 window.addEventListener("popstate",()=>{if(page!=="dashboard"){page="dashboard";$("#module").classList.add("hidden");$("#dashboard").classList.remove("hidden");startHomeMarketLive();}});
 </script><script src="./upstox-data.js?v=oauth2"></script></body></html>
 
-
-/* Keep each Global Alpha price beside its ticker and make both easy to scan. */
-.ga-stock .result-top>div:first-child{min-width:0;flex:1}
-.ga-stock .symbol{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:0!important}
-.ga-stock .ga-symbol-name{font-size:19px;font-weight:900;letter-spacing:.2px;color:#f5f9ff}
-.ga-stock .ga-price{display:inline-flex;align-items:center;padding:5px 9px;border:1px solid #168b80;border-radius:9px;background:linear-gradient(135deg,#104c4b,#123b50);color:#70f0dc;font-size:17px;font-weight:900;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
-.ga-stock .ga-rank{flex:0 0 27px}
-@media(max-width:390px){.ga-stock .ga-symbol-name{font-size:18px}.ga-stock .ga-price{font-size:16px;padding:5px 7px}.ga-stock .result-top{gap:7px}.ga-stock .pill{font-size:9px;padding:5px 7px}}
