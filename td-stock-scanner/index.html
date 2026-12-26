@@ -993,6 +993,47 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
 .td52-empty{border:1px dashed #46617e;border-radius:14px;background:#102139;color:#afc5dd}.td52-empty b{color:#f4f8ff}
 @media(max-width:390px){.td52-hero h3{font-size:24px!important}.td52-stock-head>div>b,.td52-stock-title-line>b{font-size:20px!important}.td52-stock-price{font-size:21px!important}.td52-stock{padding:12px!important}.td52-tabs button{font-size:9px;padding:8px}.td52-scan-summary b{font-size:20px}}
 @media(prefers-color-scheme:light){.td52-hero,.td52-overview,.td52-results-panel,.td52-stock,.td52-modal-panel,.td52-modal-head{color:#f2f7ff!important}.td52-stock .td52-stock-title-line>b{color:#f7fbff!important}.td52-stock .td52-stock-head small{color:#b4c8df!important}.td52-stock .td52-card-hint{color:#9db6d2!important}}
+
+/* TD Dashboard v2 — professional mobile-first research workspace */
+#dashboard.td-dashboard{max-width:1040px;margin:0 auto;padding:18px 14px 34px}
+.td-dashboard-hero{position:relative;overflow:hidden;padding:22px 20px 17px;border:1px solid #29415d;border-radius:22px;background:radial-gradient(ellipse at 92% 0%,#16466a88 0,transparent 42%),linear-gradient(135deg,#142943 0%,#0d1929 58%,#101d30 100%);box-shadow:0 14px 34px #02081255}
+.td-dashboard-hero:after{content:"";position:absolute;width:170px;height:170px;right:-68px;bottom:-105px;border:1px solid #38bdf833;border-radius:50%;box-shadow:0 0 0 22px #38bdf80a,0 0 0 45px #38bdf807}
+.td-dashboard-eyebrow{display:flex;align-items:center;gap:8px;color:#72cde5;font:800 9px/1.2 ui-monospace,monospace;letter-spacing:1.25px}
+.td-live-dot{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 10px #34d399}
+.td-hero-divider{color:#54718c}
+.td-dashboard-hero-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+.td-dashboard-hero h2{margin:0;color:#f3f8ff;font-size:clamp(23px,5vw,31px);font-weight:850;letter-spacing:-.8px}
+.td-dashboard-hero p{margin:6px 0 0;color:#a9bbd0;font-size:12px;line-height:1.5}
+.td-dashboard-count{flex:0 0 66px;height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid #4a7895;border-radius:17px;background:#0b1b2bcc}
+.td-dashboard-count strong{color:#6ee7f9;font:800 25px/1 ui-monospace,monospace}
+.td-dashboard-count span{margin-top:5px;color:#8fa9c1;font:700 8px ui-monospace,monospace;letter-spacing:1px}
+.td-dashboard-meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:18px}
+.td-dashboard-meta span{padding:6px 9px;border:1px solid #29435c;border-radius:20px;background:#0a1725a8;color:#a8bfd2;font-size:9px;font-weight:650}
+.td-dashboard-meta b{color:#34d399;font-size:8px;margin-right:4px}
+.td-dashboard-section-head{display:flex;align-items:end;justify-content:space-between;gap:8px;margin:25px 2px 13px}
+.td-dashboard-section-head span{color:#48c9df;font:800 9px ui-monospace,monospace;letter-spacing:1.4px}
+.td-dashboard-section-head h3{margin:5px 0 0;color:#edf5ff;font-size:19px;font-weight:800;letter-spacing:-.35px}
+.td-dashboard-section-head>small{color:#71869d;font:700 8px ui-monospace,monospace;letter-spacing:.7px}
+.td-dashboard-section-head>small b{color:#38c9e5;font-size:12px;margin-left:4px}
+#dashboard .td-terminal-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important}
+#dashboard .td-terminal-grid button{position:relative;overflow:hidden;width:100%;min-width:0;min-height:158px;display:flex!important;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:0;padding:14px 13px 13px!important;border:1px solid #293d55!important;border-radius:17px!important;background:linear-gradient(150deg,#17263a 0%,#101b2b 100%)!important;box-shadow:0 7px 18px #02081235!important;text-align:left!important;color:#f2f7ff!important;transition:transform .16s,border-color .16s}
+#dashboard .td-terminal-grid button:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--module-accent,#35c7df);opacity:.9}
+#dashboard .td-terminal-grid button:active{transform:scale(.98);border-color:var(--module-accent,#35c7df)!important}
+#dashboard .td-terminal-grid button>span{width:38px;height:38px;display:grid;place-items:center;margin:0 0 12px!important;border:1px solid color-mix(in srgb,var(--module-accent,#35c7df) 45%,transparent);border-radius:12px;background:color-mix(in srgb,var(--module-accent,#35c7df) 13%,transparent);color:var(--module-accent,#35c7df)!important;font-size:21px!important}
+#dashboard .td-terminal-grid button b{display:block;max-width:100%;font-size:13px;line-height:1.3;font-weight:800;color:#edf5ff}
+#dashboard .td-terminal-grid button small{display:block;margin-top:5px;color:#91a4ba;font-size:10px;line-height:1.4;font-weight:450}
+#dashboard .td-terminal-grid button i{position:absolute;right:12px;top:14px;width:25px;height:25px;display:grid;place-items:center;border-radius:50%;background:#ffffff0a;color:#a9bed2;font-size:15px;font-style:normal}
+#dashboard .td-terminal-grid button em{margin-top:auto;padding-top:12px;color:var(--module-accent,#35c7df);font:800 8px ui-monospace,monospace;letter-spacing:1px;font-style:normal}
+#dashboard .td-module-positional{--module-accent:#38bdf8}
+#dashboard .td-module-52week{--module-accent:#34d399}
+#dashboard .td-module-intraday{--module-accent:#a78bfa}
+#dashboard .td-module-watchlist{--module-accent:#fbbf24}
+#dashboard .td-module-fundamental{--module-accent:#22d3ee}
+#dashboard .td-module-alpha{--module-accent:#fb923c;background:linear-gradient(145deg,#352719 0%,#1c1d28 100%)!important;border-color:#76502d!important}
+#dashboard .td-dashboard-footer{display:flex;justify-content:space-between;gap:8px;margin:18px 2px 0;padding-top:12px;border-top:1px solid #223247;color:#62788f;font:700 8px ui-monospace,monospace;letter-spacing:.65px}
+@media(min-width:620px){#dashboard .td-terminal-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}#dashboard .td-terminal-grid button{min-height:174px;padding:17px!important}#dashboard.td-dashboard{padding:24px 22px 40px}.td-dashboard-hero{padding:28px 28px 21px}}
+@media(max-width:360px){#dashboard .td-terminal-grid{gap:8px!important}#dashboard .td-terminal-grid button{min-height:154px;padding:11px 10px 11px!important}#dashboard .td-terminal-grid button b{font-size:12px}#dashboard .td-terminal-grid button small{font-size:9px}.td-dashboard-meta span{font-size:8px}}
+
 </style>
 </head>
 <body>
@@ -1012,14 +1053,25 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
 <div id="tdBrokerPicker" class="hidden" style="position:fixed;inset:0;z-index:10000;background:#020812cc;display:flex;align-items:center;justify-content:center;padding:22px"><div style="width:100%;max-width:380px;max-height:88vh;overflow:auto;background:#111e31;border:1px solid #30465e;border-radius:20px;padding:20px;box-shadow:0 20px 60px #0009"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong style="font-size:18px">Connect Broker</strong><button id="tdBrokerClose" type="button" style="background:transparent;border:0;color:#aebdce;font-size:24px">×</button></div><p style="color:#9aabc1;font-size:12px;margin:0 0 16px">Choose and connect your market-data broker here.</p><button id="tdChooseFyers" type="button" style="display:block;width:100%;text-align:left;padding:15px;margin:9px 0;border:1px solid #2b435b;border-radius:13px;background:#14243a;color:#f4fbff;font-weight:750">FYERS <small style="display:block;color:#9aabc1;font-weight:500;margin-top:4px">Connect or manage FYERS session</small></button><button id="tdChooseUpstox" type="button" style="display:block;width:100%;text-align:left;padding:15px;margin:9px 0;border:1px solid #2b435b;border-radius:13px;background:#14243a;color:#f4fbff;font-weight:750">Upstox <small style="display:block;color:#9aabc1;font-weight:500;margin-top:4px">Secure Upstox OAuth login — no private key</small></button><div id="tdUpstoxSetup" class="hidden"></div><p style="font-size:11px;color:#9aabc1;margin:12px 0 0">Your selected broker supplies scanner market data. TD Stock Scanner does not place orders.</p></div></div>
 
 <main>
-  <section id="dashboard">
-    <div class="section-head td-terminal-heading"><h2>SCANNER TERMINAL</h2><span>5 MODULES</span></div>
+  <section id="dashboard" class="td-dashboard">
+    <section class="td-dashboard-hero">
+      <div class="td-dashboard-eyebrow"><span class="td-live-dot"></span> TD MARKET INTELLIGENCE <span class="td-hero-divider">/</span> RESEARCH WORKSPACE</div>
+      <div class="td-dashboard-hero-row">
+        <div><h2>Market Dashboard</h2><p>Research smarter. Track strength. Find opportunities.</p></div>
+        <div class="td-dashboard-count"><strong>06</strong><span>SCANNERS</span></div>
+      </div>
+      <div class="td-dashboard-meta"><span> <b>●</b> Upstox data source</span><span>Technical + Fundamental</span><span>Personal research terminal</span></div>
+    </section>
+    <div class="td-dashboard-section-head"><div><span>YOUR WORKSPACE</span><h3>Scanner Modules</h3></div><small>SELECT A MODULE <b>↘</b></small></div>
     <div class="quick-tools td-terminal-grid">
-      <button data-tab="positional"><span>▥</span><b>Positional Scanner</b><small>Multi-day trend structures &amp; delivery setups</small><i>›</i></button><button data-tab="52week"><span>↗</span><b>52W High Scanner</b><small>Strong trend • Fresh breakout • Near breakout</small><i>›</i></button>
-      <button data-tab="market"><span>◎</span><b>Intraday Stock</b><small>Broad-market momentum &amp; volume screeners</small><i>›</i></button>
-      <button data-tab="watchlist"><span>♧</span><b>Watchlist</b><small>Tracked equities, alerts &amp; custom baskets</small><i>›</i></button>
-      <button data-tab="fundamental"><span>♜</span><b>Fundamental Scanner</b><small>Earnings quality, ROE &amp; valuation filters</small><i>›</i></button><button data-tab="globalalpha"><span>✦</span><b>TD Global Alpha · Quality Momentum</b><small>Quality momentum &amp; financial sector analysis</small><i>›</i></button></div>
+      <button data-tab="positional" class="td-module-positional"><span>▥</span><b>Positional Scanner</b><small>Multi-day trend structures &amp; delivery setups</small><i>↗</i><em>01 / TREND</em></button>
+      <button data-tab="52week" class="td-module-52week"><span>↗</span><b>52W High Scanner</b><small>Strong trend • Fresh breakout • Near breakout</small><i>↗</i><em>02 / BREAKOUT</em></button>
+      <button data-tab="market" class="td-module-intraday"><span>◎</span><b>Intraday Stock</b><small>Broad-market momentum &amp; volume screeners</small><i>↗</i><em>03 / MOMENTUM</em></button>
+      <button data-tab="watchlist" class="td-module-watchlist"><span>♧</span><b>Watchlist</b><small>Tracked equities, alerts &amp; custom baskets</small><i>↗</i><em>04 / TRACK</em></button>
+      <button data-tab="fundamental" class="td-module-fundamental"><span>♜</span><b>Fundamental Scanner</b><small>Earnings quality, ROE &amp; valuation filters</small><i>↗</i><em>05 / QUALITY</em></button>
+      <button data-tab="globalalpha" class="td-module-alpha"><span>✦</span><b>TD Global Alpha</b><small>Quality momentum &amp; financial sector analysis</small><i>↗</i><em>06 / PREMIUM RESEARCH</em></button>
     </div>
+    <div class="td-dashboard-footer"><span>TD SCREENER TERMINAL</span><span>DATA-LED • RULE-BASED • DISCIPLINED</span></div>
   </section>
   <section id="module" class="hidden"><div class="section-head"><h2 id="moduleTitle">Scanner</h2><button class="chip" id="back">← Dashboard</button></div><div class="panel" id="moduleBody"></div></section>
 </main>
