@@ -120,7 +120,7 @@
   const horizons={};
   for(const h of DAYS){
    const pooled=combined[h];
-   horizons[h]={...stats(pooled),pooledTrades:pooled,portfolio:simulatePortfolio(candlesBySymbol,pooled,{...options,roundTripCostBps:finite(options.roundTripCostBps)??30})};
+   horizons[h]={...stats(pooled),trades:pooled,pooledTrades:pooled,portfolio:simulatePortfolio(candlesBySymbol,pooled,{...options,roundTripCostBps:finite(options.roundTripCostBps)??30})};
   }
   return {status:"COMPLETE",symbolsRequested:symbols.length,symbolsTested:Object.keys(perSymbol).length,excluded,perSymbol,horizons,roundTripCostBps:finite(options.roundTripCostBps)??30,portfolioAssumptions:{startingCapital:finite(options.startingCapital)??100000,maxPositions:Math.floor(finite(options.maxPositions)??5),allocationRule:"Equal target allocation: current portfolio equity divided by maximum open positions; whole shares only; no leverage; exits processed before same-day entries.",costRule:"Estimated all-in round-trip cost deducted from invested notional at exit."},methodology:"Technical-only historical simulation. It does not apply today's MCapital fundamentals or today's Global Alpha score to past dates. Pooled trade statistics are research diagnostics only; portfolio results use chronological entries/exits, finite cash, equal target allocations and daily mark-to-market drawdown."};
  }
