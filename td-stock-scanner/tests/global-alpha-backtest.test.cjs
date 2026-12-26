@@ -134,3 +134,22 @@ test("chronological holdout refuses too little history",()=>{
  assert.equal(r.status,"INSUFFICIENT_DATA");
  assert.equal(r.rows.length,0);
 });
+
+
+test("walk-forward validation creates three chronological non-overlapping test windows and cost/stop variants",()=>{
+ const rows=candles(240);
+ const r=B.walkForwardValidation({AAA:rows,BBB:candles(240)},{startingCapital:100000,maxPositions:5,costLevels:[30,50,75],stopLevels:[null,2.5]});
+ assert.equal(r.status,"COMPLETE");
+ assert.equal(r.windows.length,3);
+ assert.equal(r.rows.length,18);
+ assert.ok(r.windows[0].from<r.windows[0].to);
+ assert.ok(r.windows[0].to<r.windows[1].from);
+ assert.ok(r.windows[1].to<r.windows[2].from);
+ assert.ok(r.rows.every(x=>x.portfolio.equityCurve.every(p=>p.date>=x.from&&p.date<=x.to)));
+ assert.ok(r.rows.every(x=>Number.isFinite(x.portfolio.totalReturnPct)));
+});
+test("walk-forward validation rejects history too short for three 20-session test windows",()=>{
+ const r=B.walkForwardValidation({AAA:candles(120)});
+ assert.equal(r.status,"INSUFFICIENT_DATA");
+ assert.equal(r.rows.length,0);
+});
