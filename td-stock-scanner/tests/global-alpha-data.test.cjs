@@ -3,11 +3,11 @@ const assert=require("node:assert/strict");
 require("../global-alpha-data.js");
 const D=globalThis.TDGlobalAlphaData;
 test("MCapital adapter extracts only reported numeric fields and preserves missing data",()=>{
- const v=D.unwrap({status:"success",data:{company:{name:"Example Ltd",sector:"Pharma"},fundamentals:{growth:{salesCagr3y:18,profitCagr3y:21,roeLatest:17},roce:19,annual:[{fcfCr:2},{fcfCr:-1},{fcfCr:3}],debtToEquity:.2},summary:{}}});
+ const v=D.unwrap({status:"success",data:{company:{name:"Example Ltd",sector:"Pharma"},fundamentals:{growth:{salesCagr3y:18,profitCagr3y:21,roeLatest:17,operatingMargin:14,profitMargin:8},roce:19,annual:[{fcfCr:2},{fcfCr:-1},{fcfCr:3,interestCoverage:4}],debtToEquity:.2},summary:{}}});
  assert.equal(v.company,"Example Ltd");assert.equal(v.sector,"Pharma");
  assert.equal(v.fundamentals.salesGrowth3y,18);assert.equal(v.fundamentals.profitGrowth3y,21);
  assert.equal(v.fundamentals.roce,19);assert.equal(v.fundamentals.roe,17);
- assert.equal(v.fundamentals.debtToEquity,.2);assert.equal(v.fundamentals.fcfPositiveYears,2);
+ assert.equal(v.fundamentals.debtToEquity,.2);assert.equal(v.fundamentals.fcfPositiveYears,2);\n assert.equal(v.fundamentals.operatingMargin,14);assert.equal(v.fundamentals.profitMargin,8);assert.equal(v.fundamentals.interestCoverage,4);
  assert.deepEqual(v.fundamentalDiagnostics.mappedFields,{salesGrowth3y:true,profitGrowth3y:true,roce:true,roe:true,debtToEquity:true,fcfPositiveYears:true});
  assert.ok(v.fundamentalDiagnostics.growthKeys.includes("salesCagr3y"));
 });
@@ -88,4 +88,12 @@ test("Global Alpha leaves grade blank when sector relative strength is missing",
  assert.equal(result.complete,false);
  assert.equal(result.grade,"—");
  assert.ok(result.missing.includes("relative_strength"));
+});
+
+test("optional MCapital margins and interest coverage remain missing when not reported",()=>{
+ const v=D.unwrap({status:"success",data:{company:{name:"Example"},fundamentals:{growth:{},annual:[{fcfCr:2}]}}});
+ assert.equal(v.fundamentals.operatingMargin,null);
+ assert.equal(v.fundamentals.profitMargin,null);
+ assert.equal(v.fundamentals.interestCoverage,null);
+ assert.equal(v.fundamentalDiagnostics.mappedFields.operatingMargin,false);
 });
