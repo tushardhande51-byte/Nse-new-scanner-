@@ -61,9 +61,25 @@ async function callback(req,res){
 };
 
 
-async function appSession(req,res){
+function setAppCors(req,res,headers){
  const origin=String(req.headers.origin||"");
- if(["https://localhost","http://localhost","capacitor://localhost"].includes(origin)){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");res.setHeader("Access-Control-Allow-Headers","Content-Type");res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");}
+ const allowedOrigins=new Set([
+  "https://localhost",
+  "http://localhost",
+  "capacitor://localhost",
+  "https://td-stock-scanner.vercel.app",
+  "https://td-stock-scanner-git-td-global-alpha-ae2f6d-tushardhande51-byte.vercel.app"
+ ]);
+ if(allowedOrigins.has(origin)){
+  res.setHeader("Access-Control-Allow-Origin",origin);
+  res.setHeader("Vary","Origin");
+  res.setHeader("Access-Control-Allow-Headers",headers);
+  res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");
+ }
+}
+
+async function appSession(req,res){
+ setAppCors(req,res,"Content-Type");
  res.setHeader("Cache-Control","no-store");
  if(req.method==="OPTIONS")return res.status(204).end();
  if(req.method!=="POST"){res.setHeader("Allow","POST, OPTIONS");return res.status(405).json({error:"Method not allowed"});}
@@ -86,8 +102,7 @@ async function appSession(req,res){
 
 
 async function logout(req,res){
- const origin=String(req.headers.origin||"");
- if(["https://localhost","http://localhost","capacitor://localhost"].includes(origin)){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");res.setHeader("Access-Control-Allow-Headers","X-TD-Upstox-Session");res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");}
+ setAppCors(req,res,"X-TD-Upstox-Session");
  res.setHeader("Cache-Control","no-store");if(req.method==="OPTIONS")return res.status(204).end();
  if(req.method!=="POST"){res.setHeader("Allow","POST, OPTIONS");return res.status(405).json({error:"Method not allowed"});}
  const app=String(req.headers["x-td-upstox-session"]||"");
