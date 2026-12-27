@@ -1470,7 +1470,24 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
  #gaPaperSimulator .ga-paper-table td:first-child{min-width:180px}
 }
 </style>
-</head>
+<style id="td-paper-globalalpha-cards-v22">
+#gaPaperSimulator .ga-paper-watch-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:11px;width:100%;min-width:0}
+#gaPaperSimulator .ga-paper-stock{min-width:0;overflow:hidden;padding:14px!important;border:1px solid #31516b!important;border-radius:16px!important;background:linear-gradient(145deg,#142b43,#101b2c)!important;box-shadow:0 8px 20px #0003}
+#gaPaperSimulator .ga-paper-stock .ga-stock-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#gaPaperSimulator .ga-paper-stock .ga-symbol-name{font-size:23px!important;overflow-wrap:anywhere}
+#gaPaperSimulator .ga-paper-stock .ga-price{font-size:23px!important;color:#65f28e!important}
+#gaPaperSimulator .ga-paper-stock .company{font-size:12px!important;line-height:1.45;color:#c2d4e6!important}
+#gaPaperSimulator .ga-paper-stock .ga-stock-tags{margin:11px 0 8px}
+#gaPaperSimulator .ga-paper-stock .metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#gaPaperSimulator .ga-paper-stock .metrics span{font-size:10px!important;padding:9px 5px!important}
+#gaPaperSimulator .ga-paper-stock .metrics b{font-size:12px!important;color:#eff7ff!important}
+#gaPaperSimulator .ga-paper-stock .ga-stock-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+#gaPaperSimulator .ga-paper-stock .ga-stock-actions button{min-width:0;min-height:42px;font-size:13px!important;font-weight:900;border-radius:10px}
+#gaPaperSimulator .ga-paper-stock .ga-stock-actions button:first-child{background:linear-gradient(100deg,#12b98e,#27c7b1)!important;color:#052a2b!important;border:1px solid #34dfb9!important}
+#gaPaperSimulator .ga-paper-stock .ga-stock-actions button:last-child{background:#382638!important;color:#ffd0dc!important;border:1px solid #754b65!important}
+@media(min-width:620px){#gaPaperSimulator .ga-paper-watch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:390px){#gaPaperSimulator .ga-paper-stock{padding:12px!important}#gaPaperSimulator .ga-paper-stock .ga-symbol-name,#gaPaperSimulator .ga-paper-stock .ga-price{font-size:20px!important}#gaPaperSimulator .ga-paper-stock .ga-score b{font-size:19px!important}}
+</style></head>
 <body>
 <header class="app-header">
   <div class="header-row">
