@@ -1096,6 +1096,104 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
 @media(min-width:620px){#dashboard.td-command{padding:22px 22px 38px}.td-command-hero{min-height:300px;padding:23px 26px}.td-command-intro{min-height:215px}.td-command-orbit{right:55px;width:200px;height:200px}.td-command-featured{gap:15px;margin-top:16px}.td-feature-card{min-height:225px;padding:18px}.td-feature-card strong{font-size:22px}.td-feature-card small{font-size:11px}.td-tool-grid{grid-template-columns:repeat(4,1fr);gap:10px}.td-tool-grid button{min-height:90px;padding:13px}}
 @media(max-width:370px){.td-command-hero{padding:14px 13px 12px}.td-command-orbit{right:-32px;opacity:.65}.td-command-intro h2{font-size:30px}.td-command-bottom{gap:9px;font-size:6px}.td-command-date{font-size:6px}.td-command-featured{gap:7px}.td-feature-card{min-height:185px;padding:11px 10px}.td-feature-card strong{font-size:15px}.td-feature-card small{font-size:8px}.td-tool-grid{gap:7px}.td-tool-grid button{padding:9px 7px;grid-template-columns:32px minmax(0,1fr) 12px;column-gap:7px}.td-tool-grid button>span{width:31px;height:31px;font-size:17px}.td-tool-grid button b{font-size:10px}.td-tool-grid button small{font-size:7px}}
 
+
+
+/* TD Global Alpha workspace — polished daily desk + paper portfolio */
+.td-globalalpha-page{display:flex;flex-direction:column;gap:13px}
+.td-globalalpha-hero{margin-bottom:2px}
+#gaDailyPortfolio>.panel,#gaPaperSimulator>.panel,.td-globalalpha-page>section.panel{
+ background:linear-gradient(145deg,#111d2d 0%,#0d1725 100%)!important;
+ border:1px solid #263c54!important;border-radius:19px!important;
+ padding:16px!important;box-shadow:0 12px 28px #0005!important;
+}
+#gaDailyPortfolio>.panel{border-top:2px solid #32c7a0!important}
+#gaDailyPortfolio .panel>div:first-child b{font-size:15px!important;letter-spacing:-.2px}
+#gaDailyPortfolio .pill,#gaPaperSimulator .pill{border-radius:999px;padding:6px 10px;font-size:9px;font-weight:850;letter-spacing:.55px}
+#gaDailyPortfolio .muted,#gaPaperSimulator .muted{color:#93a7bf;line-height:1.55}
+#gaDailyPortfolio .metrics,#gaPaperSimulator .metrics{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;margin:13px 0!important
+}
+#gaDailyPortfolio .metrics>span,#gaPaperSimulator .metrics>span{
+ display:block;min-width:0;padding:11px 12px;border:1px solid #2a4058;border-radius:13px;
+ background:linear-gradient(145deg,#17283c,#121f30);color:#8fa6bf;font-size:10px!important
+}
+#gaDailyPortfolio .metrics>span b,#gaPaperSimulator .metrics>span b{
+ display:block;margin-top:5px;color:#f4f8ff;font-size:22px!important;font-weight:850;letter-spacing:-.55px;font-variant-numeric:tabular-nums
+}
+#gaDailyPortfolio .metrics>span:nth-child(1) b{color:#58d7b0}
+#gaDailyPortfolio .metrics>span:nth-child(2) b{color:#82b7ff}
+#gaDailyPortfolio .metrics>span:nth-child(3) b{color:#f3c96b}
+#gaDailyPortfolio .metrics>span:nth-child(4) b{color:#c3a5ff}
+#gaDailyPortfolio table,#gaPaperSimulator table{border-collapse:separate!important;border-spacing:0!important;width:100%;font-size:11px!important}
+#gaDailyPortfolio th,#gaPaperSimulator th{
+ padding:10px 11px;text-align:left;background:#1a2b40;color:#a9bfd5;
+ font-size:9px;font-weight:850;letter-spacing:.45px;text-transform:uppercase;border-bottom:1px solid #344a63
+}
+#gaDailyPortfolio td,#gaPaperSimulator td{padding:11px;border-bottom:1px solid #25374d;color:#dce7f3}
+#gaDailyPortfolio tbody tr:last-child td,#gaPaperSimulator tbody tr:last-child td{border-bottom:0}
+#gaDailyPortfolio details,#gaPaperSimulator details{
+ margin-top:12px!important;border:1px solid #2b4058;border-radius:12px;background:#111d2c;overflow:hidden
+}
+#gaDailyPortfolio summary,#gaPaperSimulator summary{
+ padding:12px 13px;color:#c4d5e7;font-size:11px;font-weight:750;cursor:pointer;list-style-position:inside
+}
+#gaDailyPortfolio details>div,#gaPaperSimulator details>div{padding:0 8px 8px}
+#gaDailyPortfolio p.muted:last-child,#gaPaperSimulator p.muted:last-child{
+ margin:13px 0 0!important;padding:11px 12px;border-radius:11px;background:#0a1421;
+ border:1px solid #26394e;font-size:10px!important
+}
+#gaPaperSimulator>.panel{border-top:2px solid #4b9cff!important}
+#gaPaperSimulator .panel>div:first-child{align-items:center}
+#gaPaperSimulator .panel>div:first-child b{font-size:17px!important;letter-spacing:-.35px}
+#gaPaperSimulator .pill{background:#153d39;color:#75e6c2}
+#gaPaperSimulator .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+#gaPaperSimulator .metrics>span:nth-child(1) b{color:#f4f8ff}
+#gaPaperSimulator .metrics>span:nth-child(2) b{color:#58d7b0}
+#gaPaperSimulator .metrics>span:nth-child(3) b{color:#80b8ff}
+#gaPaperSimulator .metrics>span:nth-child(4) b{color:#c2a4ff}
+#gaPaperSimulator #gaPaperStatus{padding:10px 12px;border:1px solid #293e56;border-radius:11px;background:#0c1725;font-size:10px}
+#gaPaperSimulator>section>div[style*="display:flex"]{gap:8px!important}
+#gaPaperSimulator button.chip{
+ min-height:42px;padding:10px 13px;border:1px solid #344b66;border-radius:11px;
+ background:#17283d;color:#c9d9eb;font-size:10px;font-weight:800;letter-spacing:.1px
+}
+#gaPaperSimulator #gaPaperQueue{background:linear-gradient(120deg,#087f69,#0c9a7c);border-color:#16b995;color:#fff}
+#gaPaperSimulator #gaPaperUpdate{background:linear-gradient(120deg,#174f88,#236eb3);border-color:#3989d4;color:#fff}
+#gaPaperSimulator #gaPaperReset{background:#241d24;border-color:#57404b;color:#e7b8c1}
+#gaPaperSimulator button:disabled{opacity:.55;cursor:wait}
+#gaPaperSimulator h4{margin:18px 0 9px!important;color:#e9f2fc;font-size:13px!important;letter-spacing:.1px}
+#gaPaperSimulator table td small{display:block;margin-top:3px;color:#8298b0;font-size:9px}
+#gaPaperSimulator table td:first-child b{color:#f2f7ff}
+#gaPaperSimulator .pill.demo{display:inline-flex;margin:4px 4px 2px 0;background:#342b18;color:#f0ce7c;border:1px solid #66542a}
+#gaPaperSimulator tbody td[colspan],#gaDailyPortfolio tbody td[colspan]{padding:18px 10px;text-align:center;color:#8298b0}
+.td-globalalpha-page>section.panel{margin-top:2px!important}
+.td-globalalpha-page>section.panel>div:first-child{font-size:17px!important;color:#f1f6ff}
+.td-globalalpha-page>section.panel>p:first-of-type{font-size:10px!important}
+#gaBacktestResults,#gaBacktestRobustness,#gaBacktestSelection,#gaBacktestRisk,#gaBacktestHoldout,#gaBacktestWalkForward,#gaBacktestCapacity,#gaBacktestEntryStop{min-width:0}
+@media(min-width:620px){
+ #gaDailyPortfolio .metrics,#gaPaperSimulator .metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #gaPaperSimulator>section>div[style*="display:flex"]{display:grid!important;grid-template-columns:1.2fr 1.2fr .8fr}
+ #gaPaperSimulator button.chip{justify-content:center}
+}
+@media(max-width:390px){
+ #gaDailyPortfolio>.panel,#gaPaperSimulator>.panel,.td-globalalpha-page>section.panel{padding:12px!important;border-radius:15px!important}
+ #gaDailyPortfolio .metrics>span,#gaPaperSimulator .metrics>span{padding:9px}
+ #gaDailyPortfolio .metrics>span b,#gaPaperSimulator .metrics>span b{font-size:19px!important}
+ #gaPaperSimulator button.chip{flex:1 1 100%;width:100%;text-align:center}
+}
+@media(prefers-color-scheme:light){
+ #gaDailyPortfolio>.panel,#gaPaperSimulator>.panel,.td-globalalpha-page>section.panel{background:linear-gradient(145deg,#fff,#f5f8fc)!important;border-color:#dce5ef!important;box-shadow:0 8px 24px #20354a0d!important}
+ #gaDailyPortfolio .metrics>span,#gaPaperSimulator .metrics>span{background:#f3f7fc;border-color:#e0e8f2;color:#65778d}
+ #gaDailyPortfolio .metrics>span b,#gaPaperSimulator .metrics>span b{color:#17283d}
+ #gaDailyPortfolio th,#gaPaperSimulator th{background:#eaf1f8;color:#50657d;border-color:#dce5ef}
+ #gaDailyPortfolio td,#gaPaperSimulator td{color:#273b52;border-color:#e6edf4}
+ #gaDailyPortfolio details,#gaPaperSimulator details{background:#f7f9fc;border-color:#e0e8f1}
+ #gaDailyPortfolio summary,#gaPaperSimulator summary{color:#30465e}
+ #gaDailyPortfolio p.muted:last-child,#gaPaperSimulator p.muted:last-child,#gaPaperSimulator #gaPaperStatus{background:#f0f5fa;border-color:#dfe8f1}
+ #gaPaperSimulator h4,#gaPaperSimulator table td:first-child b,.td-globalalpha-page>section.panel>div:first-child{color:#1d3048!important}
+ #gaPaperSimulator button.chip:not(#gaPaperQueue):not(#gaPaperUpdate):not(#gaPaperReset){background:#edf3f9;color:#314c68}
+}
+
 </style>
 </head>
 <body>
