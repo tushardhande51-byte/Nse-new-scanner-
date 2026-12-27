@@ -366,5 +366,5 @@
   return {status:"COMPLETE",method:"EXPANDING_40_60_THREE_WINDOWS",sessions:dates.length,windows,rows,positionLevels:positions,costLevels:costs,stopLevels,startingCapital,methodology:"Capacity comparison reuses the same three chronological test windows and the same Method B ranked 20-session signal set within each window for every configuration. Bps sensitivity rows use the selected round-trip cost. For the 30 bps row, a parallel Zerodha retail equity-delivery estimate uses zero brokerage, STT on buy and sell, NSE transaction charges, SEBI/IPFT, GST, buy-side stamp duty and ₹15.34 DP charge per sold scrip. Capital resets to startingCapital per window and configuration. No current/future fundamentals are used; exact contract-note rounding may differ."};
  }
 
- root.TDGlobalAlphaBacktest=Object.freeze({backtest,runUniverse,simulatePortfolio,benchmarkStats,robustnessMatrix,selectionComparison,riskManagementComparison,outOfSampleValidation,walkForwardValidation,portfolioCapacityComparison});
+ root.TDGlobalAlphaBacktest=Object.freeze({backtest,runUniverse,simulatePortfolio,benchmarkStats,robustnessMatrix,selectionComparison,riskManagementComparison,outOfSampleValidation,walkForwardValidation,portfolioCapacityComparison,entryStopCapacityComparison});
 })(typeof window!=="undefined"?window:globalThis);
