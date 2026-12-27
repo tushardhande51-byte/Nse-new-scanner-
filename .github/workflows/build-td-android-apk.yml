@@ -9,6 +9,7 @@ on:
       - td-stock-scanner-android-fix
       - td-dual-provider-integration
       - td-global-alpha-preview
+      - td-paper-simulator-working-baseline
     paths:
       - 'td-stock-scanner/index.html'
       - 'td-stock-scanner/*.js'
@@ -323,7 +324,7 @@ jobs:
 
           public class TDBackgroundService extends Service {
               private static final String CHANNEL = "td_scanner_background";
-              private static final String APP_URL = "https://td-stock-scanner-git-td-global-alpha-ae2f6d-tushardhande51-byte.vercel.app/";
+              private static final String APP_URL = "https://td-stock-scanner.vercel.app/";
               private static final String SESSION_EXTRA = "td_fyers_app_session";
               private PowerManager.WakeLock wakeLock;
               private WebView socketRuntime;
