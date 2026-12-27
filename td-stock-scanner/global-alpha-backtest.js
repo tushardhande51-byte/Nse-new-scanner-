@@ -83,23 +83,31 @@
  }
  function withAtrStop(rows,trade,multiple){
   if(!(multiple>0)){const base={...trade,exitReason:"TIME_EXIT"};return {...base,...tradeExcursionMetrics(rows,trade,base.exitDate,base.exitPrice,null)};}
-  const signalIndex=rows.findIndex(r=>String(r.date)===String(trade.signalDate)),entryIndex=rows.findIndex(r=>String(r.date)===String(trade.entryDate)),plannedExitIndex=rows.findIndex(r=>String(r.date)===String(trade.exitDate)),atr=signalIndex>=0?atrAtSignal(rows,signalIndex):null;
-  if(atr===null||entryIndex<0||plannedExitIndex<entryIndex||!(Number(trade.entryPrice)>0)){
+  const signalIndex=rows.findIndex(r=>String(r.date)===String(trade.signalDate)),entryIndex=rows.findIndex(r=>String(r.date)===String(trade.entryDate)),plannedExitIndex=rows.findIndex(r=>String(r.date)===String(trade.exitDate)),entryAtr=signalIndex>=0?atrAtSignal(rows,signalIndex):null;
+  if(entryAtr===null||entryIndex<0||plannedExitIndex<entryIndex||!(Number(trade.entryPrice)>0)){
    const base={...trade,exitReason:"TIME_EXIT",stopUnavailable:true};
    return {...base,...tradeExcursionMetrics(rows,trade,base.exitDate,base.exitPrice,null)};
   }
-  const stop=Number(trade.entryPrice)-atr*multiple;if(!(stop>0)){
+  let stop=Number(trade.entryPrice)-entryAtr*multiple,highestClose=Number(trade.entryPrice),lastStop=stop;
+  if(!(stop>0)){
    const base={...trade,exitReason:"TIME_EXIT",stopUnavailable:true};
    return {...base,...tradeExcursionMetrics(rows,trade,base.exitDate,base.exitPrice,null)};
   }
   for(let i=entryIndex;i<=plannedExitIndex;i++){
    const row=rows[i],open=Number(row.open),low=Number(row.low);
+   // Apply the stop known before this session; today's close only ratchets the stop for the next session.
    if(open<=stop||low<=stop){
-    const fill=open<=stop?open:stop,base={...trade,plannedExitDate:trade.exitDate,plannedExitPrice:trade.exitPrice,exitDate:row.date,exitPrice:fill,exitReason:"ATR_STOP",stopLossPrice:stop,atrAtSignal:atr,stopAtrMultiple:multiple};
+    const fill=open<=stop?open:stop,base={...trade,plannedExitDate:trade.exitDate,plannedExitPrice:trade.exitPrice,exitDate:row.date,exitPrice:fill,exitReason:"ATR_TRAILING_STOP",stopLossPrice:stop,atrAtSignal:entryAtr,stopAtrMultiple:multiple,highestCloseSinceEntry:highestClose};
     return {...base,...tradeExcursionMetrics(rows,trade,base.exitDate,base.exitPrice,stop)};
    }
+   const close=Number(row.close);if(Number.isFinite(close))highestClose=Math.max(highestClose,close);
+   if(i<plannedExitIndex){
+    const currentAtr=atrAtSignal(rows,i);
+    if(currentAtr!==null){const candidate=highestClose-currentAtr*multiple;if(candidate>lastStop)lastStop=candidate;}
+    stop=lastStop;
+   }
   }
-  const base={...trade,exitReason:"TIME_EXIT",stopLossPrice:stop,atrAtSignal:atr,stopAtrMultiple:multiple};
+  const base={...trade,exitReason:"TIME_EXIT",stopLossPrice:stop,atrAtSignal:entryAtr,stopAtrMultiple:multiple,highestCloseSinceEntry:highestClose};
   return {...base,...tradeExcursionMetrics(rows,trade,base.exitDate,base.exitPrice,stop)};
  }
  function zerodhaDeliveryOrderCharges(notional,side){
