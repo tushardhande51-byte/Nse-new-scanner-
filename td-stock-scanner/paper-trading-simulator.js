@@ -27,14 +27,14 @@
    let pos=s.positions.find(x=>x.symbol===symbol);
    if(!pos){
     const pending=s.pending.find(x=>x.symbol===symbol);if(!pending)continue;
-    const entryIndex=rows.findIndex(x=>String(x.date)>pending.signalDate);if(entryIndex<14)continue;
+    const entryIndex=rows.findIndex(x=>String(x.date)>pending.signalDate);if(entryIndex<15)continue;
     const entryBar=rows[entryIndex],atr=atr14(rows,entryIndex-1);if(!(atr>0))continue;
     if(s.positions.length>=MAX_POS)continue;
     const slots=Math.max(1,MAX_POS-s.positions.length),budget=Math.min(s.cash,mark(s)/slots),qty=Math.floor(budget/Number(entryBar.open));
     if(qty<1){pending.status="SKIPPED_LOW_CAPITAL";pending.reason="Virtual cash insufficient for one share";s.pending=s.pending.filter(x=>x!==pending);notes.push(symbol+" skipped: insufficient virtual cash");continue;}
     const entryPrice=Number(entryBar.open),entryValue=qty*entryPrice,entryCharge=entryValue*COST_BPS/20000;
     if(entryValue+entryCharge>s.cash)continue;
-    pos={symbol,company:pending.company,sector:pending.sector,score:pending.score,signalDate:pending.signalDate,entryDate:String(entryBar.date),entryPrice,quantity:qty,atr14:atr,stopPrice:Math.max(0,entryPrice-ATR_MULTIPLE*atr),holdingSessions:0,lastProcessedDate:String(entryBar.date),lastPrice:entryPrice,entryCharge,entryValue,stopMultiple:ATR_MULTIPLE};
+    pos={symbol,company:pending.company,sector:pending.sector,score:pending.score,signalDate:pending.signalDate,entryDate:String(entryBar.date),entryPrice,quantity:qty,atr14:atr,stopPrice:Math.max(0,entryPrice-ATR_MULTIPLE*atr),holdingSessions:0,lastProcessedDate:String(rows[entryIndex-1].date),lastPrice:entryPrice,entryCharge,entryValue,stopMultiple:ATR_MULTIPLE};
     s.cash-=entryValue+entryCharge;s.positions.push(pos);s.pending=s.pending.filter(x=>x!==pending);notes.push(symbol+" entered at ₹"+entryPrice.toFixed(2));
    }
    const later=rows.filter(x=>String(x.date)>String(pos.lastProcessedDate));
