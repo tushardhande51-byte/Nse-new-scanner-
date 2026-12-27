@@ -109,10 +109,10 @@ test("ATR stop exits on a stop touch using signal-date ATR",()=>{
  const p=B.simulatePortfolio({AAA:rows},[trade],{startingCapital:100000,maxPositions:1,roundTripCostBps:30,stopAtrMultiple:1.5});
  assert.equal(p.executedTrades,1);assert.equal(p.stopHits,1);assert.equal(p.closedTrades[0].exitReason,"ATR_STOP");assert.equal(p.closedTrades[0].exitDate,trade.entryDate);
 });
-test("risk management comparison evaluates baseline and three ATR stops at all costs",()=>{
+test("risk management comparison evaluates no stop, 2.5x and 3x ATR at all costs",()=>{
  const r=B.riskManagementComparison({AAA:candles(),BBB:candles()},{startingCapital:100000,maxPositions:5});
- assert.equal(r.rows.length,12);assert.deepEqual(r.rows.map(x=>x.costBps).filter((x,i,a)=>a.indexOf(x)===i),[30,50,75]);
- assert.deepEqual(r.rows.map(x=>x.stopAtrMultiple).filter((x,i,a)=>a.indexOf(x)===i),[null,1.5,2,2.5]);assert.ok(r.rows.every(x=>Number.isFinite(x.portfolio.totalReturnPct)));
+ assert.equal(r.rows.length,9);assert.deepEqual(r.rows.map(x=>x.costBps).filter((x,i,a)=>a.indexOf(x)===i),[30,50,75]);
+ assert.deepEqual(r.rows.map(x=>x.stopAtrMultiple).filter((x,i,a)=>a.indexOf(x)===i),[null,2.5,3]);assert.ok(r.rows.every(x=>Number.isFinite(x.portfolio.totalReturnPct)));
 });
 
 test("chronological holdout validation uses only post-split signals and tests all cost/stop variants",()=>{
@@ -123,7 +123,8 @@ test("chronological holdout validation uses only post-split signals and tests al
  const r=B.outOfSampleValidation({AAA:rows},{startingCapital:100000,maxPositions:5});
  assert.equal(r.status,"COMPLETE");
  assert.equal(r.splitRatio,"70/30");
- assert.equal(r.rows.length,12);
+ assert.equal(r.rows.length,9);
+ assert.deepEqual(r.rows.map(x=>x.stopAtrMultiple).filter((x,i,a)=>a.indexOf(x)===i),[null,2.5,3]);
  assert.ok(r.splitDate>rows[70].date);
  assert.ok(r.signals>=1);
  assert.ok(r.rows.every(x=>Number.isFinite(x.portfolio.totalReturnPct)));
