@@ -1,4 +1,4 @@
-const CACHE='td-stock-scanner-v18';
+const CACHE='td-stock-scanner-v19';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./data/latest.json','./scanner-engine.js','./52week-engine.js','./market-wide-engine.js','./nse-live-universe.js','./live-scanner.js','./fyers-live-monitor.js','./fyers-live-socket.js','./stock-chart.js','./upstox-data.js','./paper-trading-simulator.js'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));
