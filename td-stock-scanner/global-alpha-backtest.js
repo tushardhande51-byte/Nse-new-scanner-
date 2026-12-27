@@ -246,6 +246,34 @@
   }}
   return {startingCapital,costLevels:costs,positionLevels:positions,rows};
  }
+
+ function entryStopCapacityComparison(candlesBySymbol,options){
+  options=options||{};const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75],positions=Array.isArray(options.positionLevels)?options.positionLevels:[5,8],stops=Array.isArray(options.stopLevels)?options.stopLevels:[null,1.5,2,2.5],startingCapital=finite(options.startingCapital)??10000;
+  const symbols=Object.keys(candlesBySymbol||{}),set=new Set();for(const s of symbols)validRows(candlesBySymbol[s]).forEach(r=>set.add(String(r.date)));
+  const dates=Array.from(set).sort();if(dates.length<150)return {status:"INSUFFICIENT_DATA",reason:"At least 150 sessions required.",rows:[]};
+  const first=Math.floor(dates.length*.4),size=Math.floor((dates.length-first)/3);if(size<22)return {status:"INSUFFICIENT_DATA",reason:"Each window needs 22 sessions.",rows:[]};
+  const windows=[],rows=[];for(let w=0;w<3;w++){const a=first+w*size,b=w===2?dates.length-1:first+(w+1)*size-1;windows.push({window:w+1,from:dates[a],to:dates[b],trainingSessions:a,testSessions:b-a+1});}
+  for(const win of windows){
+   const eligible={},sets={A:[],B:[]},excluded=[];
+   for(const symbol of symbols){
+    const c=validRows(candlesBySymbol[symbol]),train=c.filter(r=>r.date<win.from).length,test=c.filter(r=>r.date>=win.from&&r.date<=win.to).length;if(train<60||test<22){excluded.push(symbol);continue;}eligible[symbol]=c;
+    const base=backtest(c,{roundTripCostBps:30,signalStartDate:win.from,signalEndDate:win.to});if(base.status!=="COMPLETE")continue;
+    sets.A.push(...base.horizons[20].trades.map(t=>({...t,symbol})));
+    let nextAllowed=0;for(let i=Math.max(49,c.findIndex(r=>r.date>=win.from));i<c.length-21&&c[i].date<=win.to;i++){
+     if(i<nextAllowed)continue;const prior=c.slice(i-20,i),level=Math.max(...prior.map(r=>Number(r.high))),avg=prior.reduce((a,r)=>a+Number(r.volume),0)/20,vr=avg?Number(c[i].volume)/avg:null;if(!(Number(c[i].close)>level&&vr>=1.5))continue;
+     let confirm=-1;for(let j=i+1;j<=Math.min(i+5,c.length-22);j++){const lo=Number(c[j].low),cl=Number(c[j].close);if(lo>=level*.99&&lo<=level*1.01&&cl>level){confirm=j;break;}}
+     if(confirm<0)continue;const ei=confirm+1,xi=ei+20;if(xi>=c.length||c[xi].date>win.to)continue;const ep=finite(c[ei].open),xp=finite(c[xi].close);if(!(ep>0&&xp>0))continue;
+     sets.B.push({symbol,signalDate:c[confirm].date,breakoutDate:c[i].date,entryDate:c[ei].date,exitDate:c[xi].date,entryPrice:ep,exitPrice:xp,volumeRatio:vr,historicalRankScore:historicalTechnicalRank(c,i,vr),grossReturnPct:(xp/ep-1)*100,netReturnPct:(xp/ep-1)*100-.3,holdingDays:20});nextAllowed=xi;
+    }
+   }
+   for(const method of ["A","B"])for(const maxPositions of positions)for(const costBps of costs)for(const stopAtrMultiple of stops){
+    const opts={startingCapital,maxPositions,selectionMode:"RANKED",startDate:win.from,endDate:win.to,...(stopAtrMultiple?{stopAtrMultiple}:{})},trades=sets[method];
+    const portfolio=simulatePortfolio(eligible,trades,{...opts,roundTripCostBps:costBps}),delivery=costBps===30?simulatePortfolio(eligible,trades,{...opts,costModel:"ZERODHA_DELIVERY"}):null;
+    rows.push({window:win.window,from:win.from,to:win.to,entryMethod:method==="A"?"Breakout → next open":"Breakout → 5D retest → next open",maxPositions,costBps,stopAtrMultiple,signals:trades.length,excludedSymbols:excluded.length,portfolio,zerodhaDeliveryPortfolio:delivery});
+   }
+  }
+  return {status:"COMPLETE",startingCapital,windows,rows,positionLevels:positions,costLevels:costs,stopLevels:stops,methodology:"Entry A: 20-session high breakout close with volume >=1.5x prior 20-session average; enter next open. Entry B: after that breakout, within five sessions require low within +/-1% of breakout level and close above it; enter following open. ATR(14) through confirmation date; stop at entry minus ATR multiple. Gap fills at open, low-touch at stop. Exit after 20 sessions. CNC delivery only; capital resets per chronological window. Technical-only proxy, not full Global Alpha."};
+ }
  function riskManagementComparison(candlesBySymbol,options){
   options=options||{};const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75],maxPositions=Math.floor(finite(options.maxPositions)??5),startingCapital=finite(options.startingCapital)??100000,stopLevels=Array.isArray(options.stopLevels)?options.stopLevels:[null,1.5,2,2.5];
   const universe=runUniverse(candlesBySymbol,{roundTripCostBps:30,startingCapital,maxPositions}),trades=universe.horizons[20].trades,rows=[];
