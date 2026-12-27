@@ -259,7 +259,7 @@
  }
 
  function entryStopCapacityComparison(candlesBySymbol,options){
-  options=options||{};const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75],positions=Array.isArray(options.positionLevels)?options.positionLevels:[5,8],stops=Array.isArray(options.stopLevels)?options.stopLevels:[null,1.5,2,2.5],startingCapital=finite(options.startingCapital)??10000;
+  options=options||{};const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75],positions=Array.isArray(options.positionLevels)?options.positionLevels:[5,8],stops=Array.isArray(options.stopLevels)?options.stopLevels:[null,2.5,3],startingCapital=finite(options.startingCapital)??10000;
   const symbols=Object.keys(candlesBySymbol||{}),set=new Set();for(const s of symbols)validRows(candlesBySymbol[s]).forEach(r=>set.add(String(r.date)));
   const dates=Array.from(set).sort();if(dates.length<150)return {status:"INSUFFICIENT_DATA",reason:"At least 150 sessions required.",rows:[]};
   const first=Math.floor(dates.length*.4),size=Math.floor((dates.length-first)/3);if(size<22)return {status:"INSUFFICIENT_DATA",reason:"Each window needs 22 sessions.",rows:[]};
@@ -286,15 +286,15 @@
   return {status:"COMPLETE",startingCapital,windows,rows,positionLevels:positions,costLevels:costs,stopLevels:stops,methodology:"Entry A: 20-session high breakout close with volume >=1.5x prior 20-session average; enter next open. Entry B: after that breakout, within five sessions require low within +/-1% of breakout level and close above it; enter following open. Maximum two concurrent stocks per sector. If two ATR stop exits occur within any three trading sessions, pause new entries for the next three trading sessions; existing holdings continue under their own exits. ATR(14) through confirmation date; stop at entry minus ATR multiple. Gap fills at open, low-touch at stop. Exit after 20 sessions. CNC delivery only; capital resets per chronological window. Technical-only proxy, not full Global Alpha."};
  }
  function riskManagementComparison(candlesBySymbol,options){
-  options=options||{};const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75],maxPositions=Math.floor(finite(options.maxPositions)??5),startingCapital=finite(options.startingCapital)??100000,stopLevels=Array.isArray(options.stopLevels)?options.stopLevels:[null,1.5,2,2.5];
+  options=options||{};const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75],maxPositions=Math.floor(finite(options.maxPositions)??5),startingCapital=finite(options.startingCapital)??100000,stopLevels=Array.isArray(options.stopLevels)?options.stopLevels:[null,2.5,3];
   const universe=runUniverse(candlesBySymbol,{roundTripCostBps:30,startingCapital,maxPositions}),trades=universe.horizons[20].trades,rows=[];
   for(const costBps of costs)for(const stopAtrMultiple of stopLevels){const portfolio=simulatePortfolio(candlesBySymbol,trades,{roundTripCostBps:costBps,startingCapital,maxPositions,selectionMode:"RANKED",...(stopAtrMultiple?{stopAtrMultiple}:{})});rows.push({costBps,days:20,maxPositions,stopAtrMultiple,portfolio});}
-  return {startingCapital,maxPositions,costLevels:costs,stopLevels,signals:trades.length,rows,methodology:"Method B historical technical ranking; 20-session planned exit. ATR(14) is simple average true range through signal date only. Stop is entry open minus 1.5x/2x/2.5x ATR. If session open gaps below stop, fill at open; otherwise if session low touches stop, fill at stop. Stop checked from entry session onward. Technical-only proxy, not full Global Alpha or live recommendation."};
+  return {startingCapital,maxPositions,costLevels:costs,stopLevels,signals:trades.length,rows,methodology:"Method B historical technical ranking; 20-session planned exit. ATR(14) is simple average true range through signal date only. Stop is entry open minus 2.5x/3x ATR. If session open gaps below stop, fill at open; otherwise if session low touches stop, fill at stop. Stop checked from entry session onward. Technical-only proxy, not full Global Alpha or live recommendation."};
  }
  function outOfSampleValidation(candlesBySymbol,options){
   options=options||{};
   const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75];
-  const stopLevels=Array.isArray(options.stopLevels)?options.stopLevels:[null,1.5,2,2.5];
+  const stopLevels=Array.isArray(options.stopLevels)?options.stopLevels:[null,2.5,3];
   const maxPositions=Math.floor(finite(options.maxPositions)??5);
   const startingCapital=finite(options.startingCapital)??100000;
   const symbols=Object.keys(candlesBySymbol||{}),dateSet=new Set();
@@ -329,7 +329,7 @@
  function walkForwardValidation(candlesBySymbol,options){
   options=options||{};
   const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75];
-  const stopLevels=Array.isArray(options.stopLevels)?options.stopLevels:[null,2.5];
+  const stopLevels=Array.isArray(options.stopLevels)?options.stopLevels:[null,2.5,3];
   const maxPositions=Math.floor(finite(options.maxPositions)??5);
   const startingCapital=finite(options.startingCapital)??100000;
   const symbols=Object.keys(candlesBySymbol||{}),dateSet=new Set();
@@ -375,7 +375,7 @@
   options=options||{};
   const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75];
   const positions=Array.isArray(options.positionLevels)?options.positionLevels:[3,5,8];
-  const stopLevels=Array.isArray(options.stopLevels)?options.stopLevels:[null,2.5];
+  const stopLevels=Array.isArray(options.stopLevels)?options.stopLevels:[null,2.5,3];
   const startingCapital=finite(options.startingCapital)??100000;
   const symbols=Object.keys(candlesBySymbol||{}),dateSet=new Set();
   for(const symbol of symbols)validRows(candlesBySymbol[symbol]).forEach(row=>dateSet.add(String(row.date)));
