@@ -1194,6 +1194,124 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
  #gaPaperSimulator button.chip:not(#gaPaperQueue):not(#gaPaperUpdate):not(#gaPaperReset){background:#edf3f9;color:#314c68}
 }
 
+
+
+/* Premium Global Alpha trading desk refresh */
+.td-globalalpha-page{gap:18px!important;max-width:1180px;margin:0 auto}
+.td-globalalpha-hero{padding:25px 22px!important;border:1px solid #263c56!important;border-radius:22px!important;background:radial-gradient(ellipse at 90% 0%,#173e54 0%,transparent 43%),linear-gradient(135deg,#101e30,#0b1422)!important;box-shadow:0 18px 38px #0005!important}
+.td-globalalpha-hero h3{font-size:clamp(25px,5vw,36px)!important;letter-spacing:-1.2px!important;margin:9px 0!important}
+.td-globalalpha-kicker{font-size:10px!important;letter-spacing:1.7px!important;color:#7edac8!important;font-weight:850}
+.td-globalalpha-source{display:flex!important;flex-wrap:wrap;align-items:center;gap:9px!important;margin-top:16px!important}
+.td-globalalpha-source span{font-size:9px!important;letter-spacing:1px;color:#8097b1}
+.td-globalalpha-source b{font-size:10px!important;padding:7px 10px;border:1px solid #29435d;border-radius:9px;background:#13263a;color:#d9e9f8}
+.td-globalalpha-actions{gap:12px!important}
+.td-globalalpha-bank{border-radius:15px!important;border:1px solid #29415c!important;background:linear-gradient(120deg,#172a40,#101d2d)!important;padding:14px 16px!important}
+.td-globalalpha-workspace{border-radius:17px!important;border:1px solid #284a62!important;background:linear-gradient(115deg,#10283a,#102031)!important;padding:13px!important}
+.td-globalalpha-run{min-height:62px!important;border-radius:13px!important;background:linear-gradient(105deg,#087f78,#0b9c88)!important;box-shadow:0 8px 22px #047f6b35!important}
+.td-globalalpha-status{border-radius:11px!important;padding:11px 14px!important;border:1px solid #2a4057!important;background:#101d2c!important}
+.ga-desk-card{background:linear-gradient(150deg,#111e2e 0%,#0d1725 58%,#101b2a 100%);border:1px solid #2a4059;border-radius:21px;padding:20px;box-shadow:0 18px 40px #0005;color:#eaf2fc;overflow:hidden}
+.ga-desk-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;padding-bottom:17px;border-bottom:1px solid #273b52}
+.ga-desk-eyebrow{font-size:9px;letter-spacing:1.5px;font-weight:850;color:#8ba4be;display:flex;align-items:center;gap:8px}
+.ga-desk-live-dot{width:7px;height:7px;border-radius:50%;background:#42d6a5;box-shadow:0 0 12px #42d6a5}
+.ga-desk-head h3{font-size:23px;letter-spacing:-.6px;margin:7px 0 3px;color:#f5f8ff}
+.ga-desk-head p{margin:0;color:#91a6bd;font-size:11px}
+.ga-desk-state{font-size:9px;font-weight:900;letter-spacing:.8px;border-radius:999px;padding:8px 11px}
+.ga-desk-state.is-live{color:#75e4bf;background:#123c35;border:1px solid #246d5e}
+.ga-desk-state.is-waiting{color:#e8c778;background:#3a301b;border:1px solid #68562b}
+.ga-desk-rulebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid #26394f}
+.ga-desk-rulebar span{font-size:9px;font-weight:900;letter-spacing:1px;color:#7d94ad;margin-right:3px}
+.ga-desk-rulebar b{font-size:9px;font-weight:750;color:#b9cbe0;background:#17283b;border:1px solid #2a4058;border-radius:7px;padding:6px 8px}
+.ga-desk-rulebar i{width:3px;height:3px;border-radius:50%;background:#55708d}
+.ga-desk-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:16px 0}
+.ga-desk-metric{padding:13px 14px;border:1px solid #2a4059;border-radius:14px;background:linear-gradient(145deg,#17283b,#132033);min-width:0}
+.ga-desk-metric>span{display:block;color:#91a7bf;font-size:9px;letter-spacing:.9px;font-weight:850}
+.ga-desk-metric>b{display:block;color:#f4f8ff;font-size:27px;line-height:1.15;margin:7px 0 3px;font-variant-numeric:tabular-nums}
+.ga-desk-metric>b small{font-size:14px;color:#91a7bf}
+.ga-desk-metric>small{font-size:9px;color:#8198b1}
+.ga-desk-metric.metric-green>b{color:#5cdbb0}.ga-desk-metric.metric-amber>b{color:#f0c66e}.ga-desk-metric.metric-blue>b{color:#8bbcff}
+.ga-desk-section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 11px}
+.ga-desk-section-head h4{font-size:15px;color:#f1f6ff;margin:0 0 3px}
+.ga-desk-section-head p{font-size:10px;color:#8da3ba;margin:0}
+.ga-desk-count{font-size:10px;font-weight:850;color:#77dfbb;background:#153a34;border:1px solid #2a6859;padding:7px 10px;border-radius:9px}
+.ga-desk-table-wrap{overflow:auto;border:1px solid #293e55;border-radius:13px}
+.ga-desk-table{width:100%;border-collapse:collapse;min-width:610px;font-size:11px}
+.ga-desk-table th{padding:12px 13px;text-align:left;background:#192b40;color:#8fa8c1;font-size:9px;letter-spacing:.7px;font-weight:900;white-space:nowrap}
+.ga-desk-table td{padding:13px;border-top:1px solid #25394f;color:#d6e2f0;white-space:nowrap}
+.ga-desk-table tbody tr:hover{background:#17283a}
+.ga-desk-rank{display:inline-block;color:#70d9bd;font-size:9px;font-weight:900;background:#153b36;padding:4px 6px;border-radius:6px;margin-right:8px}
+.ga-desk-score{font-weight:900;color:#a7c9ff}
+.ga-desk-empty{display:flex;align-items:center;gap:13px;padding:17px;border:1px solid #2b4058;border-radius:14px;background:linear-gradient(110deg,#15273a,#111e2d)}
+.ga-desk-empty-icon{width:38px;height:38px;display:grid;place-items:center;flex:0 0 38px;border-radius:12px;background:#29311f;color:#edc96f;font-size:22px;font-weight:800}
+.ga-desk-empty b{font-size:12px;color:#f2f6fc}
+.ga-desk-empty p{font-size:10px;color:#9aafc5;margin:4px 0 0;line-height:1.5}
+.ga-desk-cash-badge{margin-left:auto;white-space:nowrap;color:#e4c578;background:#352d1c;border:1px solid #64532c;padding:7px 9px;border-radius:8px;font-size:8px;font-weight:900;letter-spacing:.5px}
+.ga-desk-details{margin-top:12px;border:1px solid #2a4057;border-radius:13px;background:#111e2d;overflow:hidden}
+.ga-desk-details summary{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:14px;color:#d7e5f4;font-size:11px;font-weight:800;cursor:pointer;list-style:none}
+.ga-desk-details summary::-webkit-details-marker{display:none}
+.ga-desk-details summary:after{content:"＋";color:#8ca6c0;font-size:16px}
+.ga-desk-details[open] summary:after{content:"−"}
+.ga-desk-details summary span{margin-left:auto;color:#8ca6bd;font-size:9px;font-weight:600}
+.ga-desk-details .ga-desk-table-wrap{margin:0 9px 9px}
+.ga-desk-empty-cell{text-align:center!important;color:#849bb3!important;padding:20px!important}
+.ga-desk-footnote{display:flex;gap:12px;margin-top:14px;padding:12px;border-radius:11px;background:#0b1522;border:1px solid #26394e}
+.ga-desk-footnote b{font-size:9px;letter-spacing:.7px;color:#e4c477;white-space:nowrap}
+.ga-desk-footnote span{font-size:9px;color:#8ea4ba;line-height:1.6}
+#gaPaperSimulator>.panel{background:linear-gradient(145deg,#111f31,#0d1725)!important;border:1px solid #31506b!important;border-radius:21px!important;padding:20px!important;box-shadow:0 18px 40px #0005!important}
+#gaPaperSimulator .ga-paper-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:16px;border-bottom:1px solid #293e55}
+#gaPaperSimulator .ga-paper-title{font-size:22px!important;letter-spacing:-.7px;color:#f5f8ff}
+#gaPaperSimulator .ga-paper-sub{color:#91a8c0;font-size:10px;margin:5px 0 0}
+#gaPaperSimulator .ga-paper-badge{font-size:9px;letter-spacing:.8px;font-weight:900;color:#74e2c0;background:#123b35;border:1px solid #286d5d;padding:8px 10px;border-radius:999px}
+#gaPaperSimulator .ga-paper-kpis{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;margin:16px 0!important}
+#gaPaperSimulator .ga-paper-kpi{padding:14px!important;border:1px solid #2b435c!important;border-radius:14px!important;background:linear-gradient(145deg,#192c41,#132236)!important;min-width:0}
+#gaPaperSimulator .ga-paper-kpi>span{font-size:9px!important;letter-spacing:.8px;color:#91a9c1!important;font-weight:850}
+#gaPaperSimulator .ga-paper-kpi>b{font-size:23px!important;letter-spacing:-.4px;color:#f4f8ff!important;margin-top:8px!important}
+#gaPaperSimulator .ga-paper-kpi.pnl>b{color:#5ddbb1!important}
+#gaPaperSimulator .ga-paper-kpi.cash>b{color:#8bbcff!important}
+#gaPaperSimulator .ga-paper-kpi.open>b{color:#c6a5ff!important}
+#gaPaperSimulator .ga-paper-actions{display:grid!important;grid-template-columns:1fr;gap:9px!important;margin:14px 0!important}
+#gaPaperSimulator .ga-paper-actions button{min-height:48px!important;border-radius:12px!important;font-size:11px!important;font-weight:850!important;letter-spacing:.1px!important}
+#gaPaperSimulator .ga-paper-actions #gaPaperQueue{background:linear-gradient(110deg,#087d6b,#0b9e80)!important;border:1px solid #1ab18f!important}
+#gaPaperSimulator .ga-paper-actions #gaPaperUpdate{background:linear-gradient(110deg,#164f85,#236db0)!important;border:1px solid #3988cc!important}
+#gaPaperSimulator .ga-paper-actions #gaPaperReset{background:#211e28!important;border:1px solid #55414e!important;color:#e9bbc6!important}
+#gaPaperSimulator #gaPaperStatus{padding:11px 13px!important;border:1px solid #2b425a!important;border-radius:11px!important;background:#0b1725!important;color:#a5b9ce!important;font-size:10px!important;line-height:1.5}
+#gaPaperSimulator .ga-paper-section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:20px 0 10px}
+#gaPaperSimulator .ga-paper-section-title h4{font-size:14px!important;color:#f1f6fc!important;margin:0!important}
+#gaPaperSimulator .ga-paper-section-title span{font-size:9px;color:#8da5be}
+#gaPaperSimulator .ga-paper-table-wrap{overflow:auto;border:1px solid #2b4057;border-radius:13px}
+#gaPaperSimulator .ga-paper-table{min-width:650px;border-collapse:collapse;width:100%;font-size:10px!important}
+#gaPaperSimulator .ga-paper-table th{background:#192c42!important;color:#8fa9c2!important;padding:12px!important;font-size:9px!important;letter-spacing:.6px}
+#gaPaperSimulator .ga-paper-table td{padding:12px!important;border-top:1px solid #263a50!important;color:#d8e4f1!important}
+#gaPaperSimulator .ga-paper-table td b{color:#f3f7ff!important}
+#gaPaperSimulator .ga-paper-empty{padding:18px;text-align:center;color:#8299b2;font-size:10px}
+#gaPaperSimulator .ga-paper-pending{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+#gaPaperSimulator .ga-paper-pending .pill{padding:7px 10px!important;background:#183047!important;border:1px solid #31516d!important;color:#b8d7f5!important}
+#gaPaperSimulator .ga-paper-history{margin-top:12px!important;border:1px solid #2b4158!important;border-radius:13px!important;background:#111e2d!important;overflow:hidden}
+#gaPaperSimulator .ga-paper-history summary{padding:14px!important;color:#dce8f5!important;font-size:11px!important}
+#gaPaperSimulator .ga-paper-note{margin-top:14px!important;padding:12px!important;border:1px solid #263c53!important;border-radius:11px!important;background:#0b1522!important;color:#8ea5bc!important;font-size:9px!important;line-height:1.65}
+.td-globalalpha-page>section.panel:has(#gaBacktestCapital){background:linear-gradient(145deg,#111d2d,#0d1725)!important;border:1px solid #2b4159!important;border-radius:21px!important;padding:20px!important;box-shadow:0 18px 40px #0005!important}
+.td-globalalpha-page>section.panel:has(#gaBacktestCapital)>div:first-child{font-size:21px!important;letter-spacing:-.5px;color:#f3f7fd!important}
+.td-globalalpha-page>section.panel:has(#gaBacktestCapital)>p{font-size:10px!important;line-height:1.6;color:#8fa6bd!important}
+.td-globalalpha-page>section.panel:has(#gaBacktestCapital) .metrics{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}
+.td-globalalpha-page>section.panel:has(#gaBacktestCapital) label{display:block!important;color:#91a8bf!important;font-size:9px!important;letter-spacing:.5px;font-weight:800}
+.td-globalalpha-page>section.panel:has(#gaBacktestCapital) input{width:100%!important;margin-top:7px!important;min-height:46px!important;border-radius:10px!important;background:#0b1725!important;border:1px solid #304963!important;color:#edf5ff!important;padding:10px!important;font-size:15px!important}
+.td-globalalpha-page>section.panel:has(#gaBacktestCapital) #runGlobalAlphaBacktest{min-height:58px!important;border-radius:13px!important}
+@media(min-width:680px){
+ .ga-desk-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #gaPaperSimulator .ga-paper-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #gaPaperSimulator .ga-paper-actions{grid-template-columns:1.2fr 1.2fr .8fr}
+ .td-globalalpha-page>section.panel:has(#gaBacktestCapital) .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:430px){
+ .ga-desk-card,#gaPaperSimulator>.panel,.td-globalalpha-page>section.panel:has(#gaBacktestCapital){padding:14px!important;border-radius:16px!important}
+ .ga-desk-empty{align-items:flex-start;flex-wrap:wrap}
+ .ga-desk-cash-badge{margin-left:51px}
+ .ga-desk-metric{padding:11px!important}
+ .ga-desk-metric>b{font-size:23px!important}
+ #gaPaperSimulator .ga-paper-title{font-size:19px!important}
+ #gaPaperSimulator .ga-paper-kpi>b{font-size:20px!important}
+ .ga-desk-footnote{flex-direction:column;gap:5px}
+}
+
 </style>
 </head>
 <body>
@@ -1617,14 +1735,14 @@ function renderGlobalAlphaDailyPortfolio(saved){
  const money=v=>v===null||v===undefined||!Number.isFinite(Number(v))?"—":"₹"+Number(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
  let history=[];try{history=JSON.parse(localStorage.getItem("tdss_global_alpha_daily_log_v1")||"[]");}catch(ignore){}
  if(!Array.isArray(history))history=[];
- const selection=saved&&saved.strategy==="52W_QUALIFIED_ONLY"&&Array.isArray(saved.rows)?window.TDGlobalAlpha.selectPortfolioCandidates(saved.rows,{maxPositions:5,maxPerSector:2}):{entryCandidates:[],watchCandidates:[],qualifiedCount:0,unfilledSlots:5};
+ const live=!!(saved&&saved.strategy==="52W_QUALIFIED_ONLY"&&Array.isArray(saved.rows));
+ const selection=live?window.TDGlobalAlpha.selectPortfolioCandidates(saved.rows,{maxPositions:5,maxPerSector:2}):{entryCandidates:[],watchCandidates:[],qualifiedCount:0,unfilledSlots:5};
  const picks=selection.entryCandidates||[],watch=selection.watchCandidates||[];
- const rows=picks.map(x=>{const close=Number(x.latestPrice??x.close),atr=Number(x.atrPct),stop=Number.isFinite(close)&&Number.isFinite(atr)?close*(1-2.5*atr/100):null;return '<tr><td><b>#'+x.portfolioRank+' '+esc(x.symbol)+'</b></td><td>'+fmt(x.score)+'</td><td>'+esc(x.sectorIndex||x.sector||"—")+'</td><td>'+money(Number.isFinite(close)?close:null)+'</td><td>'+fmt(atr)+'%</td><td>'+money(stop)+'</td></tr>';}).join("");
- const watchRows=watch.slice(0,10).map(x=>'<tr><td>'+esc(x.symbol)+'</td><td>'+fmt(x.score)+'</td><td>'+esc(String(x.setup||"").replaceAll("_"," "))+'</td><td>'+esc(x.sectorIndex||x.sector||"—")+'</td></tr>').join("");
+ const rows=picks.map(x=>{const close=Number(x.latestPrice??x.close),atr=Number(x.atrPct),stop=Number.isFinite(close)&&Number.isFinite(atr)?close*(1-2.5*atr/100):null;return '<tr><td><span class="ga-desk-rank">#'+x.portfolioRank+'</span><b>'+esc(x.symbol)+'</b></td><td><span class="ga-desk-score">'+fmt(x.score)+'</span></td><td>'+esc(x.sectorIndex||x.sector||"—")+'</td><td>'+money(Number.isFinite(close)?close:null)+'</td><td>'+fmt(atr)+'%</td><td><b>'+money(stop)+'</b></td></tr>';}).join("");
+ const watchRows=watch.slice(0,10).map(x=>'<tr><td><b>'+esc(x.symbol)+'</b></td><td>'+fmt(x.score)+'</td><td>'+esc(String(x.setup||"").replaceAll("_"," "))+'</td><td>'+esc(x.sectorIndex||x.sector||"—")+'</td></tr>').join("");
  const recent=history.slice(-10).reverse().map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+((x.entryCandidates||[]).map(p=>esc(p.symbol)).join(", ")||"No retest entry")+'</td><td>'+((x.entryCandidates||[]).length)+'/5</td></tr>').join("");
- host.innerHTML='<section class="panel" style="padding:12px;border:1px solid #36516b"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b>Daily Global Alpha • 5-position CNC shortlist</b><span class="pill">'+(saved&&saved.strategy==="52W_QUALIFIED_ONLY"?"LIVE SCAN":"WAITING FOR SCAN")+'</span></div><p class="muted">Rule: score ≥70, complete fundamentals/data, positive 3M/6M/12M relative strength, confirmed BREAKOUT_RETEST only, maximum 2 stocks per sector. Daily snapshots are stored on this device for forward validation.</p><div class="metrics"><span>Qualified<b>'+Number(selection.qualifiedCount||0)+'</b></span><span>Retest entries<b>'+picks.length+'/5</b></span><span>Cash slots<b>'+Number(selection.unfilledSlots??5)+'</b></span><span>Saved days<b>'+history.length+'</b></span></div>'+(picks.length?'<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap"><thead><tr><th>Rank / Stock</th><th>Score</th><th>Sector</th><th>Signal close</th><th>ATR%</th><th>Indicative 2.5× ATR stop*</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="muted" style="margin-top:9px"><b>No confirmed retest entry today.</b> Cash mein rehna allowed hai; sirf 5 slots bharne ke liye STRONG_TREND ya fresh breakout ko buy nahi karenge.</p>')+(watch.length?'<details style="margin-top:8px"><summary>Watchlist • fresh breakout / strong trend / pre-breakout ('+watch.length+')</summary><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap"><thead><tr><th>Stock</th><th>Score</th><th>Setup</th><th>Sector</th></tr></thead><tbody>'+watchRows+'</tbody></table></div></details>':'')+'<details style="margin-top:8px"><summary>Forward log • last 10 daily selections ('+history.length+' saved days)</summary><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap"><thead><tr><th>Date</th><th>Selected retest candidates</th><th>Slots</th></tr></thead><tbody>'+(recent||'<tr><td colspan="3">No completed daily snapshot yet.</td></tr>')+'</tbody></table></div></details><p class="muted">*Stop estimate = signal close − 2.5 × ATR(14) estimated from ATR%. Actual entry is next session open; recalculate stop from actual fill. This shortlist is research only; it does not place orders. Historical Global Alpha scores are not backfilled. After enough daily snapshots, forward results can be audited.</p></section>';
+ host.innerHTML='<section class="ga-desk-card ga-daily-desk"><div class="ga-desk-head"><div><div class="ga-desk-eyebrow"><span class="ga-desk-live-dot"></span> TD RESEARCH / DAILY PORTFOLIO</div><h3>Daily CNC Shortlist</h3><p>Global Alpha · 5-position strategy</p></div><span class="ga-desk-state '+(live?"is-live":"is-waiting")+'">'+(live?"SCAN COMPLETE":"WAITING FOR SCAN")+'</span></div><div class="ga-desk-rulebar"><span>ENTRY FILTERS</span><b>Score ≥70</b><i></i><b>Complete data</b><i></i><b>3M / 6M / 12M RS positive</b><i></i><b>Breakout retest only</b><i></i><b>Max 2 / sector</b></div><div class="ga-desk-metrics"><div class="ga-desk-metric"><span>QUALIFIED</span><b>'+Number(selection.qualifiedCount||0)+'</b><small>Complete &amp; strength confirmed</small></div><div class="ga-desk-metric metric-green"><span>RETEST ENTRIES</span><b>'+picks.length+' <small>/ 5</small></b><small>Confirmed entry setups</small></div><div class="ga-desk-metric metric-amber"><span>CASH SLOTS</span><b>'+Number(selection.unfilledSlots??5)+'</b><small>Unfilled by design</small></div><div class="ga-desk-metric metric-blue"><span>SAVED DAYS</span><b>'+history.length+'</b><small>Local forward log</small></div></div>'+(picks.length?'<div class="ga-desk-section-head"><div><h4>Today’s eligible entries</h4><p>Signal close and indicative stop reference</p></div><span class="ga-desk-count">'+picks.length+' / 5</span></div><div class="ga-desk-table-wrap"><table class="ga-desk-table"><thead><tr><th>RANK / SYMBOL</th><th>SCORE</th><th>SECTOR</th><th>SIGNAL CLOSE</th><th>ATR 14</th><th>2.5× ATR STOP*</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="ga-desk-empty"><div class="ga-desk-empty-icon">Ⅱ</div><div><b>'+(live?"No confirmed retest entry today":"Run Global Alpha to generate today’s shortlist")+'</b><p>'+(live?"Cash mein rehna allowed hai. Sirf 5 slots bharne ke liye STRONG_TREND ya fresh breakout ko buy nahi karenge.":"Shortlist tabhi populate hogi jab scan complete ho aur strict entry conditions match karein.")+'</p></div><span class="ga-desk-cash-badge">CASH IS A POSITION</span></div>')+(watch.length?'<details class="ga-desk-details"><summary>Research watchlist <span>'+watch.length+' candidates</span></summary><div class="ga-desk-table-wrap"><table class="ga-desk-table"><thead><tr><th>SYMBOL</th><th>SCORE</th><th>SETUP</th><th>SECTOR</th></tr></thead><tbody>'+watchRows+'</tbody></table></div></details>':'')+'<details class="ga-desk-details"><summary>Forward validation log <span>Last 10 days · '+history.length+' saved</span></summary><div class="ga-desk-table-wrap"><table class="ga-desk-table"><thead><tr><th>DATE</th><th>SELECTED RETEST CANDIDATES</th><th>FILLED SLOTS</th></tr></thead><tbody>'+(recent||'<tr><td colspan="3" class="ga-desk-empty-cell">No daily snapshots saved on this device yet.</td></tr>')+'</tbody></table></div></details><div class="ga-desk-footnote"><b>RISK NOTE</b><span>*Stop estimate = signal close − 2.5 × ATR(14) estimated from ATR%. Actual entry is next session open; recalculate stop from actual fill. Research only; no orders are placed. Historical Global Alpha scores are not backfilled.</span></div></section>';
 }
-
 function renderGlobalAlphaResults(){
  const host=$("#globalAlphaResults");if(!host)return;
  let saved=null;try{saved=JSON.parse(localStorage.getItem("tdss_global_alpha_results_v1")||"null");}catch(e){}
