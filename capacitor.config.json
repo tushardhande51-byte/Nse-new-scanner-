@@ -3,11 +3,11 @@
   "appName": "TD Stock Screener",
   "webDir": "www",
   "server": {
-    "url": "https://td-stock-scanner-git-td-global-alpha-ae2f6d-tushardhande51-byte.vercel.app",
+    "url": "https://td-stock-scanner.vercel.app",
     "cleartext": false,
     "allowNavigation": [
       "*.vercel.app",
-      "td-stock-scanner-git-td-global-alpha-ae2f6d-tushardhande51-byte.vercel.app"
+      "td-stock-scanner.vercel.app"
     ],
     "androidScheme": "https"
   }
