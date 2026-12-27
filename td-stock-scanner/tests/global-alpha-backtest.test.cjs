@@ -107,7 +107,7 @@ test("ATR stop exits on a stop touch using signal-date ATR",()=>{
  const rows=candles(150);rows[71]={...rows[71],low:rows[71].open-20};
  const r=B.backtest(rows,{roundTripCostBps:30}),trade={...r.horizons[20].trades[0],symbol:"AAA"};
  const p=B.simulatePortfolio({AAA:rows},[trade],{startingCapital:100000,maxPositions:1,roundTripCostBps:30,stopAtrMultiple:1.5});
- assert.equal(p.executedTrades,1);assert.equal(p.stopHits,1);assert.equal(p.closedTrades[0].exitReason,"ATR_STOP");assert.equal(p.closedTrades[0].exitDate,trade.entryDate);
+ assert.equal(p.executedTrades,1);assert.equal(p.stopHits,1);assert.equal(p.closedTrades[0].exitReason,"ATR_TRAILING_STOP");assert.equal(p.closedTrades[0].exitDate,trade.entryDate);
 });
 test("risk management comparison evaluates no stop, 2.5x and 3x ATR at all costs",()=>{
  const r=B.riskManagementComparison({AAA:candles(),BBB:candles()},{startingCapital:100000,maxPositions:5});
