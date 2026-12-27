@@ -6,6 +6,7 @@ on:
       - td-stock-scanner-v1
       - td-dual-provider-integration
       - td-global-alpha-preview
+      - td-3x-atr-replacement-backtest
     paths:
       - 'td-stock-scanner/**'
       - 'api/fyers/**'
