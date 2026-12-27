@@ -259,7 +259,7 @@
  }
 
  function entryStopCapacityComparison(candlesBySymbol,options){
-  options=options||{};const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75],positions=Array.isArray(options.positionLevels)?options.positionLevels:[5,8],stops=Array.isArray(options.stopLevels)?options.stopLevels:[null,2.5,3],startingCapital=finite(options.startingCapital)??10000;
+  options=options||{};const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75],positions=Array.isArray(options.positionLevels)?options.positionLevels:[5,8],stops=[null,2.5,3],startingCapital=finite(options.startingCapital)??10000;
   const symbols=Object.keys(candlesBySymbol||{}),set=new Set();for(const s of symbols)validRows(candlesBySymbol[s]).forEach(r=>set.add(String(r.date)));
   const dates=Array.from(set).sort();if(dates.length<150)return {status:"INSUFFICIENT_DATA",reason:"At least 150 sessions required.",rows:[]};
   const first=Math.floor(dates.length*.4),size=Math.floor((dates.length-first)/3);if(size<22)return {status:"INSUFFICIENT_DATA",reason:"Each window needs 22 sessions.",rows:[]};
