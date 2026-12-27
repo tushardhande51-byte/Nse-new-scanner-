@@ -2516,6 +2516,8 @@ function showPage(p,control){
  }else{openModule(p);}
  document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x===control));
 }
+// Expose the real app navigation functions for the Android WebView bridge.
+window.TDNavigation=Object.freeze({openModule,showPage});
 document.querySelectorAll("button[data-filter]").forEach(control=>control.addEventListener("click",()=>{
  filter=control.dataset.filter;
  document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===control));
