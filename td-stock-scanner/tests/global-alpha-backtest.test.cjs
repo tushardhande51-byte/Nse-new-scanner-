@@ -175,3 +175,11 @@ test("portfolio capacity comparison rejects insufficient chronological history",
  assert.equal(r.status,"INSUFFICIENT_DATA");
  assert.equal(r.rows.length,0);
 });
+
+test("Entry A/B comparison enforces only No Stop, 2.5x ATR and 3x ATR even when passed legacy stop levels",()=>{
+ const r=B.entryStopCapacityComparison({AAA:candles(240)},{startingCapital:10000,positionLevels:[5],costLevels:[30],stopLevels:[null,1.5,2,2.5]});
+ assert.equal(r.status,"COMPLETE");
+ assert.deepEqual(r.stopLevels,[null,2.5,3]);
+ assert.deepEqual([...new Set(r.rows.map(x=>x.stopAtrMultiple))].sort((a,b)=>(a??0)-(b??0)),[null,2.5,3]);
+ assert.equal(r.rows.length,18);
+});
