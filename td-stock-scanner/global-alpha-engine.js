@@ -96,5 +96,33 @@
   const setup=breakout?"FRESH_BREAKOUT":retest?"BREAKOUT_RETEST":preBreakout?"PRE_BREAKOUT_WATCHLIST":trend?"STRONG_TREND":"NO_SETUP";
   return {status:hardReject.length?"REJECTED":complete?"COMPLETE":"INCOMPLETE",eligible:complete&&!hardReject.length&&score>=70&&setup!=="PRE_BREAKOUT_WATCHLIST",complete,score,grade,setup,missing,hardReject,reason:missing.length?"Missing data: "+missing.join(", "):null,close,high52,distHigh,volumeRatio,atrPct,baseRange,trend,breakout,retest,recentBreakoutLevel,financialType,fundamentalMetrics:{salesGrowth3y:num(f.salesGrowth3y),profitGrowth3y:num(f.profitGrowth3y),roce:num(f.roce),roe:num(f.roe),debtToEquity:num(f.debtToEquity),fcfPositiveYears:num(f.fcfPositiveYears),operatingMargin:num(f.operatingMargin),profitMargin:num(f.profitMargin),interestCoverage:num(f.interestCoverage)},factors,relativeStrength:{excess3m:e3,excess6m:e6,excess12m:e12},fundamentalChecks:fChecks};
  }
- root.TDGlobalAlpha=Object.freeze({analyze});
+
+ function selectPortfolioCandidates(rows,options){
+  options=options||{};
+  const maxPositions=Math.max(1,Math.min(20,Math.floor(num(options.maxPositions)??5)));
+  const maxPerSector=Math.max(1,Math.min(maxPositions,Math.floor(num(options.maxPerSector)??2)));
+  const candidates=(Array.isArray(rows)?rows:[]).filter(x=>{
+   if(!x||x.complete!==true||x.status!=="COMPLETE"||(Array.isArray(x.hardReject)&&x.hardReject.length)||num(x.score)===null||num(x.score)<70)return false;
+   const rs=x.relativeStrength||{};
+   return ["excess3m","excess6m","excess12m"].every(k=>num(rs[k])!==null&&num(rs[k])>0);
+  }).slice().sort((a,b)=>{
+   const score=(num(b.score)??-1)-(num(a.score)??-1);
+   const rs=x=>{const r=x.relativeStrength||{};return (num(r.excess3m)??-999)+(num(r.excess6m)??-999)+(num(r.excess12m)??-999);};
+   return score||(rs(b)-rs(a))||((num(a.atrPct)??999)-(num(b.atrPct)??999))||String(a.symbol||"").localeCompare(String(b.symbol||""));
+  });
+  const entryPool=candidates.filter(x=>x.eligible===true&&x.setup==="BREAKOUT_RETEST");
+  const entryCandidates=[],sectorCounts={};
+  for(const stock of entryPool){
+   if(entryCandidates.length>=maxPositions)break;
+   const sector=String(stock.sectorIndex||stock.sector||"").trim().toUpperCase()||"UNKNOWN:"+String(stock.symbol||"");
+   if((sectorCounts[sector]||0)>=maxPerSector)continue;
+   sectorCounts[sector]=(sectorCounts[sector]||0)+1;
+   entryCandidates.push({...stock,portfolioRank:entryCandidates.length+1,portfolioSector:sector});
+  }
+  const watchCandidates=candidates.filter(x=>["FRESH_BREAKOUT","STRONG_TREND","PRE_BREAKOUT_WATCHLIST"].includes(x.setup))
+   .slice(0,15).map((x,i)=>({...x,watchRank:i+1}));
+  return {maxPositions,maxPerSector,entryCandidates,watchCandidates,qualifiedCount:candidates.length,readyCount:entryPool.length,unfilledSlots:maxPositions-entryCandidates.length,selectionRule:"Complete, non-rejected Global Alpha score >=70; positive 3m/6m/12m excess relative strength; confirmed BREAKOUT_RETEST entry only; maximum 2 per sector; score then relative strength then lower ATR ranking."};
+ }
+
+ root.TDGlobalAlpha=Object.freeze({analyze,selectPortfolioCandidates});
 })(typeof window!=="undefined"?window:globalThis);
