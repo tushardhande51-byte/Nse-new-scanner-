@@ -147,7 +147,7 @@
    if(stopClusterPauseDays>0&&pos.trade.exitReason==="ATR_STOP"){
     stopExitDayIndices.push(currentDayIndex);
     while(stopExitDayIndices.length&&currentDayIndex-stopExitDayIndices[0]>2)stopExitDayIndices.shift();
-    if(stopExitDayIndices.length>=2&&lastClusterTriggerIndex!==currentDayIndex){pauseUntilIndex=Math.max(pauseUntilIndex,currentDayIndex+stopClusterPauseDays);stopClusterPauses++;lastClusterTriggerIndex=currentDayIndex;}
+    if(stopExitDayIndices.length>=2&&lastClusterTriggerIndex!==currentDayIndex){pauseUntilIndex=Math.max(pauseUntilIndex,currentDayIndex+stopClusterPauseDays+1);stopClusterPauses++;lastClusterTriggerIndex=currentDayIndex;}
    }
    open.delete(symbol);
   }
