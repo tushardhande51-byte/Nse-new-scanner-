@@ -258,7 +258,7 @@
    for(const symbol of symbols){
     const c=validRows(candlesBySymbol[symbol]),train=c.filter(r=>r.date<win.from).length,test=c.filter(r=>r.date>=win.from&&r.date<=win.to).length;if(train<60||test<22){excluded.push(symbol);continue;}eligible[symbol]=c;
     const base=backtest(c,{roundTripCostBps:30,signalStartDate:win.from,signalEndDate:win.to});if(base.status!=="COMPLETE")continue;
-    sets.A.push(...base.horizons[20].trades.map(t=>({...t,symbol})));
+    sets.A.push(...base.horizons[20].trades.map(t=>{const ei=c.findIndex(r=>String(r.date)===String(t.entryDate)),xi=ei+20;if(ei<0||xi>=c.length||String(c[xi].date)>win.to)return null;return {...t,symbol,exitDate:c[xi].date,exitPrice:Number(c[xi].close)};}).filter(Boolean));
     let nextAllowed=0;for(let i=Math.max(49,c.findIndex(r=>r.date>=win.from));i<c.length-21&&c[i].date<=win.to;i++){
      if(i<nextAllowed)continue;const prior=c.slice(i-20,i),level=Math.max(...prior.map(r=>Number(r.high))),avg=prior.reduce((a,r)=>a+Number(r.volume),0)/20,vr=avg?Number(c[i].volume)/avg:null;if(!(Number(c[i].close)>level&&vr>=1.5))continue;
      let confirm=-1;for(let j=i+1;j<=Math.min(i+5,c.length-22);j++){const lo=Number(c[j].low),cl=Number(c[j].close);if(lo>=level*.99&&lo<=level*1.01&&cl>level){confirm=j;break;}}
