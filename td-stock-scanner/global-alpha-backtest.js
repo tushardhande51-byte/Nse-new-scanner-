@@ -130,7 +130,9 @@
   const priceMaps={};
   Object.keys(rowsBySymbol).forEach(symbol=>{priceMaps[symbol]=new Map(rowsBySymbol[symbol].map(r=>[String(r.date),Number(r.close)]));});
   const orderedDates=Array.from(dates).sort().filter(d=>!options.endDate||d<=String(options.endDate)),costRate=costBps/10000;
-  let cash=startingCapital,peak=startingCapital,maxDrawdown=0,skipped=0,skippedCapacity=0,skippedCapital=0,totalCharges=0,totalBuyCharges=0,totalSellCharges=0;
+  const maxPerSector=Math.floor(finite(options.maxPerSector)??0),stopClusterPauseDays=Math.max(0,Math.floor(finite(options.stopClusterPauseDays)??0));
+  let cash=startingCapital,peak=startingCapital,maxDrawdown=0,skipped=0,skippedCapacity=0,skippedCapital=0,skippedSector=0,skippedPaused=0,totalCharges=0,totalBuyCharges=0,totalSellCharges=0,currentDayIndex=-1,pauseUntilIndex=-1,stopClusterPauses=0,lastClusterTriggerIndex=-1;
+  const stopExitDayIndices=[];
   const open=new Map(),closed=[],equityCurve=[];let maxSectorExposurePct=0,maxSectorName="—",sectorExposureSum=0,sectorExposureDays=0;
   const liquidationCost=(pos,mark)=>zerodhaDelivery?zerodhaDeliveryOrderCharges(pos.quantity*mark,"SELL").total:pos.notional*costRate;
   function closePosition(symbol,pos,day,exitPrice){
@@ -142,9 +144,15 @@
    else{cash+=pos.notional+netPnl;totalCharges+=cost;totalSellCharges+=cost;}
    const denominator=zerodhaDelivery?pos.notional+pos.entryCharges:pos.notional;
    closed.push({...pos.trade,quantity:pos.quantity,allocatedCapital:pos.notional,cashInvested:pos.notional+pos.entryCharges,grossPnl,entryCharges:pos.entryCharges,exitCharges:sellFees.total,charges:cost,netPnl,netReturnPct:denominator?netPnl/denominator*100:0,closedDate:day});
+   if(stopClusterPauseDays>0&&pos.trade.exitReason==="ATR_STOP"){
+    stopExitDayIndices.push(currentDayIndex);
+    while(stopExitDayIndices.length&&currentDayIndex-stopExitDayIndices[0]>2)stopExitDayIndices.shift();
+    if(stopExitDayIndices.length>=2&&lastClusterTriggerIndex!==currentDayIndex){pauseUntilIndex=Math.max(pauseUntilIndex,currentDayIndex+stopClusterPauseDays);stopClusterPauses++;lastClusterTriggerIndex=currentDayIndex;}
+   }
    open.delete(symbol);
   }
   for(const day of orderedDates){
+   currentDayIndex++;
    for(const [symbol,pos] of Array.from(open.entries())){
     if(pos.trade.exitDate!==day)continue;
     const exitPrice=finite(pos.trade.exitPrice);
@@ -154,6 +162,9 @@
    for(const trade of entryEvents.get(day)||[]){
     const symbol=String(trade.symbol||"");
     if(!symbol||open.has(symbol))continue;
+    if(stopClusterPauseDays>0&&currentDayIndex<pauseUntilIndex){skipped++;skippedPaused++;continue;}
+    const sector=String(trade.sector||"").trim()||"UNKNOWN:"+symbol;
+    if(maxPerSector>0){const sectorOpen=Array.from(open.entries()).filter(([s,p])=>(String(p.trade.sector||"").trim()||"UNKNOWN:"+s)===sector).length;if(sectorOpen>=maxPerSector){skipped++;skippedSector++;continue;}}
     if(open.size>=maxPositions){skipped++;skippedCapacity++;continue;}
     const currentEquity=cash+Array.from(open.entries()).reduce((sum,[s,p])=>{
      const mark=priceMaps[s].get(day)||p.lastPrice;
@@ -185,7 +196,7 @@
     equity+=pos.quantity*pos.lastPrice-liquidationCost(pos,pos.lastPrice);
    }
    const sectorValues={};let investedValue=0;
-   for(const [symbol,pos] of open.entries()){const value=pos.quantity*pos.lastPrice,sector=String(pos.trade.sector||"Unknown");sectorValues[sector]=(sectorValues[sector]||0)+value;investedValue+=value;}
+   for(const [symbol,pos] of open.entries()){const value=pos.quantity*pos.lastPrice,sector=String(pos.trade.sector||"").trim()||"UNKNOWN:"+symbol;sectorValues[sector]=(sectorValues[sector]||0)+value;investedValue+=value;}
    if(investedValue>0){const topSector=Object.entries(sectorValues).sort((a,b)=>b[1]-a[1])[0];const concentration=topSector?topSector[1]/investedValue*100:0;sectorExposureSum+=concentration;sectorExposureDays++;if(concentration>maxSectorExposurePct){maxSectorExposurePct=concentration;maxSectorName=topSector[0];}}
    peak=Math.max(peak,equity);
    maxDrawdown=Math.max(maxDrawdown,peak>0?(peak-equity)/peak*100:0);
@@ -197,7 +208,7 @@
   const firstDate=orderedDates[0],lastDate=orderedDates[orderedDates.length-1];
   const spanDays=firstDate&&lastDate?Math.max(1,(Date.parse(lastDate+"T00:00:00Z")-Date.parse(firstDate+"T00:00:00Z"))/86400000):0;
   const cagrPct=spanDays>0&&endingEquity>0?(Math.pow(endingEquity/startingCapital,365.25/spanDays)-1)*100:null;
-  return {startingCapital,endingEquity,totalReturnPct,cagrPct,maxDrawdownPct:maxDrawdown,stopAtrMultiple:stopMultiple,stopHits:closed.filter(t=>t.exitReason==="ATR_STOP").length,stopUnavailable:allTrades.filter(t=>t.stopUnavailable).length,executedTrades:closed.length,skippedTrades:skipped,skippedCapacity,skippedCapital,openPositions:open.size,winRatePct:returns.length?returns.filter(x=>x>0).length/returns.length*100:null,avgTradeReturnPct:returns.length?returns.reduce((a,b)=>a+b,0)/returns.length:null,bestTradePct:returns.length?Math.max(...returns):null,worstTradePct:returns.length?Math.min(...returns):null,totalCharges,totalBuyCharges,totalSellCharges,grossRealizedPnl,realizedNetPnl,unrealizedNetPnl,ledgerCharges,ledgerReconciliationError,accountingReconciled:Math.abs(ledgerReconciliationError)<0.02,gapStopExits:gapStopTrades.length,avgGapThroughStopLossPct:gapLossValues.length?gapLossValues.reduce((a,b)=>a+b,0)/gapLossValues.length:null,worstGapThroughStopLossPct:gapLossValues.length?Math.max(...gapLossValues):null,avgMaePct:maeValues.length?maeValues.reduce((a,b)=>a+b,0)/maeValues.length:null,worstMaePct:maeValues.length?Math.max(...maeValues):null,avgMfePct:mfeValues.length?mfeValues.reduce((a,b)=>a+b,0)/mfeValues.length:null,worstMfePct:mfeValues.length?Math.max(...mfeValues):null,maxSectorExposurePct,maxSectorName,avgTopSectorExposurePct:sectorExposureDays?sectorExposureSum/sectorExposureDays:null,sectorTradeBreakdown:Object.values(closed.reduce((acc,t)=>{const sector=String(t.sector||"Unknown"),item=acc[sector]||(acc[sector]={sector,trades:0,netPnl:0,stopExits:0});item.trades++;item.netPnl+=finite(t.netPnl)??0;if(t.exitReason==="ATR_STOP")item.stopExits++;return acc;},{})).sort((a,b)=>b.netPnl-a.netPnl),costModel:zerodhaDelivery?"ZERODHA_DELIVERY_ESTIMATE":"ROUND_TRIP_BPS_ESTIMATE",equityCurve,closedTrades:closed};
+  return {startingCapital,endingEquity,totalReturnPct,cagrPct,maxDrawdownPct:maxDrawdown,stopAtrMultiple:stopMultiple,stopHits:closed.filter(t=>t.exitReason==="ATR_STOP").length,stopUnavailable:allTrades.filter(t=>t.stopUnavailable).length,executedTrades:closed.length,skippedTrades:skipped,skippedCapacity,skippedCapital,skippedSector,skippedPaused,stopClusterPauses,maxPerSector:maxPerSector||null,stopClusterPauseDays:stopClusterPauseDays||null,openPositions:open.size,winRatePct:returns.length?returns.filter(x=>x>0).length/returns.length*100:null,avgTradeReturnPct:returns.length?returns.reduce((a,b)=>a+b,0)/returns.length:null,bestTradePct:returns.length?Math.max(...returns):null,worstTradePct:returns.length?Math.min(...returns):null,totalCharges,totalBuyCharges,totalSellCharges,grossRealizedPnl,realizedNetPnl,unrealizedNetPnl,ledgerCharges,ledgerReconciliationError,accountingReconciled:Math.abs(ledgerReconciliationError)<0.02,gapStopExits:gapStopTrades.length,avgGapThroughStopLossPct:gapLossValues.length?gapLossValues.reduce((a,b)=>a+b,0)/gapLossValues.length:null,worstGapThroughStopLossPct:gapLossValues.length?Math.max(...gapLossValues):null,avgMaePct:maeValues.length?maeValues.reduce((a,b)=>a+b,0)/maeValues.length:null,worstMaePct:maeValues.length?Math.max(...maeValues):null,avgMfePct:mfeValues.length?mfeValues.reduce((a,b)=>a+b,0)/mfeValues.length:null,worstMfePct:mfeValues.length?Math.max(...mfeValues):null,maxSectorExposurePct,maxSectorName,avgTopSectorExposurePct:sectorExposureDays?sectorExposureSum/sectorExposureDays:null,sectorTradeBreakdown:Object.values(closed.reduce((acc,t)=>{const sector=String(t.sector||"Unknown"),item=acc[sector]||(acc[sector]={sector,trades:0,netPnl:0,stopExits:0});item.trades++;item.netPnl+=finite(t.netPnl)??0;if(t.exitReason==="ATR_STOP")item.stopExits++;return acc;},{})).sort((a,b)=>b.netPnl-a.netPnl),costModel:zerodhaDelivery?"ZERODHA_DELIVERY_ESTIMATE":"ROUND_TRIP_BPS_ESTIMATE",equityCurve,closedTrades:closed};
  }
  function runUniverse(candlesBySymbol,options){
   options=options||{};
@@ -258,21 +269,21 @@
    for(const symbol of symbols){
     const c=validRows(candlesBySymbol[symbol]),train=c.filter(r=>r.date<win.from).length,test=c.filter(r=>r.date>=win.from&&r.date<=win.to).length;if(train<60||test<22){excluded.push(symbol);continue;}eligible[symbol]=c;
     const base=backtest(c,{roundTripCostBps:30,signalStartDate:win.from,signalEndDate:win.to});if(base.status!=="COMPLETE")continue;
-    sets.A.push(...base.horizons[20].trades.map(t=>{const ei=c.findIndex(r=>String(r.date)===String(t.entryDate)),xi=ei+20;if(ei<0||xi>=c.length||String(c[xi].date)>win.to)return null;return {...t,symbol,exitDate:c[xi].date,exitPrice:Number(c[xi].close)};}).filter(Boolean));
+    sets.A.push(...base.horizons[20].trades.map(t=>{const ei=c.findIndex(r=>String(r.date)===String(t.entryDate)),xi=ei+20;if(ei<0||xi>=c.length||String(c[xi].date)>win.to)return null;return {...t,symbol,sector:String(options.sectorBySymbol&&options.sectorBySymbol[symbol]||"UNKNOWN:"+symbol),exitDate:c[xi].date,exitPrice:Number(c[xi].close)};}).filter(Boolean));
     let nextAllowed=0;for(let i=Math.max(49,c.findIndex(r=>r.date>=win.from));i<c.length-21&&c[i].date<=win.to;i++){
      if(i<nextAllowed)continue;const prior=c.slice(i-20,i),level=Math.max(...prior.map(r=>Number(r.high))),avg=prior.reduce((a,r)=>a+Number(r.volume),0)/20,vr=avg?Number(c[i].volume)/avg:null;if(!(Number(c[i].close)>level&&vr>=1.5))continue;
      let confirm=-1;for(let j=i+1;j<=Math.min(i+5,c.length-22);j++){const lo=Number(c[j].low),cl=Number(c[j].close);if(lo>=level*.99&&lo<=level*1.01&&cl>level){confirm=j;break;}}
      if(confirm<0)continue;const ei=confirm+1,xi=ei+20;if(xi>=c.length||c[xi].date>win.to)continue;const ep=finite(c[ei].open),xp=finite(c[xi].close);if(!(ep>0&&xp>0))continue;
-     sets.B.push({symbol,signalDate:c[confirm].date,breakoutDate:c[i].date,entryDate:c[ei].date,exitDate:c[xi].date,entryPrice:ep,exitPrice:xp,volumeRatio:vr,historicalRankScore:historicalTechnicalRank(c,i,vr),grossReturnPct:(xp/ep-1)*100,netReturnPct:(xp/ep-1)*100-.3,holdingDays:20});nextAllowed=xi;
+     sets.B.push({symbol,sector:String(options.sectorBySymbol&&options.sectorBySymbol[symbol]||"UNKNOWN:"+symbol),signalDate:c[confirm].date,breakoutDate:c[i].date,entryDate:c[ei].date,exitDate:c[xi].date,entryPrice:ep,exitPrice:xp,volumeRatio:vr,historicalRankScore:historicalTechnicalRank(c,i,vr),grossReturnPct:(xp/ep-1)*100,netReturnPct:(xp/ep-1)*100-.3,holdingDays:20});nextAllowed=xi;
     }
    }
    for(const method of ["A","B"])for(const maxPositions of positions)for(const costBps of costs)for(const stopAtrMultiple of stops){
-    const opts={startingCapital,maxPositions,selectionMode:"RANKED",startDate:win.from,endDate:win.to,...(stopAtrMultiple?{stopAtrMultiple}:{})},trades=sets[method];
+    const opts={startingCapital,maxPositions,maxPerSector:Math.floor(finite(options.maxPerSector)??2),stopClusterPauseDays:Math.floor(finite(options.stopClusterPauseDays)??3),selectionMode:"RANKED",startDate:win.from,endDate:win.to,...(stopAtrMultiple?{stopAtrMultiple}:{})},trades=sets[method];
     const portfolio=simulatePortfolio(eligible,trades,{...opts,roundTripCostBps:costBps}),delivery=costBps===30?simulatePortfolio(eligible,trades,{...opts,costModel:"ZERODHA_DELIVERY"}):null;
     rows.push({window:win.window,from:win.from,to:win.to,entryMethod:method==="A"?"Breakout → next open":"Breakout → 5D retest → next open",maxPositions,costBps,stopAtrMultiple,signals:trades.length,excludedSymbols:excluded.length,portfolio,zerodhaDeliveryPortfolio:delivery});
    }
   }
-  return {status:"COMPLETE",startingCapital,windows,rows,positionLevels:positions,costLevels:costs,stopLevels:stops,methodology:"Entry A: 20-session high breakout close with volume >=1.5x prior 20-session average; enter next open. Entry B: after that breakout, within five sessions require low within +/-1% of breakout level and close above it; enter following open. ATR(14) through confirmation date; stop at entry minus ATR multiple. Gap fills at open, low-touch at stop. Exit after 20 sessions. CNC delivery only; capital resets per chronological window. Technical-only proxy, not full Global Alpha."};
+  return {status:"COMPLETE",startingCapital,windows,rows,positionLevels:positions,costLevels:costs,stopLevels:stops,methodology:"Entry A: 20-session high breakout close with volume >=1.5x prior 20-session average; enter next open. Entry B: after that breakout, within five sessions require low within +/-1% of breakout level and close above it; enter following open. Maximum two concurrent stocks per sector. If two ATR stop exits occur within any three trading sessions, pause new entries for the next three trading sessions; existing holdings continue under their own exits. ATR(14) through confirmation date; stop at entry minus ATR multiple. Gap fills at open, low-touch at stop. Exit after 20 sessions. CNC delivery only; capital resets per chronological window. Technical-only proxy, not full Global Alpha."};
  }
  function riskManagementComparison(candlesBySymbol,options){
   options=options||{};const costs=Array.isArray(options.costLevels)?options.costLevels:[30,50,75],maxPositions=Math.floor(finite(options.maxPositions)??5),startingCapital=finite(options.startingCapital)??100000,stopLevels=Array.isArray(options.stopLevels)?options.stopLevels:[null,1.5,2,2.5];
