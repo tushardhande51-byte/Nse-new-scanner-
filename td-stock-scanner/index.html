@@ -1414,7 +1414,63 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
 .ga-paper-ticket form>button,.ga-ticket-hint{grid-column:1/-1}
 .ga-ticket-hint{font-size:10px;color:#9cb2cc;line-height:1.5}
 .ga-paper-ticket [hidden]{display:none!important}
-</style></head>
+</style><style id="td-paper-mobile-layout-v21">
+/* Manual Paper Trading: mobile-first, contained layout and readable contrast */
+#gaPaperSimulator{width:100%;max-width:100%;min-width:0;overflow:hidden}
+#gaPaperSimulator .ga-paper-accordion{width:100%;max-width:100%;min-width:0}
+#gaPaperSimulator>.panel{width:100%;max-width:100%;min-width:0;overflow:hidden;background:linear-gradient(150deg,#14263b 0%,#101c2d 58%,#102b35 100%)!important;border-color:#315a70!important}
+#gaPaperSimulator .ga-paper-head{align-items:center;flex-wrap:wrap;border-color:#31516a}
+#gaPaperSimulator .ga-paper-title{font-size:clamp(20px,5vw,25px)!important;line-height:1.2;font-weight:850}
+#gaPaperSimulator .ga-paper-sub{font-size:13px!important;line-height:1.5;color:#b5c8dc!important}
+#gaPaperSimulator .ga-paper-badge{font-size:10px!important;color:#9af0d7!important;background:#123e39!important;border-color:#287c6d!important}
+#gaPaperSimulator .ga-paper-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+#gaPaperSimulator .ga-paper-kpi{min-width:0;padding:12px!important;background:linear-gradient(145deg,#1b344c,#142a40)!important;border-color:#345671!important}
+#gaPaperSimulator .ga-paper-kpi>span{font-size:10px!important;letter-spacing:.45px;color:#c1d2e4!important;line-height:1.35}
+#gaPaperSimulator .ga-paper-kpi>b{display:block;max-width:100%;overflow-wrap:anywhere;font-size:clamp(16px,4.8vw,22px)!important;line-height:1.25;letter-spacing:-.35px!important}
+#gaPaperSimulator .ga-paper-kpi.pnl>b{color:#70e6bd!important}
+#gaPaperSimulator .ga-paper-kpi.cash>b{color:#9bcaff!important}
+#gaPaperSimulator .ga-paper-kpi.open>b{color:#d0b8ff!important}
+#gaPaperSimulator .ga-paper-actions button{font-size:13px!important;min-height:46px!important}
+#gaPaperSimulator #gaPaperStatus{font-size:12px!important;color:#c5d5e5!important;background:#0d2030!important;border-color:#34546b!important}
+#gaPaperSimulator .ga-paper-section-title{align-items:flex-start;flex-wrap:wrap}
+#gaPaperSimulator .ga-paper-section-title h4{font-size:16px!important;color:#f4f8ff!important}
+#gaPaperSimulator .ga-paper-section-title span{font-size:11px!important;color:#9fc6e4!important;font-weight:800}
+#gaPaperSimulator .ga-paper-table-wrap{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;border-color:#36536b!important;background:#0d1a29}
+#gaPaperSimulator .ga-paper-table{width:max-content;min-width:610px;border-collapse:separate;border-spacing:0;font-size:12px!important}
+#gaPaperSimulator .ga-paper-table th{font-size:11px!important;color:#c5d9ed!important;background:#1b3851!important;padding:13px 12px!important;white-space:nowrap}
+#gaPaperSimulator .ga-paper-table td{font-size:13px!important;line-height:1.4;padding:12px!important;color:#e4edf7!important;vertical-align:middle}
+#gaPaperSimulator .ga-paper-table td:first-child{min-width:150px;max-width:190px;white-space:normal}
+#gaPaperSimulator .ga-paper-table td:first-child b{display:block;font-size:14px!important;line-height:1.35;color:#8ed8ff!important;overflow-wrap:anywhere}
+#gaPaperSimulator .ga-paper-table td:first-child small{display:block;margin-top:4px;font-size:11px!important;line-height:1.35;color:#d1deeb!important;white-space:normal;overflow-wrap:anywhere}
+#gaPaperSimulator .ga-paper-table td button{font-size:12px!important;font-weight:800;min-height:36px;padding:8px 12px!important;margin:2px;border-radius:9px!important}
+#gaPaperSimulator .ga-paper-table td button[data-buy],#gaPaperSimulator .ga-paper-table td button[data-sell]{background:linear-gradient(120deg,#087f70,#0c9c83)!important;border:1px solid #2ac5a5!important;color:#fff!important}
+#gaPaperSimulator .ga-paper-table td button[data-remove]{background:#382638!important;border:1px solid #754b65!important;color:#ffd0dc!important}
+#gaPaperSimulator .ga-paper-empty{font-size:12px!important;line-height:1.55;color:#b4c7da!important}
+#gaPaperSimulator .ga-paper-history summary{font-size:13px!important;color:#e7f1fc!important}
+#gaPaperSimulator .ga-paper-note{font-size:11px!important;color:#b4c8dc!important;background:#0d1c2a!important;border-color:#304c62!important}
+#gaPaperSimulator .ga-paper-ticket{max-width:100%;overflow:hidden}
+#gaPaperSimulator .ga-ticket-head b{font-size:15px!important;color:#f4f8ff}
+#gaPaperSimulator .ga-paper-ticket label{font-size:12px!important;color:#c3d5e7}
+#gaPaperSimulator .ga-paper-ticket input,#gaPaperSimulator .ga-paper-ticket select{max-width:100%;font-size:16px!important}
+@media(max-width:430px){
+ #gaPaperSimulator>.panel{padding:13px!important}
+ #gaPaperSimulator .ga-paper-head{gap:9px}
+ #gaPaperSimulator .ga-paper-kpi{padding:10px!important}
+ #gaPaperSimulator .ga-paper-table{min-width:590px}
+ #gaPaperSimulator .ga-paper-table td:first-child{min-width:145px;max-width:165px}
+}
+@media(max-width:350px){
+ #gaPaperSimulator .ga-paper-title{font-size:19px!important}
+ #gaPaperSimulator .ga-paper-kpi>span{font-size:9px!important}
+ #gaPaperSimulator .ga-paper-kpi>b{font-size:15px!important}
+ #gaPaperSimulator .ga-paper-table{min-width:570px}
+}
+@media(min-width:680px){
+ #gaPaperSimulator .ga-paper-table{width:100%;min-width:0}
+ #gaPaperSimulator .ga-paper-table td:first-child{min-width:180px}
+}
+</style>
+</head>
 <body>
 <header class="app-header">
   <div class="header-row">
