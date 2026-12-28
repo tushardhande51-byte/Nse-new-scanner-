@@ -9,7 +9,7 @@ async function limit(key,max,ttl){const n=Number(await redis(["INCR",key]));if(n
 async function sendOtp(req,res){
  if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
  const body=typeof req.body==="string"?JSON.parse(req.body):(req.body||{}),email=String(body.email||"").trim().toLowerCase();
- if(email.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return res.status(400).json({error:"Valid email address enter karein."});
+ if(email.length>254||!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email))return res.status(400).json({error:"Valid email address enter karein."});
  if(!process.env.RESEND_API_KEY)return res.status(503).json({error:"Email service is not configured on this Preview deployment."});
  const ip=String(req.headers["x-forwarded-for"]||"unknown").split(",")[0].trim().slice(0,64),id=hash(email);
  try{
@@ -25,7 +25,7 @@ async function sendOtp(req,res){
 async function verifyOtp(req,res){
  if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
  const body=typeof req.body==="string"?JSON.parse(req.body):(req.body||{}),email=String(body.email||"").trim().toLowerCase(),otp=String(body.otp||"").trim();
- if(email.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||!/^\\d{6}$/.test(otp))return res.status(400).json({error:"Email aur 6-digit OTP sahi enter karein."});
+ if(email.length>254||!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)||!/^\d{6}$/.test(otp))return res.status(400).json({error:"Email aur 6-digit OTP sahi enter karein."});
  try{
   const id=hash(email),attemptKey="td:auth:attempts:"+id,n=Number(await redis(["INCR",attemptKey]));if(n===1)await redis(["EXPIRE",attemptKey,OTP_TTL]);if(n>5)return res.status(429).json({error:"Too many incorrect attempts. Naya OTP mangwayein."});
   const stored=await redis(["GET","td:auth:otp:"+id]);if(!stored)return res.status(400).json({error:"OTP expire ho gaya. Naya OTP mangwayein."});
