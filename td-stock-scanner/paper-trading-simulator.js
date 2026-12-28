@@ -46,7 +46,7 @@ host.querySelector("#gaPaperReset").addEventListener("click",()=>{if(!root.confi
 host.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>ticket(b.dataset.buy,"BUY")));
 host.querySelectorAll("[data-sell]").forEach(b=>b.addEventListener("click",()=>ticket(b.dataset.sell,"SELL")));
 host.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{const st=read();st.watchlist=st.watchlist.filter(x=>x.symbol!==b.dataset.remove);save(st);render();}));
-ensureTicketHost();const portfolioHost=$("tdPortfolioView");if(portfolioHost)renderPortfolioView();
+ensureTicketHost();const portfolioHost=$("tdPortfolioView");if(portfolioHost)renderPortfolioView();if(typeof root.TDUpdateDashboardPositionPnl==="function")root.TDUpdateDashboardPositionPnl();
 }
 function mount(){render();startAutoQuotes();refreshPendingMetrics();const body=$("moduleBody");if(body&&!body.dataset.manualPaperObserver){body.dataset.manualPaperObserver="1";new MutationObserver(records=>{const host=$("gaPaperSimulator");if(!host)return;if(records.some(r=>!host.contains(r.target)&&r.target!==host))render();}).observe(body,{childList:true,subtree:true});}}
 root.TDPaperSimulator=Object.freeze({addCandidate,summary:read,refreshQuotes,renderPortfolioView,reset:()=>save(blank()),constants:{capital:CAPITAL,maxPositions:MAX,costBps:COST_BPS}});
