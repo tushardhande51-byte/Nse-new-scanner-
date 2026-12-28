@@ -7,6 +7,8 @@
 <title>TD Stock Scanner</title>
 <script>
 (function(){
+  document.documentElement.classList.add("td-auth-pending");
+  const authStyle=document.createElement("style");authStyle.textContent="html.td-auth-pending body>header,html.td-auth-pending body>main,html.td-auth-pending body>footer,html.td-auth-pending body>nav{visibility:hidden!important}";document.head.appendChild(authStyle);
   const params=new URLSearchParams(location.search);
   window.TD_BACKGROUND_RUNTIME=params.get("td_background")==="1";
   if(window.TD_BACKGROUND_RUNTIME){
@@ -3100,7 +3102,8 @@ window.handleUpstoxHandoff=async function(code,apiOrigin){
  try{
   if(!/^[a-f0-9]{64}$/.test(String(code||"")))throw new Error("Invalid Upstox return link");
   let apiBase=(window.location.hostname==="localhost"||window.location.hostname==="127.0.0.1")?"https://td-stock-scanner-git-td-global-alpha-ae2f6d-tushardhande51-byte.vercel.app":window.location.origin;try{const candidate=new URL(String(apiOrigin||""));if(candidate.protocol==="https:"&&/^td-stock-scanner(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(candidate.hostname))apiBase=candidate.origin;}catch(e){}
-  const response=await fetch(apiBase+"/api/upstox/app-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})});
+  const authToken=String(localStorage.getItem("tdss_auth_token_v1")||"");if(!/^[a-f0-9]{64}$/.test(authToken))throw new Error("TD email login required before Upstox connection.");
+  const response=await fetch(apiBase+"/api/upstox/app-session",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authToken},body:JSON.stringify({code})});
   const data=await response.json();
   if(!response.ok||!data.ok||!/^[a-f0-9]{64}$/.test(String(data.session||"")))throw new Error(data.error||"Secure Upstox connection failed");
   localStorage.setItem("tdss_upstox_app_session_v1",data.session);
@@ -3287,5 +3290,5 @@ window.addEventListener("td-upstox-connected",()=>{updateFyersConnectionIndicato
 window.addEventListener("td-upstox-data-ready",()=>{refreshIndexQuotes();});
 startHomeMarketLive();
 window.addEventListener("popstate",()=>{if(page!=="dashboard"){page="dashboard";$("#module").classList.add("hidden");$("#dashboard").classList.remove("hidden");startHomeMarketLive();}});
-</script><script src="./upstox-data.js?v=oauth2"></script><script>document.addEventListener("DOMContentLoaded",()=>setTimeout(()=>window.TDUpdateDashboardPositionPnl?.(),0));</script></body></html>
+</script><script src="./upstox-data.js?v=oauth2"></script><script src="./auth.js?v=email-otp-1"></script><script>document.addEventListener("DOMContentLoaded",()=>setTimeout(()=>window.TDUpdateDashboardPositionPnl?.(),0));</script></body></html>
 
