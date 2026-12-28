@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const TOKEN_KEY="tdss_auth_token_v1",EMAIL_KEY="tdss_auth_email_v1",API="/api/auth/";
+const TOKEN_KEY="tdss_auth_token_v1",EMAIL_KEY="tdss_auth_email_v1";\nconst host=String(location.hostname||"").toLowerCase();\nconst remote=!!(/^https?:$/.test(location.protocol)&&host!=="localhost"&&host!=="127.0.0.1");\nconst API_BASE=remote?location.origin:"https://td-stock-scanner-git-td-global-alpha-ae2f6d-tushardhande51-byte.vercel.app";\nconst API=API_BASE+"/api/auth/";
 const el=(tag,attrs,content)=>{const n=document.createElement(tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,v));if(content!=null)n.textContent=content;return n;};
 function clearOtherUserData(previous,next){if(!previous||previous===next)return;Object.keys(localStorage).filter(k=>k.startsWith("tdss_")&&k!==TOKEN_KEY&&k!==EMAIL_KEY).forEach(k=>localStorage.removeItem(k));}
 function ui(){
