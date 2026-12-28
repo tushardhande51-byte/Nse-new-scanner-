@@ -108,6 +108,12 @@
     const payload=await request({action:"quotes",instrument_key:requested.join(",")});
     const raw=payload&&payload.data&&typeof payload.data==="object"?payload.data:{};
     const normalized={};
+    // Resolve exchange-symbol response keys even when Upstox omits instrument_token.
+    const master=await instrumentMaster();
+    const requestedBySymbol=Object.create(null);
+    Object.entries(master.bySymbol||{}).forEach(([symbol,item])=>{
+      if(item&&item.instrument_key)requestedBySymbol[symbol]=String(item.instrument_key);
+    });
     Object.keys(raw).forEach(key=>{
       const q=raw[key]||{},last=Number(q.last_price??q.ltp??q.lp),previous=Number(q.cp??q.close_price);
       const quote={lp:Number.isFinite(last)&&last>0?last:null,ltp:Number.isFinite(last)&&last>0?last:null,
@@ -121,6 +127,9 @@
       normalized[key]=quote;
       const token=quote.instrument_token.trim();
       if(token)normalized[token]=quote;
+      const responseSymbol=key.includes(":")?key.slice(key.indexOf(":")+1).trim().toUpperCase():"";
+      const symbolInstrumentKey=responseSymbol?requestedBySymbol[responseSymbol]:"";
+      if(symbolInstrumentKey&&requested.includes(symbolInstrumentKey))normalized[symbolInstrumentKey]=quote;
       requested.forEach(requestedKey=>{
         if(token===requestedKey||key===requestedKey)normalized[requestedKey]=quote;
       });
