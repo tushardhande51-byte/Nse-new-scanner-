@@ -30,7 +30,7 @@ function start(){
  if(oldToken){request("me",null,oldToken).then(d=>unlock(oldToken,d.email)).catch(()=>{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(EMAIL_KEY);message("Session expire ho gaya. Email se dobara login karein.");document.documentElement.classList.remove("td-auth-pending");});}
  else document.documentElement.classList.remove("td-auth-pending");
  x.send.addEventListener("click",async()=>{const email=x.email.value.trim().toLowerCase();if(!email)return message("Pehle email address enter karein.");x.send.disabled=true;message("OTP bheja ja raha hai…");try{const d=await request("send-otp",{email});sentEmail=email;x.otp.hidden=false;x.verify.hidden=false;message(d.message||"OTP bhej diya gaya.");}catch(e){message(e.message);}finally{x.send.disabled=false;}});
- x.verify.addEventListener("click",async()=>{const email=(sentEmail||x.email.value).trim().toLowerCase(),otp=x.otp.value.trim();if(!/^\\d{6}$/.test(otp))return message("6-digit OTP enter karein.");x.verify.disabled=true;message("OTP verify ho raha hai…");try{const d=await request("verify-otp",{email,otp});unlock(d.token,d.email);}catch(e){message(e.message);}finally{x.verify.disabled=false;}});
+ x.verify.addEventListener("click",async()=>{const email=(sentEmail||x.email.value).trim().toLowerCase(),otp=x.otp.value.trim();if(!/^\d{6}$/.test(otp))return message("6-digit OTP enter karein.");x.verify.disabled=true;message("OTP verify ho raha hai…");try{const d=await request("verify-otp",{email,otp});unlock(d.token,d.email);}catch(e){message(e.message);}finally{x.verify.disabled=false;}});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 })();
