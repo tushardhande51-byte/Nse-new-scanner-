@@ -3,7 +3,7 @@ module.exports = async function handler(req, res) {
   if (origin === "https://localhost" || origin === "http://localhost" || origin === "capacitor://localhost") {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
-    res.setHeader("Access-Control-Allow-Headers", "X-TD-Fyers-Session, X-TD-Upstox-Key, X-TD-Upstox-Session");
+    res.setHeader("Access-Control-Allow-Headers", "X-TD-Fyers-Session, X-TD-Upstox-Key, X-TD-Upstox-Session, Authorization");
     res.setHeader("Access-Control-Allow-Credentials", "true");
     res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
   }
@@ -13,16 +13,14 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
   if (String(req.query.provider || "").toLowerCase() === "upstox") {
-    const redisUrl=process.env.KV_REST_API_URL, redisToken=process.env.KV_REST_API_TOKEN;
+    const {getUser,redis}=require("../../lib/td-auth");
     const appSession=String(req.headers["x-td-upstox-session"]||"");
-    if(!redisUrl||!redisToken) return res.status(503).json({error:"Upstox secure session storage is not configured."});
-    if(!/^[a-f0-9]{64}$/.test(appSession)) return res.status(401).json({error:"Connect Upstox from TD Stock Screener first."});
-    const redisGet=async key=>{const r=await fetch(redisUrl,{method:"POST",headers:{Authorization:"Bearer "+redisToken,"Content-Type":"application/json"},body:JSON.stringify(["GET",key]),signal:AbortSignal.timeout(10000)});const j=await r.json();if(!r.ok||j.error)throw new Error("Secure session lookup failed");return j.result;};
-    try {
-      const sessionId=await redisGet("td:upstox:app_session:"+appSession);
-      if(!/^[a-f0-9]{64}$/.test(String(sessionId||""))) return res.status(401).json({error:"Upstox app session expired. Connect again."});
-      const upstoxToken=await redisGet("td:upstox:session:"+sessionId);
-      if(!upstoxToken) return res.status(401).json({error:"Upstox access token expired. Login again."});
+    if(!/^[a-f0-9]{64}$/.test(appSession))return res.status(401).json({error:"Connect Upstox securely first."});
+    try{
+      const user=await getUser(req);if(!user)return res.status(401).json({error:"TD login required."});
+      const raw=await redis(["GET","td:upstox:app_session:"+appSession]);if(!raw)return res.status(401).json({error:"Upstox app session expired. Connect again."});
+      const record=JSON.parse(raw);if(record.userKey!==user.userKey)return res.status(403).json({error:"This Upstox session belongs to another TD account."});
+      const upstoxToken=await redis(["GET","td:upstox:session:"+record.sessionId]);if(!upstoxToken)return res.status(401).json({error:"Upstox access token expired. Login again."});
       const keys=String(req.query.instrument_key||"").split(",").map(x=>x.trim()).filter(Boolean);
       if(!keys.length||keys.length>500||keys.some(x=>!/^(?:NSE_EQ\|[A-Z0-9]+|NSE_INDEX\|[A-Za-z0-9 .&_-]+|BSE_INDEX\|[A-Za-z0-9 .&_-]+)$/.test(x)))return res.status(400).json({error:"Provide 1-500 valid Upstox NSE equity or NSE/BSE index instrument keys."});
       const url="https://api.upstox.com/v3/market-quote/ltp?instrument_key="+encodeURIComponent(keys.join(","));
