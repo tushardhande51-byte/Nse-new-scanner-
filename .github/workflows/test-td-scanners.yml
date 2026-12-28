@@ -7,6 +7,7 @@ on:
       - td-dual-provider-integration
       - td-global-alpha-preview
       - td-3x-atr-replacement-backtest
+      - td-portfolio-nav-paper-holdings
     paths:
       - 'td-stock-scanner/**'
       - 'api/fyers/**'
