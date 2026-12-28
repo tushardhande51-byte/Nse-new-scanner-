@@ -9,7 +9,7 @@ test("Upstox V3 quote response maps exchange-symbol key back to requested NSE in
   const window = {
     location: { protocol: "https:", hostname: "scanner.example" },
     localStorage: {
-      getItem(key) { return key === "tdss_upstox_app_session_v1" ? "a".repeat(64) : null; },
+      getItem(key) { if (key === "tdss_upstox_app_session_v1") return "a".repeat(64); if (key === "tdss_upstox_nse_eq_master_v4") return JSON.stringify({ instruments: [{ symbol: "ASTRAMICRO", instrument_key: instrumentKey }], bySymbol: { ASTRAMICRO: { symbol: "ASTRAMICRO", instrument_key: instrumentKey } }, savedAt: Date.now() }); return null; },
       setItem() {}
     },
     document: { readyState: "loading", addEventListener() {} },
@@ -52,7 +52,7 @@ test("Upstox quote maps BOSCHLTD exchange-symbol response when instrument_token 
     localStorage: {
       getItem(key) {
         if (key === "tdss_upstox_app_session_v1") return "a".repeat(64);
-        if (key === "tdss_upstox_nse_eq_master_v4") return JSON.stringify({ ...master, instruments: [], savedAt: Date.now() });
+        if (key === "tdss_upstox_nse_eq_master_v4") return JSON.stringify({ ...master, instruments: [master.bySymbol.BOSCHLTD], savedAt: Date.now() });
         return null;
       },
       setItem() {}
