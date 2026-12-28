@@ -1,0 +1,36 @@
+(function(){
+"use strict";
+const TOKEN_KEY="tdss_auth_token_v1",EMAIL_KEY="tdss_auth_email_v1",API="/api/auth/";
+const el=(tag,attrs,content)=>{const n=document.createElement(tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,v));if(content!=null)n.textContent=content;return n;};
+function clearOtherUserData(previous,next){if(!previous||previous===next)return;Object.keys(localStorage).filter(k=>k.startsWith("tdss_")&&k!==TOKEN_KEY&&k!==EMAIL_KEY).forEach(k=>localStorage.removeItem(k));}
+function ui(){
+ const style=el("style",{});
+ style.textContent=[
+ "html.td-auth-pending body>header,html.td-auth-pending body>main,html.td-auth-pending body>footer,html.td-auth-pending body>nav{visibility:hidden!important}",
+ "#tdAuthGate{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;background:#08111f;color:#f4f7fb;font-family:Inter,Arial,sans-serif}",
+ "#tdAuthGate .auth-card{width:min(100%,390px);padding:25px;border:1px solid #29415f;border-radius:20px;background:#101d30;box-shadow:0 18px 55px #0005}",
+ "#tdAuthGate h2{font-size:22px;margin:0 0 7px}#tdAuthGate p{font-size:13px;line-height:1.5;color:#a9bad0}",
+ "#tdAuthGate input{width:100%;box-sizing:border-box;padding:14px;margin:8px 0;border:1px solid #38516e;border-radius:11px;background:#0b1727;color:#fff;font-size:16px}",
+ "#tdAuthGate button{width:100%;padding:14px;border:0;border-radius:11px;background:#2878d0;color:#fff;font-weight:800;font-size:14px;margin-top:8px}",
+ "#tdAuthGate button:disabled{opacity:.55}#tdAuthGate .auth-msg{min-height:34px;color:#f1cb78;font-size:12px;margin-top:12px}#tdAuthGate .auth-mark{color:#72b5ff;font-size:11px;font-weight:800;letter-spacing:1.5px;margin-bottom:14px}"
+ ].join("");
+ document.head.appendChild(style);
+ const gate=el("section",{id:"tdAuthGate",role:"dialog","aria-modal":"true"}),card=el("div",{class:"auth-card"});
+ card.append(el("div",{class:"auth-mark"},"TD STOCK SCANNER"),el("h2",{},"Email se login karein"),el("p",{},"Aapka scanner data aur broker connection aapke login ke saath alag rakha jayega."));
+ const email=el("input",{type:"email",autocomplete:"email",placeholder:"Email address",id:"tdAuthEmail"});
+ const otp=el("input",{type:"text",inputmode:"numeric",autocomplete:"one-time-code",maxlength:"6",placeholder:"6-digit OTP",id:"tdAuthOtp",hidden:"hidden"});
+ const send=el("button",{type:"button",id:"tdAuthSend"},"Send OTP"),verify=el("button",{type:"button",id:"tdAuthVerify",hidden:"hidden"},"Verify & Login"),msg=el("div",{class:"auth-msg",id:"tdAuthMessage","aria-live":"polite"});
+ card.append(email,otp,send,verify,msg);gate.append(card);document.body.append(gate);return{gate,email,otp,send,verify,msg};
+}
+async function request(path,payload,token){const headers={"Content-Type":"application/json"};if(token)headers.Authorization="Bearer "+token;const method=path==="me"?"GET":"POST";const response=await fetch(API+path,{method,headers,body:method==="GET"?undefined:JSON.stringify(payload||{}),cache:"no-store"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Request failed");return data;}
+function start(){
+ document.documentElement.classList.add("td-auth-pending");const x=ui(),oldToken=localStorage.getItem(TOKEN_KEY)||"",oldEmail=localStorage.getItem(EMAIL_KEY)||"";let sentEmail="";
+ const message=t=>x.msg.textContent=t;
+ const unlock=(token,email)=>{clearOtherUserData(oldEmail,email);localStorage.setItem(TOKEN_KEY,token);localStorage.setItem(EMAIL_KEY,email);window.TDAuth={email,token,headers(extra){return Object.assign({},extra||{},{Authorization:"Bearer "+token});},async logout(){try{await request("logout",{},token);}catch(_){}localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(EMAIL_KEY);Object.keys(localStorage).filter(k=>k.startsWith("tdss_")).forEach(k=>localStorage.removeItem(k));location.reload();}};x.gate.remove();document.documentElement.classList.remove("td-auth-pending");document.dispatchEvent(new CustomEvent("td-auth-ready",{detail:{email}}));};
+ if(oldToken){request("me",null,oldToken).then(d=>unlock(oldToken,d.email)).catch(()=>{localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(EMAIL_KEY);message("Session expire ho gaya. Email se dobara login karein.");document.documentElement.classList.remove("td-auth-pending");});}
+ else document.documentElement.classList.remove("td-auth-pending");
+ x.send.addEventListener("click",async()=>{const email=x.email.value.trim().toLowerCase();if(!email)return message("Pehle email address enter karein.");x.send.disabled=true;message("OTP bheja ja raha hai…");try{const d=await request("send-otp",{email});sentEmail=email;x.otp.hidden=false;x.verify.hidden=false;message(d.message||"OTP bhej diya gaya.");}catch(e){message(e.message);}finally{x.send.disabled=false;}});
+ x.verify.addEventListener("click",async()=>{const email=(sentEmail||x.email.value).trim().toLowerCase(),otp=x.otp.value.trim();if(!/^\\d{6}$/.test(otp))return message("6-digit OTP enter karein.");x.verify.disabled=true;message("OTP verify ho raha hai…");try{const d=await request("verify-otp",{email,otp});unlock(d.token,d.email);}catch(e){message(e.message);}finally{x.verify.disabled=false;}});
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
+})();
