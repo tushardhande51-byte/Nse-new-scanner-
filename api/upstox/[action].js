@@ -1,123 +1,38 @@
-const crypto = require("node:crypto");
-async function login(req, res) {
-  if (req.method !== "GET") { res.setHeader("Allow","GET"); return res.status(405).send("Method not allowed"); }
-  const clientId=process.env.UPSTOX_API_KEY, redirectUri=process.env.UPSTOX_REDIRECT_URI;
-  const redisUrl=process.env.KV_REST_API_URL,redisToken=process.env.KV_REST_API_TOKEN;
-  if(!clientId||!redirectUri||!redisUrl||!redisToken) return res.status(503).send("Upstox OAuth or secure state storage is not configured on this deployment.");
-  const state=crypto.randomBytes(24).toString("hex");
-  try{
-    const saved=await fetch(redisUrl,{method:"POST",headers:{Authorization:"Bearer "+redisToken,"Content-Type":"application/json"},body:JSON.stringify(["SET","td:upstox:oauth_state:"+state,state,"EX",600])});
-    const result=await saved.json();
-    if(!saved.ok||result.error)throw new Error("State storage failed");
-  }catch(e){return res.status(503).send("Could not start secure Upstox login. Please try again.");}
-  res.setHeader("Cache-Control","no-store"); res.setHeader("Referrer-Policy","no-referrer");
-  const url=new URL("https://api.upstox.com/v2/login/authorization/dialog");
-  url.searchParams.set("client_id",clientId); url.searchParams.set("redirect_uri",redirectUri);
-  url.searchParams.set("response_type","code"); url.searchParams.set("state",state);
-  return res.redirect(302,url.toString());
-};
-
-
+const crypto=require("node:crypto");
+const {getUser,redis}=require("../../lib/td-auth");
+const random=()=>crypto.randomBytes(32).toString("hex");
+async function login(req,res){
+ if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
+ const clientId=process.env.UPSTOX_API_KEY,redirectUri=process.env.UPSTOX_REDIRECT_URI;if(!clientId||!redirectUri)return res.status(503).json({error:"Upstox OAuth is not configured."});
+ try{const user=await getUser(req);if(!user)return res.status(401).json({error:"TD login required before connecting Upstox."});const state=random().slice(0,48);await redis(["SET","td:upstox:oauth_state:"+state,JSON.stringify({state,userKey:user.userKey}),"EX",600]);const url=new URL("https://api.upstox.com/v2/login/authorization/dialog");url.searchParams.set("client_id",clientId);url.searchParams.set("redirect_uri",redirectUri);url.searchParams.set("response_type","code");url.searchParams.set("state",state);res.setHeader("Cache-Control","no-store");res.setHeader("Referrer-Policy","no-referrer");return res.status(200).json({ok:true,authorize_url:url.toString()});}catch(e){return res.status(503).json({error:"Could not start secure Upstox login. Please try again."});}
+}
 async function callback(req,res){
  if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).send("Method not allowed");}
- const clientId=process.env.UPSTOX_API_KEY,secret=process.env.UPSTOX_API_SECRET,redirectUri=process.env.UPSTOX_REDIRECT_URI;
- const redisUrl=process.env.KV_REST_API_URL,redisToken=process.env.KV_REST_API_TOKEN;
- if(!clientId||!secret||!redirectUri||!redisUrl||!redisToken)return res.status(503).send("Upstox OAuth or secure session storage is not configured.");
- const received=String(req.query.state||""),code=String(req.query.code||"");
- res.setHeader("Cache-Control","no-store, no-cache, must-revalidate, private");res.setHeader("Referrer-Policy","no-referrer");res.setHeader("X-Content-Type-Options","nosniff");
+ const clientId=process.env.UPSTOX_API_KEY,secret=process.env.UPSTOX_API_SECRET,redirectUri=process.env.UPSTOX_REDIRECT_URI;if(!clientId||!secret||!redirectUri)return res.status(503).send("Upstox OAuth is not configured.");
+ const received=String(req.query.state||""),code=String(req.query.code||"");res.setHeader("Cache-Control","no-store, no-cache, must-revalidate, private");res.setHeader("Referrer-Policy","no-referrer");res.setHeader("X-Content-Type-Options","nosniff");
  if(!/^[a-f0-9]{48}$/.test(received))return res.status(400).send("Invalid Upstox login state. Start again from TD Stock Screener.");
- let expected="";
  try{
-  const stateResponse=await fetch(redisUrl,{method:"POST",headers:{Authorization:"Bearer "+redisToken,"Content-Type":"application/json"},body:JSON.stringify(["GETDEL","td:upstox:oauth_state:"+received])});
-  const stateData=await stateResponse.json();
-  if(!stateResponse.ok||stateData.error)throw new Error("State lookup failed");
-  expected=String(stateData.result||"");
- }catch(e){return res.status(503).send("Could not verify Upstox login securely. Please start again.");}
- const a=Buffer.from(expected),b=Buffer.from(received);
- if(!expected||a.length!==b.length||!crypto.timingSafeEqual(a,b))return res.status(400).send("Upstox login state verification failed. Start again from TD Stock Screener.");
- if(!code)return res.status(400).send("Upstox did not return an authorization code. Start login again.");
- try{
-  const form=new URLSearchParams({code,client_id:clientId,client_secret:secret,redirect_uri:redirectUri,grant_type:"authorization_code"});
-  const tokenResponse=await fetch("https://api.upstox.com/v2/login/authorization/token",{method:"POST",headers:{Accept:"application/json","Content-Type":"application/x-www-form-urlencoded"},body:form,signal:AbortSignal.timeout(20000)});
-  const tokenData=await tokenResponse.json();
+  const raw=await redis(["GETDEL","td:upstox:oauth_state:"+received]);if(!raw)return res.status(400).send("Upstox login state expired or already used. Start again.");
+  const stateRecord=JSON.parse(raw),a=Buffer.from(String(stateRecord.state||"")),b=Buffer.from(received);if(a.length!==b.length||!crypto.timingSafeEqual(a,b)||!/^[a-f0-9]{64}$/.test(String(stateRecord.userKey||"")))return res.status(400).send("Upstox login state verification failed.");
+  if(!code)return res.status(400).send("Upstox did not return an authorization code.");
+  const form=new URLSearchParams({code,client_id:clientId,client_secret:secret,redirect_uri:redirectUri,grant_type:"authorization_code"}),tokenResponse=await fetch("https://api.upstox.com/v2/login/authorization/token",{method:"POST",headers:{Accept:"application/json","Content-Type":"application/x-www-form-urlencoded"},body:form,signal:AbortSignal.timeout(20000)}),tokenData=await tokenResponse.json();
   if(!tokenResponse.ok||!tokenData.access_token)return res.status(502).send("Upstox token exchange failed. Verify Developer App credentials and exact Redirect URL.");
-  const command=async parts=>{const r=await fetch(redisUrl,{method:"POST",headers:{Authorization:"Bearer "+redisToken,"Content-Type":"application/json"},body:JSON.stringify(parts)});const j=await r.json();if(!r.ok||j.error)throw new Error("Secure storage failed");return j.result;};
-  const sessionId=crypto.randomBytes(32).toString("hex");
-  // Standard Upstox access tokens expire at 03:30 IST; 12h is a safe upper bound.
-  const now=new Date(),ist=new Date(now.toLocaleString("en-US",{timeZone:"Asia/Kolkata"}));
-  const expiry=new Date(ist);expiry.setHours(3,30,0,0);if(ist>=expiry)expiry.setDate(expiry.getDate()+1);
-  const ttl=Math.max(60,Math.min(43200,Math.floor((expiry-ist)/1000)));
-  await command(["SET","td:upstox:session:"+sessionId,tokenData.access_token,"EX",ttl]);
-  const handoff=crypto.randomBytes(32).toString("hex");
-  await command(["SET","td:upstox:handoff:"+handoff,sessionId,"EX",300]);
-  const appOrigin=new URL(redirectUri).origin;
-   const deepLink="tdstockscanner://upstox-connected?code="+handoff+"&api="+encodeURIComponent(appOrigin);
-   const isPreview=process.env.VERCEL_ENV==="preview";
-   const returnUrl=isPreview?appOrigin+"/?upstox_handoff="+handoff:deepLink;
-  res.setHeader("Content-Type","text/html; charset=utf-8");
-  res.setHeader("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'");
-  return res.status(200).send(`<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Upstox connected</title><body style="font:16px system-ui;background:#08111f;color:#f4f7fb;padding:24px"><h2>Upstox login successful</h2><p>Your secure session is ready.</p><a style="display:block;padding:15px;background:#2878d0;color:white;text-align:center;border-radius:12px;text-decoration:none" href="${returnUrl}">Return to TD Stock Screener</a><p style="color:#aab8ca;font-size:13px">${isPreview?"Preview testing: you will return to this browser, not the installed app.":"Tap the button to return to the installed TD Stock Screener app."} Your Upstox access token stays on the server and expires at 3:30 AM IST.</p></body></html>`);
+  const sessionId=random(),now=new Date(),ist=new Date(now.toLocaleString("en-US",{timeZone:"Asia/Kolkata"})),expiry=new Date(ist);expiry.setHours(3,30,0,0);if(ist>=expiry)expiry.setDate(expiry.getDate()+1);const ttl=Math.max(60,Math.min(43200,Math.floor((expiry-ist)/1000)));
+  await redis(["SET","td:upstox:session:"+sessionId,tokenData.access_token,"EX",ttl]);await redis(["SET","td:upstox:session_owner:"+sessionId,stateRecord.userKey,"EX",ttl]);
+  const handoff=random();await redis(["SET","td:upstox:handoff:"+handoff,JSON.stringify({sessionId,userKey:stateRecord.userKey}),"EX",300]);
+  const appOrigin=new URL(redirectUri).origin,isPreview=process.env.VERCEL_ENV==="preview",returnUrl=isPreview?appOrigin+"/?upstox_handoff="+handoff:"tdstockscanner://upstox-connected?code="+handoff+"&api="+encodeURIComponent(appOrigin);
+  res.setHeader("Content-Type","text/html; charset=utf-8");res.setHeader("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'");
+  const html='<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Upstox connected</title><body style="font:16px system-ui;background:#08111f;color:#f4f7fb;padding:24px"><h2>Upstox login successful</h2><p>Your secure, user-linked session is ready.</p><a style="display:block;padding:15px;background:#2878d0;color:white;text-align:center;border-radius:12px;text-decoration:none" href="'+returnUrl+'">Return to TD Stock Screener</a><p style="color:#aab8ca;font-size:13px">Your Upstox access token stays on the server and is linked to the TD email login that started this connection.</p></body></html>';
+  return res.status(200).send(html);
  }catch(e){return res.status(502).send("Could not complete Upstox login securely. Please try again.");}
-};
-
-
-function setAppCors(req,res,headers){
- const origin=String(req.headers.origin||"");
- const allowedOrigins=new Set([
-  "https://localhost",
-  "http://localhost",
-  "capacitor://localhost",
-  "https://td-stock-scanner.vercel.app",
-  "https://td-stock-scanner-git-td-global-alpha-ae2f6d-tushardhande51-byte.vercel.app"
- ]);
- if(allowedOrigins.has(origin)){
-  res.setHeader("Access-Control-Allow-Origin",origin);
-  res.setHeader("Vary","Origin");
-  res.setHeader("Access-Control-Allow-Headers",headers);
-  res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");
- }
 }
-
+function cors(req,res){const origin=String(req.headers.origin||""),allowed=new Set(["https://localhost","http://localhost","capacitor://localhost","https://td-stock-scanner.vercel.app"]);if(allowed.has(origin)){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");res.setHeader("Access-Control-Allow-Headers","Content-Type, Authorization, X-TD-Upstox-Session");res.setHeader("Access-Control-Allow-Methods","POST, OPTIONS");}}
 async function appSession(req,res){
- setAppCors(req,res,"Content-Type");
- res.setHeader("Cache-Control","no-store");
- if(req.method==="OPTIONS")return res.status(204).end();
- if(req.method!=="POST"){res.setHeader("Allow","POST, OPTIONS");return res.status(405).json({error:"Method not allowed"});}
- try{
-  const body=typeof req.body==="string"?JSON.parse(req.body):(req.body||{}),code=String(body.code||"");
-  if(!/^[a-f0-9]{64}$/.test(code))return res.status(400).json({error:"Invalid or expired Upstox handoff code"});
-  const url=process.env.KV_REST_API_URL,token=process.env.KV_REST_API_TOKEN;
-  if(!url||!token)return res.status(503).json({error:"Secure session storage is not configured"});
-  const command=async parts=>{const r=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(parts)});const j=await r.json();if(!r.ok||j.error)throw new Error("Storage error");return j.result;};
-  const sid=await command(["GETDEL","td:upstox:handoff:"+code]);
-  if(!sid||!/^[a-f0-9]{64}$/.test(String(sid)))return res.status(401).json({error:"Upstox handoff expired or already used. Connect again."});
-  const access=await command(["GET","td:upstox:session:"+sid]);
-  if(!access)return res.status(401).json({error:"Upstox access token expired. Login again."});
-  const appSession=crypto.randomBytes(32).toString("hex");
-  const ttl=43200;
-  await command(["SET","td:upstox:app_session:"+appSession,sid,"EX",ttl]);
-  return res.status(200).json({ok:true,session:appSession,expires_in:ttl});
- }catch(e){return res.status(502).json({error:"Could not establish secure Upstox app session"});}
-};
-
-
+ cors(req,res);res.setHeader("Cache-Control","no-store");if(req.method==="OPTIONS")return res.status(204).end();if(req.method!=="POST"){res.setHeader("Allow","POST, OPTIONS");return res.status(405).json({error:"Method not allowed"});}
+ try{const user=await getUser(req);if(!user)return res.status(401).json({error:"TD login required."});const body=typeof req.body==="string"?JSON.parse(req.body):(req.body||{}),code=String(body.code||"");if(!/^[a-f0-9]{64}$/.test(code))return res.status(400).json({error:"Invalid or expired Upstox handoff code"});const raw=await redis(["GETDEL","td:upstox:handoff:"+code]);if(!raw)return res.status(401).json({error:"Upstox handoff expired or already used. Connect again."});const handoff=JSON.parse(raw);if(handoff.userKey!==user.userKey)return res.status(403).json({error:"This Upstox connection belongs to a different TD account."});const owner=await redis(["GET","td:upstox:session_owner:"+handoff.sessionId]),access=await redis(["GET","td:upstox:session:"+handoff.sessionId]);if(owner!==user.userKey||!access)return res.status(401).json({error:"Upstox access token expired or user binding failed. Login again."});const appSession=random(),ttl=43200;await redis(["SET","td:upstox:app_session:"+appSession,JSON.stringify({sessionId:handoff.sessionId,userKey:user.userKey}),"EX",ttl]);return res.status(200).json({ok:true,session:appSession,expires_in:ttl});}catch(e){return res.status(502).json({error:"Could not establish secure Upstox app session"});}
+}
 async function logout(req,res){
- setAppCors(req,res,"X-TD-Upstox-Session");
- res.setHeader("Cache-Control","no-store");if(req.method==="OPTIONS")return res.status(204).end();
- if(req.method!=="POST"){res.setHeader("Allow","POST, OPTIONS");return res.status(405).json({error:"Method not allowed"});}
- const app=String(req.headers["x-td-upstox-session"]||"");
- if(!/^[a-f0-9]{64}$/.test(app))return res.status(400).json({error:"Invalid Upstox app session"});
- const url=process.env.KV_REST_API_URL,token=process.env.KV_REST_API_TOKEN;if(!url||!token)return res.status(503).json({error:"Secure session storage unavailable"});
- try{const r=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(["DEL","td:upstox:app_session:"+app])});if(!r.ok)return res.status(502).json({error:"Could not clear Upstox app session"});return res.status(200).json({ok:true});}
- catch(e){return res.status(502).json({error:"Could not clear Upstox app session"});}
-};
-
-
-module.exports = async function handler(req,res) {
- const action=String(req.query.action||"").toLowerCase();
- if(action==="login") return login(req,res);
- if(action==="callback") return callback(req,res);
- if(action==="app-session") return appSession(req,res);
- if(action==="logout") return logout(req,res);
- return res.status(404).json({error:"Unknown Upstox action"});
-};
+ cors(req,res);res.setHeader("Cache-Control","no-store");if(req.method==="OPTIONS")return res.status(204).end();if(req.method!=="POST"){res.setHeader("Allow","POST, OPTIONS");return res.status(405).json({error:"Method not allowed"});}
+ try{const user=await getUser(req);if(!user)return res.status(401).json({error:"TD login required."});const app=String(req.headers["x-td-upstox-session"]||"");if(!/^[a-f0-9]{64}$/.test(app))return res.status(400).json({error:"Invalid Upstox app session"});const raw=await redis(["GET","td:upstox:app_session:"+app]);if(!raw)return res.status(200).json({ok:true,revoked:false});const record=JSON.parse(raw);if(record.userKey!==user.userKey)return res.status(403).json({error:"This broker session belongs to another TD account."});await redis(["DEL","td:upstox:app_session:"+app]);return res.status(200).json({ok:true,revoked:true});}catch(e){return res.status(502).json({error:"Could not revoke Upstox app session securely"});}
+}
+module.exports=async function(req,res){const action=String(req.query.action||"").toLowerCase();if(action==="login")return login(req,res);if(action==="callback")return callback(req,res);if(action==="app-session")return appSession(req,res);if(action==="logout")return logout(req,res);return res.status(404).json({error:"Unknown Upstox action"});};
