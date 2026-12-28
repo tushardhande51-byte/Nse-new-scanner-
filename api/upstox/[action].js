@@ -2,6 +2,7 @@ const crypto=require("node:crypto");
 const {getUser,redis}=require("../../lib/td-auth");
 const random=()=>crypto.randomBytes(32).toString("hex");
 async function login(req,res){
+ cors(req,res);if(req.method==="OPTIONS")return res.status(204).end();
  if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
  const clientId=process.env.UPSTOX_API_KEY,redirectUri=process.env.UPSTOX_REDIRECT_URI;if(!clientId||!redirectUri)return res.status(503).json({error:"Upstox OAuth is not configured."});
  try{const user=await getUser(req);if(!user)return res.status(401).json({error:"TD login required before connecting Upstox."});const state=random().slice(0,48);await redis(["SET","td:upstox:oauth_state:"+state,JSON.stringify({state,userKey:user.userKey}),"EX",600]);const url=new URL("https://api.upstox.com/v2/login/authorization/dialog");url.searchParams.set("client_id",clientId);url.searchParams.set("redirect_uri",redirectUri);url.searchParams.set("response_type","code");url.searchParams.set("state",state);res.setHeader("Cache-Control","no-store");res.setHeader("Referrer-Policy","no-referrer");return res.status(200).json({ok:true,authorize_url:url.toString()});}catch(e){return res.status(503).json({error:"Could not start secure Upstox login. Please try again."});}
