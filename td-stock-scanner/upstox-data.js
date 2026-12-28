@@ -104,14 +104,26 @@
   async function dailyHistory(instrumentKey,fromDate,toDate){return history(instrumentKey,"D",fromDate,toDate);}
   async function quotes(instrumentKeys){
     if(!Array.isArray(instrumentKeys)||!instrumentKeys.length||instrumentKeys.length>500) throw new Error("Provide 1-500 Upstox instrument keys.");
-    const payload=await request({action:"quotes",instrument_key:instrumentKeys.join(",")});
+    const requested=instrumentKeys.map(key=>String(key||"").trim()).filter(Boolean);
+    const payload=await request({action:"quotes",instrument_key:requested.join(",")});
     const raw=payload&&payload.data&&typeof payload.data==="object"?payload.data:{};
     const normalized={};
     Object.keys(raw).forEach(key=>{
-      const q=raw[key]||{},last=Number(q.last_price),previous=Number(q.cp??q.close_price);
-      normalized[key]={lp:Number.isFinite(last)?last:null,ltp:Number.isFinite(last)?last:null,
+      const q=raw[key]||{},last=Number(q.last_price??q.ltp??q.lp),previous=Number(q.cp??q.close_price);
+      const quote={lp:Number.isFinite(last)&&last>0?last:null,ltp:Number.isFinite(last)&&last>0?last:null,
         chp:Number.isFinite(last)&&Number.isFinite(previous)&&previous>0?(last-previous)/previous*100:null,
-        prev_close:Number.isFinite(previous)?previous:null,source:"UPSTOX"};
+        prev_close:Number.isFinite(previous)&&previous>0?previous:null,source:"UPSTOX",
+        instrument_token:String(q.instrument_token||q.instrument_key||"")};
+      // Upstox V3 keys its data object by exchange trading symbol (for example
+      // NSE_EQ:SYMBOL), while the request uses NSE_EQ|ISIN. Bridge both keys
+      // using the response's instrument_token so consumers can look up the
+      // exact instrument key they requested.
+      normalized[key]=quote;
+      const token=quote.instrument_token.trim();
+      if(token)normalized[token]=quote;
+      requested.forEach(requestedKey=>{
+        if(token===requestedKey||key===requestedKey)normalized[requestedKey]=quote;
+      });
     });
     return {ok:payload&&payload.status==="success",data:normalized,raw:payload};
   }
