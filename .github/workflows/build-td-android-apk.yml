@@ -474,7 +474,7 @@ jobs:
           import androidx.core.view.WindowInsetsControllerCompat;
           """
           if "import androidx.core.view.WindowCompat;" not in s:
-              s = s.replace("import android.os.Bundle;", "import android.os.Bundle;\\n" + imports.rstrip(), 1)
+              s = s.replace("import android.os.Bundle;", "import android.os.Bundle;\n" + imports.rstrip(), 1)
           marker = "super.onCreate(savedInstanceState);"
           code = """super.onCreate(savedInstanceState);
                   // Keep Android clock, network and battery icons visible above app content.
