@@ -105,7 +105,7 @@
     const host=root.document.getElementById("tdUpstoxSetup");
     if(!host||root.document.getElementById("tdUpstoxIntegrationCard"))return;
     const card=root.document.createElement("section");card.id="tdUpstoxIntegrationCard";
-    card.style.cssText="margin:12px 0 0;padding:13px 14px;border:1px solid #30465e;border-radius:14px;background:#0d1929;color:#f4f7fb;";
+    card.className="td-upstox-integration-card";
     card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:13px">Upstox Secure Login</strong><span id="tdUpstoxBadge" style="font-size:10px;padding:4px 8px;border-radius:20px;background:#3b321c;color:#f2d17a">NOT CONNECTED</span></div><div id="tdUpstoxMessage" style="font-size:11px;color:#9aabc1;margin:7px 0 10px">Connect with your Upstox account. Your API secret stays on the secure server.</div><button id="tdUpstoxLogin" type="button" style="width:100%;border:1px solid #2868a8;border-radius:9px;padding:11px 12px;background:#1765ad;color:white;font-size:12px;font-weight:750">Connect Upstox</button><button id="tdUpstoxCheck" type="button" style="margin-top:8px;border:1px solid #30465e;border-radius:9px;padding:8px 12px;background:#14243a;color:inherit;font-size:11px;font-weight:700">Check Connection</button><button id="tdUpstoxBack" type="button" style="display:block;margin-top:10px;border:0;background:transparent;color:#9aabc1;padding:5px 0;font-size:11px">← Back to brokers</button>';
     host.appendChild(card);
     const message=card.querySelector("#tdUpstoxMessage"),badge=card.querySelector("#tdUpstoxBadge");
