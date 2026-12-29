@@ -5,5 +5,11 @@
     "api/fyers/*.js": {
       "maxDuration": 10
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/upstox/:action",
+      "destination": "/api/fyers/history?upstox_action=:action"
+    }
+  ]
 }
