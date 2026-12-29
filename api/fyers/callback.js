@@ -6,7 +6,14 @@ function escapeHtml(value) {
   })[ch]);
 }
 
+const upstoxHandler = require("../../td-stock-scanner/api/upstox/[action].js");
+
 module.exports = async function handler(req, res) {
+  const upstoxAction = String(req.query.upstox_action || "").toLowerCase();
+  if (upstoxAction) {
+    req.query = { ...req.query, action: upstoxAction };
+    return upstoxHandler(req, res);
+  }
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).send("Method not allowed");
