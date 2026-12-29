@@ -11,6 +11,7 @@ on:
       - td-global-alpha-preview
       - td-paper-simulator-working-baseline
       - td-3x-atr-replacement-backtest
+      - td-preview-apk-build-20261229
     paths:
       - 'td-stock-scanner/index.html'
       - 'td-stock-scanner/*.js'
