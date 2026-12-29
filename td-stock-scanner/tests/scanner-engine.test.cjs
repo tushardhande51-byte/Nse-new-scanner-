@@ -48,7 +48,7 @@ test("app inline JavaScript parses without syntax errors",()=>{
   const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
   const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).filter(x=>x.trim());
   assert.ok(scripts.length>0,"expected inline app script");
-  for(const source of scripts)assert.doesNotThrow(()=>new Function(source));
+  const vm=require("node:vm");for(let i=0;i<scripts.length;i++)assert.doesNotThrow(()=>new vm.Script(scripts[i],{filename:"inline-script-"+i+".js"}));
 });
 
 test("6/6 scanner passes only when all trend, opening, latest and volume rules pass",()=>{
