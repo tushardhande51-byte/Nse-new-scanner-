@@ -233,6 +233,33 @@ jobs:
               f.write(xml)
           PY
 
+      - name: Enforce native Android launcher entry point
+        run: |
+          python3 - <<'PY'
+          import re
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p,encoding='utf-8').read()
+          m=re.search(r'<activity\\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>',s)
+          if not m:
+              raise SystemExit('Native MainActivity declaration missing; refusing browser-only APK build')
+          tag=m.group(0)
+          if 'android:exported=' not in tag:
+              tag=tag[:-1]+' android:exported="true">'
+              s=s[:m.start()]+tag+s[m.end():]
+          elif 'android:exported="true"' not in tag:
+              tag=re.sub(r'android:exported="[^"]*"','android:exported="true"',tag)
+              s=s[:m.start()]+tag+s[m.end():]
+          if 'android.intent.action.MAIN' not in s or 'android.intent.category.LAUNCHER' not in s:
+              launcher='''\n                  <intent-filter>\n                      <action android:name="android.intent.action.MAIN" />\n                      <category android:name="android.intent.category.LAUNCHER" />\n                  </intent-filter>'''
+              close=s.find('</activity>',m.start())
+              if close<0: raise SystemExit('MainActivity closing tag missing')
+              s=s[:close]+launcher+'\\n'+s[close:]
+          if 'android.intent.action.MAIN' not in s or 'android.intent.category.LAUNCHER' not in s:
+              raise SystemExit('MAIN/LAUNCHER entry point verification failed')
+          with open(p,'w',encoding='utf-8') as f: f.write(s)
+          print('Verified native MainActivity MAIN/LAUNCHER entry point')
+          PY
+
       - name: Add automatic FYERS background service
         run: |
           mkdir -p android/app/src/main/java/com/td/stockscanner
