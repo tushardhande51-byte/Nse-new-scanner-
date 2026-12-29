@@ -1,14 +1,5 @@
 {
   "appId": "com.td.stockscanner",
   "appName": "TD Stock Screener",
-  "webDir": "www",
-  "server": {
-    "url": "https://td-stock-scanner-jw7g2s1dq-tushardhande51-byte.vercel.app",
-    "cleartext": false,
-    "allowNavigation": [
-      "*.vercel.app",
-      "td-stock-scanner.vercel.app"
-    ],
-    "androidScheme": "https"
-  }
+  "webDir": "www"
 }
