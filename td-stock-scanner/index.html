@@ -1564,6 +1564,12 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
 #gaPaperTicket .ga-ticket-error{color:#ff9b9b;font-size:11px;line-height:1.4}
 #gaPaperTicket #gaPaperOrderForm button[type=submit]{min-height:46px;border-radius:10px;font-size:13px;font-weight:900}
 @media(max-width:420px){#gaPaperTicket .ga-ticket-backdrop{padding:12px}#gaPaperTicket .ga-ticket-dialog{padding:14px;border-radius:15px}}
+
+
+/* Android status-bar safe area: keep TD app content below clock, network and battery icons. */
+@media(max-width:760px){
+ body{padding-top:max(30px,env(safe-area-inset-top,0px));}
+}
 </style>
 </head>
 <body>
