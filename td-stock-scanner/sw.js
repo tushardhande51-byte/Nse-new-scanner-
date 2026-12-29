@@ -1,5 +1,5 @@
-const CACHE='td-stock-scanner-v12';
-const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./data/latest.json','./scanner-engine.js','./52week-engine.js','./market-wide-engine.js','./nse-live-universe.js','./live-scanner.js','./fyers-live-monitor.js','./fyers-live-socket.js','./stock-chart.js'];
+const CACHE='td-stock-scanner-v13';
+const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./data/latest.json','./scanner-engine.js','./52week-engine.js','./market-wide-engine.js','./nse-live-universe.js','./live-scanner.js','./fyers-live-monitor.js','./fyers-live-socket.js','./stock-chart.js','./upstox-data.js'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));
   self.skipWaiting();

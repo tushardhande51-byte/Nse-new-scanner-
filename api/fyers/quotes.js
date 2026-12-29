@@ -3,7 +3,7 @@ module.exports = async function handler(req, res) {
   if (origin === "https://localhost" || origin === "capacitor://localhost") {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
-    res.setHeader("Access-Control-Allow-Headers", "X-TD-Fyers-Session");
+    res.setHeader("Access-Control-Allow-Headers", "X-TD-Fyers-Session, X-TD-Upstox-Key");
     res.setHeader("Access-Control-Allow-Credentials", "true");
     res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
   }
@@ -13,18 +13,15 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
   if (String(req.query.provider || "").toLowerCase() === "upstox") {
-    const appSession=String(req.headers["x-td-fyers-session"]||"");
-    if(!/^[a-f0-9]{64}$/.test(appSession)) return res.status(401).json({error:"Connect your secure TD app session first."});
-    const redisUrl=process.env.KV_REST_API_URL,redisToken=process.env.KV_REST_API_TOKEN,upstoxToken=process.env.UPSTOX_ANALYTICS_TOKEN;
-    if(!redisUrl||!redisToken) return res.status(503).json({error:"Secure app-session storage is not configured."});
+    const configuredKey=String(process.env.TD_UPSTOX_ACCESS_KEY||""),suppliedKey=String(req.headers["x-td-upstox-key"]||"");
+    const upstoxToken=process.env.UPSTOX_ANALYTICS_TOKEN;
+    if(!/^[a-f0-9]{64}$/.test(configuredKey)) return res.status(503).json({error:"TD_UPSTOX_ACCESS_KEY is not configured on the server."});
+    if(!/^[a-f0-9]{64}$/.test(suppliedKey)||suppliedKey!==configuredKey) return res.status(401).json({error:"Private TD Upstox access key is invalid."});
     if(!upstoxToken) return res.status(503).json({error:"Upstox Analytics Token is not configured on the secure server yet."});
     try {
-      const stored=await fetch(redisUrl,{method:"POST",headers:{Authorization:`Bearer ${redisToken}`,"Content-Type":"application/json"},body:JSON.stringify(["GET",`td:fyers:app_session:${appSession}`])});
-      const storedJson=await stored.json();
-      if(!stored.ok||!/^[a-f0-9]{64}$/.test(String(storedJson.result||""))) return res.status(401).json({error:"Secure TD app session is invalid or expired."});
       const keys=String(req.query.instrument_key||"").split(",").map(x=>x.trim()).filter(Boolean);
-      if(!keys.length||keys.length>500||keys.some(x=>!/^NSE_EQ\\|[A-Z0-9]+$/.test(x))) return res.status(400).json({error:"Provide 1-500 valid NSE_EQ instrument keys."});
-      const url="https://api.upstox.com/v2/market-quote/ltp?instrument_key="+encodeURIComponent(keys.join(","));
+      if(!keys.length||keys.length>500||keys.some(x=>!/^NSE_EQ\|[A-Z0-9]+$/.test(x))) return res.status(400).json({error:"Provide 1-500 valid NSE_EQ instrument keys."});
+      const url="https://api.upstox.com/v3/market-quote/ltp?instrument_key="+encodeURIComponent(keys.join(","));
       const response=await fetch(url,{headers:{Accept:"application/json",Authorization:"Bearer "+upstoxToken},signal:AbortSignal.timeout(20000)});
       res.setHeader("Cache-Control","no-store");
       return res.status(response.status).json(await response.json());

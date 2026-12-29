@@ -2,11 +2,13 @@
  * Runs scans only on requested symbols using completed FYERS candles.
  * Uses completed historical candles and the existing pure calculation engine.
  * No order placement and no market-wide claims.
+ * Provider selection is private-use only; Upstox and FYERS candles are never mixed.
  */
 (function(root){
  "use strict";
  const API="https://td-stock-scanner.vercel.app/api/fyers";
  const finite=v=>typeof v==="number"&&Number.isFinite(v);
+ const providerName=()=>root.TDUpstoxData&&root.TDUpstoxData.getProvider?root.TDUpstoxData.getProvider():"FYERS";
  const pad=n=>String(n).padStart(2,"0");
  function istParts(date){
   const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
@@ -77,13 +79,26 @@
   const symbolCode="NSE:"+symbol.replace(/^NSE:/,"").replace(/-EQ$/,"")+"-EQ";
   const start=new Date(dateString(from)+"T00:00:00Z"),finish=new Date(dateString(to)+"T00:00:00Z");
   const rawRows=[];let cursor=new Date(start);
-  while(cursor<=finish){
-   const segmentEnd=new Date(Math.min(finish.getTime(),cursor.getTime()+366*86400000));
-   const params=new URLSearchParams({symbol:symbolCode,resolution,range_from:cursor.toISOString().slice(0,10),range_to:segmentEnd.toISOString().slice(0,10)});
-   const data=await fetchJson(API+"/history?"+params.toString());
-   if(!Array.isArray(data.candles))throw new Error(data.message||data.code||"No "+resolution+" candle history for "+symbol);
-   rawRows.push(...data.candles);
-   cursor=new Date(segmentEnd.getTime()+86400000);
+  const provider=root.TDUpstoxData&&root.TDUpstoxData.getProvider?root.TDUpstoxData.getProvider():"FYERS";
+  if(provider==="UPSTOX"){
+   const instrumentKey=await root.TDUpstoxData.instrumentKeyFor(symbol);
+   const limits={"5":30,"15":30,"60":90,"D":3650,"1D":3650,"1W":36500,"1M":36500},maxWindow=(limits[String(resolution)]||30)*86400000;
+   while(cursor<=finish){
+    const segmentEnd=new Date(Math.min(finish.getTime(),cursor.getTime()+maxWindow));
+    const payload=await root.TDUpstoxData.history(instrumentKey,resolution==="1D"?"D":resolution,cursor.toISOString().slice(0,10),segmentEnd.toISOString().slice(0,10));
+    const rows=payload&&payload.data&&Array.isArray(payload.data.candles)?payload.data.candles:[];
+    if(!rows.length)throw new Error("No Upstox "+resolution+" candle history for "+symbol);
+    for(const row of rows){if(!Array.isArray(row)||row.length<6)continue;const stamp=Date.parse(row[0]);if(Number.isFinite(stamp))rawRows.push([Math.floor(stamp/1000),Number(row[1]),Number(row[2]),Number(row[3]),Number(row[4]),Number(row[5])]);}
+    cursor=new Date(segmentEnd.getTime()+86400000);
+   }
+  }else{
+   while(cursor<=finish){
+    const segmentEnd=new Date(Math.min(finish.getTime(),cursor.getTime()+366*86400000));
+    const params=new URLSearchParams({symbol:symbolCode,resolution,range_from:cursor.toISOString().slice(0,10),range_to:segmentEnd.toISOString().slice(0,10)});
+    const data=await fetchJson(API+"/history?"+params.toString());
+    if(!Array.isArray(data.candles))throw new Error(data.message||data.code||"No "+resolution+" candle history for "+symbol);
+    rawRows.push(...data.candles);cursor=new Date(segmentEnd.getTime()+86400000);
+   }
   }
   const uniqueRows=[...new Map(rawRows.filter(row=>Array.isArray(row)&&row.length>=6).map(row=>[String(row[0]),row])).values()];
   const now=new Date(),today=dateString(now),todayWeek=weekKey(now),nowTime=timeString(now);
@@ -116,6 +131,7 @@
  }
  async function quote(symbol){
   const clean=String(symbol||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");
+  if(root.TDUpstoxData&&root.TDUpstoxData.getProvider&&root.TDUpstoxData.getProvider()==="UPSTOX"){const key=await root.TDUpstoxData.instrumentKeyFor(clean),payload=await root.TDUpstoxData.quotes([key]),q=payload.data&&payload.data[key];if(!q||!finite(q.lp))throw new Error("No live Upstox quote returned for "+clean);return q;}
   const streamed=root.TDFyersLiveSocket&&root.TDFyersLiveSocket.quote?root.TDFyersLiveSocket.quote(clean):null;
   if(streamed)return streamed;
   const data=await fetchJson(API+"/quotes?symbols="+encodeURIComponent("NSE:"+clean+"-EQ"));
@@ -126,11 +142,12 @@
   if(!Array.isArray(symbols)||!symbols.length)throw new Error("No symbols supplied for quote snapshot");
   const clean=symbols.map(x=>String(x&&x.symbol||x||"").trim().toUpperCase()).filter(x=>/^(NSE|BSE):[A-Z0-9&._-]{1,32}(?:-EQ|-INDEX)?$/.test(x));
   if(!clean.length)throw new Error("No valid FYERS symbols supplied for quote snapshot");
+  if(providerName()==="UPSTOX"){const master=await root.TDUpstoxData.instrumentMaster(),mapped=clean.map(name=>{const symbol=name.replace(/^NSE:/,"").replace(/-EQ$/,"");return {name,key:master.bySymbol[symbol]&&master.bySymbol[symbol].instrument_key};}).filter(x=>x.key);const payload=await root.TDUpstoxData.quotes(mapped.map(x=>x.key));return {d:mapped.map(x=>({n:x.name+"-EQ",v:payload.data&&payload.data[x.key]||{}})),source:"UPSTOX"};}
   const data=await fetchJson(API+"/quotes?symbols="+encodeURIComponent(clean.join(",")));
   if(!Array.isArray(data.d))throw new Error("FYERS returned an invalid quote snapshot");
   return data;
  }
- async function quoteMany(symbols,onBatch){if(!Array.isArray(symbols)||!symbols.length)throw new Error("No symbols supplied for live quote refresh");const clean=symbols.map(x=>String(x&&x.symbol||x||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"")).filter(x=>/^[A-Z0-9&._-]{1,32}$/.test(x));const quotes=new Map(),missing=[];for(const symbol of clean){const streamed=root.TDFyersLiveSocket&&root.TDFyersLiveSocket.quote?root.TDFyersLiveSocket.quote(symbol):null;if(streamed)quotes.set(symbol,streamed);else missing.push(symbol);}for(let i=0;i<missing.length;i+=50){const chunk=missing.slice(i,i+50),names=chunk.map(x=>"NSE:"+x+"-EQ"),data=await fetchJson(API+"/quotes?symbols="+encodeURIComponent(names.join(",")));if(!Array.isArray(data.d))throw new Error("FYERS returned an invalid batch quote response");for(const item of data.d){const raw=String(item&&(item.n||item.v&&item.v.symbol)||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");if(item&&item.v&&raw)quotes.set(raw,item.v);}if(typeof onBatch==="function")onBatch(clean.length-missing.length+Math.min(i+chunk.length,missing.length),clean.length);}if(typeof onBatch==="function"&&missing.length===0)onBatch(clean.length,clean.length);return clean.map(symbol=>({symbol,quote:quotes.get(symbol)||null,error:quotes.has(symbol)?null:"No live quote returned"}));}
+ async function quoteMany(symbols,onBatch){if(!Array.isArray(symbols)||!symbols.length)throw new Error("No symbols supplied for live quote refresh");const clean=symbols.map(x=>String(x&&x.symbol||x||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"")).filter(x=>/^[A-Z0-9&._-]{1,32}$/.test(x));if(root.TDUpstoxData&&root.TDUpstoxData.getProvider&&root.TDUpstoxData.getProvider()==="UPSTOX"){const master=await root.TDUpstoxData.instrumentMaster(),mapped=clean.map(symbol=>({symbol,key:master.bySymbol[symbol]&&master.bySymbol[symbol].instrument_key})).filter(x=>x.key),quotes=new Map();for(let i=0;i<mapped.length;i+=500){const batch=mapped.slice(i,i+500),payload=await root.TDUpstoxData.quotes(batch.map(x=>x.key));for(const item of batch){const quote=payload.data&&payload.data[item.key];if(quote)quotes.set(item.symbol,quote);}if(typeof onBatch==="function")onBatch(Math.min(i+batch.length,mapped.length),clean.length);}return clean.map(symbol=>({symbol,quote:quotes.get(symbol)||null,error:quotes.has(symbol)?null:"No live Upstox quote returned"}));}const quotes=new Map(),missing=[];for(const symbol of clean){const streamed=root.TDFyersLiveSocket&&root.TDFyersLiveSocket.quote?root.TDFyersLiveSocket.quote(symbol):null;if(streamed)quotes.set(symbol,streamed);else missing.push(symbol);}for(let i=0;i<missing.length;i+=50){const chunk=missing.slice(i,i+50),names=chunk.map(x=>"NSE:"+x+"-EQ"),data=await fetchJson(API+"/quotes?symbols="+encodeURIComponent(names.join(",")));if(!Array.isArray(data.d))throw new Error("FYERS returned an invalid batch quote response");for(const item of data.d){const raw=String(item&&(item.n||item.v&&item.v.symbol)||"").toUpperCase().replace(/^NSE:/,"").replace(/-EQ$/,"");if(item&&item.v&&raw)quotes.set(raw,item.v);}if(typeof onBatch==="function")onBatch(clean.length-missing.length+Math.min(i+chunk.length,missing.length),clean.length);}if(typeof onBatch==="function"&&missing.length===0)onBatch(clean.length,clean.length);return clean.map(symbol=>({symbol,quote:quotes.get(symbol)||null,error:quotes.has(symbol)?null:"No live quote returned"}));}
  async function pool(items,limit,fn){
   const out=new Array(items.length);let next=0;
   async function worker(){while(true){const i=next++;if(i>=items.length)return;try{out[i]=await fn(items[i],i);}catch(e){out[i]={error:e.message||String(e),symbol:items[i].symbol||items[i]};}}}
@@ -198,9 +215,10 @@
   if(!localStorage.getItem("tdss_fyers_app_session_v1"))throw new Error("Connect FYERS first.");
   const selected=watchlist.slice(0,5);
   const rows=await pool(selected,2,item=>scanOne(item,mode));
-  return {rows,scanned:selected.length,omitted:Math.max(0,watchlist.length-selected.length),updated_at:new Date().toISOString()};
+  return {rows,scanned:selected.length,omitted:Math.max(0,watchlist.length-selected.length),provider:providerName(),updated_at:new Date().toISOString()};
  }
  const OPENING_HISTORY_CACHE_PREFIX="tdss_intraday_history_v1_";
+ function openingCacheKey(symbol,resolution){return OPENING_HISTORY_CACHE_PREFIX+providerName()+"_"+symbol+"_"+resolution;}
  function openingHistoryCacheValid(entry,resolution,now){
   if(!entry||entry.tradeDate!==dateString(now)||!Array.isArray(entry.candles)||!entry.candles.length)return false;
   const phase=timeString(now)>="15:30"?"closed":"open";
@@ -214,11 +232,11 @@
   return true;
  }
  function readOpeningHistoryCache(symbol,resolution,now){
-  try{const entry=JSON.parse(localStorage.getItem(OPENING_HISTORY_CACHE_PREFIX+symbol+"_"+resolution)||"null");return openingHistoryCacheValid(entry,resolution,now)?entry.candles:null;}catch(e){return null;}
+  try{const entry=JSON.parse(localStorage.getItem(openingCacheKey(symbol,resolution))||"null");return openingHistoryCacheValid(entry,resolution,now)?entry.candles:null;}catch(e){return null;}
  }
  function saveOpeningHistoryCache(symbol,resolution,candles,now){
   if(!Array.isArray(candles)||!candles.length||candles.some(c=>!c||c.completed!==true))return;
-  try{localStorage.setItem(OPENING_HISTORY_CACHE_PREFIX+symbol+"_"+resolution,JSON.stringify({tradeDate:dateString(now),phase:timeString(now)>="15:30"?"closed":"open",savedAt:new Date().toISOString(),candles:candles.slice(-500)}));}catch(e){}
+  try{localStorage.setItem(openingCacheKey(symbol,resolution),JSON.stringify({tradeDate:dateString(now),phase:timeString(now)>="15:30"?"closed":"open",savedAt:new Date().toISOString(),candles:candles.slice(-500)}));}catch(e){}
  }
  async function openingHistory(symbol,resolution,days,now,stats){
   const cached=readOpeningHistoryCache(symbol,resolution,now);
@@ -240,13 +258,19 @@
  }
  async function scanOpeningTrend(shortlist,onProgress){
   if(!Array.isArray(shortlist)||!shortlist.length)throw new Error("500-stock trend shortlist is not loaded yet.");
-  if(!/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))throw new Error("Connect FYERS first to verify the 500 stocks.");
+  const provider=providerName();
+  if(provider==="UPSTOX"){
+   if(!root.TDUpstoxData||typeof root.TDUpstoxData.status!=="function")throw new Error("Upstox data adapter is unavailable. Reload the app.");
+   const status=await root.TDUpstoxData.status();
+   if(!status||!status.configured)throw new Error(status&&status.message||"Upstox private data connection is not configured.");
+   await root.TDUpstoxData.instrumentMaster();
+  }else if(!/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))throw new Error("Connect FYERS first to verify the 500 stocks.");
   const now=new Date();
   if(timeString(now)<"10:01")throw new Error("10:01 AM se pehle full verification nahi ho sakta. 10:01 ke baad try karein.");
   const selected=shortlist.filter(x=>x&&x.symbol).slice(0,500),today=dateString(now),out=new Array(selected.length);
   if(!selected.length)throw new Error("Shortlist has no valid symbols.");
   const universeKey=selected.map(x=>String(x.symbol).toUpperCase()).join(",");
-  const checkpointKey="tdss_intraday_verify_checkpoint_v2";
+  const checkpointKey="tdss_intraday_verify_checkpoint_v2_"+provider.toLowerCase();
   let checkpoint=null;
   try{checkpoint=JSON.parse(localStorage.getItem(checkpointKey)||"null");}catch(e){}
   if(!checkpoint||checkpoint.session_date!==today||checkpoint.universe_key!==universeKey||!Array.isArray(checkpoint.rows)){
@@ -351,7 +375,7 @@
   if(typeof onProgress==="function")onProgress(done,selected.length,null,{cacheHits:0,cacheMisses:0,resumed:done});
   await Promise.all(Array.from({length:4},worker));
   const rows=out.filter(Boolean);
-  const result={session_date:today,updated_at:new Date().toISOString(),source:"Pre-market Monthly/Weekly/Daily shortlist + FYERS completed hourly, 15-minute and 5-minute verification",
+  const result={session_date:today,updated_at:new Date().toISOString(),source:"Pre-market Monthly/Weekly/Daily shortlist + "+provider+" completed hourly, 15-minute and 5-minute verification",
    history_cache:historyCacheStats,quote_fetch_error:quoteFetchError,shortlist_count:selected.length,checked_count:rows.length,
    matched_up_count:rows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="UP").length,
    matched_down_count:rows.filter(x=>x.status==="MATCH"&&x.candidate_direction==="DOWN").length,
@@ -362,25 +386,27 @@
   return result;
  }
 
- function savePositionalResult(result){try{localStorage.setItem("tdss_positional_fyers_v1",JSON.stringify(result));return true;}catch(e){return false;}}
- function loadPositionalResult(){try{const v=JSON.parse(localStorage.getItem("tdss_positional_fyers_v1")||"null");return v&&Array.isArray(v.rows)?v:null;}catch(e){return null;}}
+ function savePositionalResult(result){try{localStorage.setItem("tdss_positional_"+providerName().toLowerCase()+"_v1",JSON.stringify(result));return true;}catch(e){return false;}}
+ function loadPositionalResult(){try{const v=JSON.parse(localStorage.getItem("tdss_positional_"+providerName().toLowerCase()+"_v1")||"null");return v&&Array.isArray(v.rows)?v:null;}catch(e){return null;}}
+ function loadPositionalProgress(){const v=readPositionalCheckpoint();return v&&v.status==="running"?v:null;}
  let positionalScanPromise=null;
- const POSITIONAL_CHECKPOINT_KEY="tdss_positional_fyers_checkpoint_v2";
+ const POSITIONAL_CHECKPOINT_KEY="tdss_positional_checkpoint_v2";
+ function positionalCheckpointKey(){return POSITIONAL_CHECKPOINT_KEY+"_"+providerName();}
  function readPositionalCheckpoint(){
-  try{const v=JSON.parse(localStorage.getItem(POSITIONAL_CHECKPOINT_KEY)||"null");return v&&Array.isArray(v.rows)?v:null;}catch(e){return null;}
+  try{const v=JSON.parse(localStorage.getItem(positionalCheckpointKey())||"null");return v&&Array.isArray(v.rows)?v:null;}catch(e){return null;}
  }
  function writePositionalCheckpoint(v){
-  try{localStorage.setItem(POSITIONAL_CHECKPOINT_KEY,JSON.stringify(v));return true;}catch(e){return false;}
+  try{localStorage.setItem(positionalCheckpointKey(),JSON.stringify(v));return true;}catch(e){return false;}
  }
  async function scanPositionalUniverse(universe,onProgress){
   if(positionalScanPromise)return positionalScanPromise;
   positionalScanPromise=(async()=>{
    if(!Array.isArray(universe)||!universe.length)throw new Error("NSE shortlist load nahi hui. Internet check karke refresh karein.");
-   if(!/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||""))throw new Error("Connect FYERS first.");
+   const provider=providerName();const connected=provider==="UPSTOX"?/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_upstox_private_access_key_v1")||""):/^[a-f0-9]{64}$/.test(localStorage.getItem("tdss_fyers_app_session_v1")||"");if(!connected)throw new Error("Connect "+provider+" first.");
    const selected=universe.slice(0,100),key=selected.map(x=>String(x.symbol||"").toUpperCase()).join(",");
    let checkpoint=readPositionalCheckpoint();
    if(!checkpoint||checkpoint.universe_key!==key||checkpoint.status==="complete"){
-    checkpoint={source:"FYERS completed Daily + Weekly historical candles",universe_key:key,updated_at:new Date().toISOString(),shortlist_count:selected.length,scanned:0,data_errors:0,status:"running",rows:new Array(selected.length).fill(null)};
+    checkpoint={source:providerName()+" completed Daily + Weekly historical candles",universe_key:key,updated_at:new Date().toISOString(),shortlist_count:selected.length,scanned:0,data_errors:0,status:"running",rows:new Array(selected.length).fill(null)};
    }else{checkpoint.status="running";}
    const rows=checkpoint.rows.slice(0,selected.length);
    let done=rows.filter(Boolean).length,next=0;
@@ -394,19 +420,19 @@
      try{rows[i]=await scanOne(selected[i],"positional");}
      catch(e){rows[i]={symbol:selected[i].symbol,company:selected[i].company,error:e.message||String(e),eligible:false,score:0,checks:{},missing_inputs:[e.message||String(e)]};}
      done++;
-     const partial={source:"FYERS completed Daily + Weekly historical candles",universe_key:key,updated_at:new Date().toISOString(),shortlist_count:selected.length,scanned:done,data_errors:rows.filter(x=>x&&x.error).length,status:"running",rows};
+     const partial={provider:providerName(),source:providerName()+" completed Daily + Weekly historical candles",universe_key:key,updated_at:new Date().toISOString(),shortlist_count:selected.length,scanned:done,data_errors:rows.filter(x=>x&&x.error).length,status:"running",rows};
      writePositionalCheckpoint(partial);
      try{localStorage.setItem("tdss_positional_fyers_v1",JSON.stringify(partial));}catch(e){}
      if(typeof onProgress==="function")onProgress(done,selected.length,rows[i]);
     }
    }
    await Promise.all(Array.from({length:2},worker));
-   const result={source:"FYERS completed Daily + Weekly historical candles",updated_at:new Date().toISOString(),shortlist_count:selected.length,scanned:rows.filter(Boolean).length,data_errors:rows.filter(x=>x&&x.error).length,status:"complete",rows};
+   const result={provider:providerName(),source:providerName()+" completed Daily + Weekly historical candles",updated_at:new Date().toISOString(),shortlist_count:selected.length,scanned:rows.filter(Boolean).length,data_errors:rows.filter(x=>x&&x.error).length,status:"complete",rows};
    writePositionalCheckpoint({...result,universe_key:key});
    savePositionalResult(result);
    return result;
   })();
   try{return await positionalScanPromise;}finally{positionalScanPromise=null;}
  }
- root.TDLiveScanner=Object.freeze({scan,quote,quoteMany,quoteSnapshot,history,scanOpeningTrend,scanPositionalUniverse,savePositionalResult,loadPositionalResult});
+ root.TDLiveScanner=Object.freeze({scan,quote,quoteMany,quoteSnapshot,history,scanOpeningTrend,scanPositionalUniverse,savePositionalResult,loadPositionalResult,loadPositionalProgress});
 })(typeof window!=="undefined"?window:globalThis);
