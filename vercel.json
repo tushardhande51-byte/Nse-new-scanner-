@@ -1,15 +1,12 @@
 {
   "version": 2,
   "outputDirectory": "td-stock-scanner",
-  "rewrites": [
-    {
-      "source": "/api/upstox/:action",
-      "destination": "/api/fyers/callback?upstox_action=:action"
-    }
-  ],
   "functions": {
     "api/fyers/*.js": {
       "maxDuration": 10
+    },
+    "api/upstox/*.js": {
+      "maxDuration": 20
     }
   }
 }
