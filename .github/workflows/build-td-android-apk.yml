@@ -239,7 +239,7 @@ jobs:
           import re
           p='android/app/src/main/AndroidManifest.xml'
           s=open(p,encoding='utf-8').read()
-          m=re.search(r'<activity\\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>',s)
+          m=re.search(r'<activity\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>',s)
           if not m:
               raise SystemExit('Native MainActivity declaration missing; refusing browser-only APK build')
           tag=m.group(0)
