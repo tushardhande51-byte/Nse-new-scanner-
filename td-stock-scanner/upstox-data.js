@@ -109,9 +109,24 @@
     card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong style="font-size:13px">Upstox Secure Login</strong><span id="tdUpstoxBadge" style="font-size:10px;padding:4px 8px;border-radius:20px;background:#3b321c;color:#f2d17a">NOT CONNECTED</span></div><div id="tdUpstoxMessage" style="font-size:11px;color:#9aabc1;margin:7px 0 10px">Connect with your Upstox account. Your API secret stays on the secure server.</div><button id="tdUpstoxLogin" type="button" style="width:100%;border:1px solid #2868a8;border-radius:9px;padding:11px 12px;background:#1765ad;color:white;font-size:12px;font-weight:750">Connect Upstox</button><button id="tdUpstoxCheck" type="button" style="margin-top:8px;border:1px solid #30465e;border-radius:9px;padding:8px 12px;background:#14243a;color:inherit;font-size:11px;font-weight:700">Check Connection</button><button id="tdUpstoxBack" type="button" style="display:block;margin-top:10px;border:0;background:transparent;color:#9aabc1;padding:5px 0;font-size:11px">← Back to brokers</button>';
     host.appendChild(card);
     const message=card.querySelector("#tdUpstoxMessage"),badge=card.querySelector("#tdUpstoxBadge");
-    card.querySelector("#tdUpstoxLogin").addEventListener("click",()=>{
-      const base=API_BASE+"/api/upstox/login";
-      root.location.href=base;
+    card.querySelector("#tdUpstoxLogin").addEventListener("click",async()=>{
+      const url=API_BASE+"/api/upstox/login";
+      const button=card.querySelector("#tdUpstoxLogin");
+      button.disabled=true;button.textContent="Opening Upstox...";
+      try{
+        const browser=root.Capacitor&&root.Capacitor.Plugins&&root.Capacitor.Plugins.Browser;
+        if(browser&&typeof browser.open==="function"){
+          await browser.open({url,presentationStyle:"fullscreen"});
+        }else{
+          const opened=root.open(url,"_blank","noopener,noreferrer");
+          if(!opened)root.location.href=url;
+        }
+      }catch(error){
+        const opened=root.open(url,"_blank","noopener,noreferrer");
+        if(!opened)root.location.href=url;
+      }finally{
+        button.disabled=false;button.textContent="Connect Upstox";
+      }
     });
     card.querySelector("#tdUpstoxCheck").addEventListener("click",async()=>{
       const button=card.querySelector("#tdUpstoxCheck");button.disabled=true;button.textContent="Checking...";
