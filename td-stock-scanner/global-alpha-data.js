@@ -79,7 +79,12 @@
  async function loadIndexCandles(indexName,fromDate,toDate){
   const key="tdss_global_alpha_index_"+clean(indexName)+"_v1";
   try{const cached=JSON.parse(root.localStorage.getItem(key)||"null");if(cached&&Array.isArray(cached.candles)&&cached.candles.length>=253&&Date.now()-cached.savedAt<6*60*60*1000)return cached.candles;}catch(ignore){}
-  const instrumentKey=await root.TDUpstoxData.indexInstrumentKeyFor(indexName);
+  const canonicalIndexKeys={NIFTY50:"NSE_INDEX|Nifty 50",NIFTYBANK:"NSE_INDEX|Nifty Bank",BANKNIFTY:"NSE_INDEX|Nifty Bank",NIFTYIT:"NSE_INDEX|Nifty IT",NIFTYPHARMA:"NSE_INDEX|Nifty Pharma",NIFTYAUTO:"NSE_INDEX|Nifty Auto",NIFTYMETAL:"NSE_INDEX|Nifty Metal",NIFTYFMCG:"NSE_INDEX|Nifty FMCG",NIFTYREALTY:"NSE_INDEX|Nifty Realty",NIFTYMEDIA:"NSE_INDEX|Nifty Media",NIFTYENERGY:"NSE_INDEX|Nifty Energy",NIFTYPSUBANK:"NSE_INDEX|Nifty PSU Bank",NIFTYPRIVATEBANK:"NSE_INDEX|Nifty Private Bank",NIFTYHEALTHCARE:"NSE_INDEX|Nifty Healthcare"};
+  let instrumentKey="";
+  try{instrumentKey=await root.TDUpstoxData.indexInstrumentKeyFor(indexName);}catch(error){
+   instrumentKey=canonicalIndexKeys[clean(indexName)]||"";
+   if(!instrumentKey)throw error;
+  }
   const payload=await root.TDUpstoxData.history(instrumentKey,"D",fromDate,toDate);
   const raw=payload&&payload.data&&Array.isArray(payload.data.candles)?payload.data.candles:[];
   const candles=raw.map(row=>{if(!Array.isArray(row)||row.length<6)return null;const d=new Date(row[0]);if(!Number.isFinite(d.getTime()))return null;const vals=row.slice(1,6).map(Number);if(!vals.every(Number.isFinite))return null;return {date:d.toISOString().slice(0,10),open:vals[0],high:vals[1],low:vals[2],close:vals[3],volume:vals[4],completed:true};}).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date));
