@@ -1718,6 +1718,29 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
  #dashboard .td-command-featured>.td-feature-ipo{min-height:150px!important}
 }
 </style>
+
+<style>
+.td-ipo-tracking{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.td-ipo-tracking-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.td-ipo-tracking-head h3{margin:0;font-size:15px}.td-ipo-tracking-head p{margin:4px 0 0;color:var(--muted);font-size:11px}
+.td-ipo-tracking-head button,.td-ipo-track-empty button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;padding:8px 11px;font-weight:700;font-size:11px}
+.td-ipo-accuracy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.td-ipo-accuracy-card{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:11px}
+.td-ipo-accuracy-card small,.td-ipo-accuracy-card span{display:block;color:var(--muted);font-size:10px}
+.td-ipo-accuracy-card b{display:block;font-size:23px;margin:5px 0}
+.td-ipo-track-list{display:grid;gap:9px}
+.td-ipo-track-row{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:12px}
+.td-ipo-track-main{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.td-ipo-track-main b{font-size:13px}.td-ipo-track-main small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.td-ipo-track-pill{white-space:nowrap;border-radius:30px;padding:5px 8px;font-size:9px;font-weight:800}
+.td-ipo-track-pill.positive{background:#153b31;color:#74e2b8}.td-ipo-track-pill.negative{background:#47242b;color:#ff9aa5}.td-ipo-track-pill.neutral{background:#3a321e;color:#f0d28a}
+.td-ipo-track-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+.td-ipo-track-metrics span{font-size:9px;color:var(--muted)}.td-ipo-track-metrics b{display:block;font-size:12px;color:var(--text);margin-top:3px}
+.td-ipo-track-foot{display:block;color:var(--muted);font-size:9px;margin-top:11px}
+.td-ipo-track-empty{border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--muted);font-size:11px;line-height:1.5}
+.td-ipo-track-empty b,.td-ipo-track-empty span{display:block}.td-ipo-track-empty b{color:var(--text);margin-bottom:5px}
+@media(prefers-color-scheme:light){.td-ipo-track-pill.positive{background:#e5f7ef;color:#08764f}.td-ipo-track-pill.negative{background:#fff0f1;color:#b42332}.td-ipo-track-pill.neutral{background:#fff5dc;color:#88620c}}
+</style>
 </head>
 <body>
 <header class="app-header">
@@ -1777,6 +1800,12 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
     <div class="td-ipo-toolbar"><input id="tdIpoSearch" class="td-ipo-search" type="search" placeholder="Search IPO or company name" aria-label="Search IPOs"><select id="tdIpoStatus" class="td-ipo-search" aria-label="Filter IPO status" style="max-width:145px"><option value="ALL">All statuses</option><option value="upcoming">Upcoming</option><option value="open">Open now</option><option value="closed">Closed</option><option value="listed">Listed</option></select><button id="tdIpoRefresh" type="button" class="td-ipo-refresh">↻ Refresh</button></div><div id="tdIpoDataStamp" class="td-ipo-source">Live IPO feed requires a secure Upstox connection.</div>
     <div id="tdIpoList" class="td-ipo-empty"><div class="td-ipo-empty-icon">◈</div><h3>Connect Upstox to load IPOs</h3><p>Verified Mainboard and SME IPO data will be fetched from Upstox. No sample IPOs or invented figures are shown.</p></div>
     <div class="td-ipo-disclaimer">IPO analysis is informational, not a guarantee of allotment or listing profit. GMP is unofficial and may be unavailable. Estimates will show their source, timestamp and confidence level.</div>
+    <section class="td-ipo-tracking" aria-label="IPO prediction accuracy">
+      <div class="td-ipo-tracking-head"><div><h3>TD Prediction Performance</h3><p>Locked predictions · verified listing outcomes · Mainboard & SME</p></div><button type="button" id="tdIpoTrackingRefresh">↻ Refresh</button></div>
+      <div class="td-ipo-accuracy-grid" id="tdIpoAccuracySummary"><div class="td-ipo-accuracy-card"><small>MAINBOARD</small><b>—</b><span>Loading accuracy</span></div><div class="td-ipo-accuracy-card"><small>SME</small><b>—</b><span>Loading accuracy</span></div></div>
+      <div id="tdIpoTrackingList" class="td-ipo-track-list"><div class="td-ipo-track-empty">Loading saved predictions…</div></div>
+      <div id="tdIpoTrackingStamp" class="td-ipo-source">Waiting for database sync</div>
+    </section>
   </section>
   <section id="module" class="hidden"><div class="section-head"><h2 id="moduleTitle">Scanner</h2><button class="chip" id="back">← Dashboard</button></div><div class="panel" id="moduleBody"></div></section>
 </main>
@@ -3467,4 +3496,4 @@ window.addEventListener("td-upstox-connected",()=>{updateFyersConnectionIndicato
 window.addEventListener("td-upstox-data-ready",()=>{refreshIndexQuotes();});
 startHomeMarketLive();
 window.addEventListener("popstate",()=>{if(page!=="dashboard"){page="dashboard";$("#tdIpoWorkspace")?.classList.add("hidden");$("#module").classList.add("hidden");$("#dashboard").classList.remove("hidden");document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page==="dashboard"));startHomeMarketLive();}});
-</script><script src="./upstox-data.js?v=oauth2"></script><script src="./ipo-engine.js?v=1"></script><script src="./backup-manager.js?v=1"></script><script>document.addEventListener("DOMContentLoaded",()=>setTimeout(()=>window.TDUpdateDashboardPositionPnl?.(),0));</script></body></html>
+</script><script src="./upstox-data.js?v=oauth2"></script><script src="./ipo-engine.js?v=1"></script><script src="./ipo-tracking.js?v=1"></script><script src="./backup-manager.js?v=1"></script><script>document.addEventListener("DOMContentLoaded",()=>setTimeout(()=>window.TDUpdateDashboardPositionPnl?.(),0));</script></body></html>
