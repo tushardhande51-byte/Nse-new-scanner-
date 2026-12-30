@@ -46,7 +46,7 @@
     root.localStorage.setItem(PROVIDER_KEY,next);return next;
   }
   async function status(){return request({action:"status"});}
-  const MASTER_CACHE_KEY="tdss_upstox_nse_eq_master_v3";
+  const MASTER_CACHE_KEY="tdss_upstox_nse_eq_master_v4";
   async function instrumentMaster(options){
     const force=!!(options&&options.force);
     if(!force){
