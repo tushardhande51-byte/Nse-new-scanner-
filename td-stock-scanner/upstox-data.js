@@ -46,7 +46,7 @@
     root.localStorage.setItem(PROVIDER_KEY,next);return next;
   }
   async function status(){return request({action:"status"});}
-  const MASTER_CACHE_KEY="tdss_upstox_nse_eq_master_v3";
+  const MASTER_CACHE_KEY="tdss_upstox_nse_eq_master_v5";
   async function instrumentMaster(options){
     const force=!!(options&&options.force);
     if(!force){
@@ -64,7 +64,7 @@
       const isin=String(item.isin||"").trim().toUpperCase();if(isin)byIsin[isin]=item;
     });
     const indexes=Array.isArray(result.indexes)?result.indexes:[];
-    indexes.forEach(item=>{const key=String(item.instrument_key||"");const names=[item.symbol,item.name].map(v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"")).filter(Boolean);names.forEach(name=>{byIndex[name]=key;});});
+    indexes.forEach(item=>{const key=String(item.instrument_key||"");const suffix=key.includes("|")?key.split("|").slice(1).join("|"):"";const names=[item.symbol,item.name,suffix].map(v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"")).filter(Boolean);names.forEach(name=>{byIndex[name]=key;});});
     const snapshot={ok:true,provider:"UPSTOX",count:result.instruments.length,indexCount:indexes.length,savedAt:Date.now(),instruments:result.instruments,indexes,bySymbol,byIsin,byIndex};
     try{root.localStorage.setItem(MASTER_CACHE_KEY,JSON.stringify(snapshot));}catch(ignore){}
     return snapshot;

@@ -1,11 +1,13 @@
 name: Build TD Stock Scanner Android APK
 # Build signed Android APK with permanent TD release key
+# Includes current Upstox NSE index instrument-master compatibility fixes.
 
 on:
   workflow_dispatch:
   push:
     branches:
       - td-stock-scanner-v1
+      - td-global-alpha-index-history-fix
     paths:
       - 'td-stock-scanner/index.html'
       - 'td-stock-scanner/*.js'
