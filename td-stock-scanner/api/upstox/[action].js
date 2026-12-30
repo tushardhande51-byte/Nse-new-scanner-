@@ -92,11 +92,52 @@ async function logout(req,res){
  try{const r=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(["DEL","td:upstox:app_session:"+app])});if(!r.ok)return res.status(502).json({error:"Could not clear Upstox app session"});return res.status(200).json({ok:true});}
  catch(e){return res.status(502).json({error:"Could not clear Upstox app session"});}
 }
+
+async function ipo(req,res){
+ setAppCors(req,res,"Content-Type, X-TD-Upstox-Session");
+ res.setHeader("Cache-Control","no-store, no-cache, must-revalidate, private");
+ res.setHeader("X-Content-Type-Options","nosniff");
+ if(req.method==="OPTIONS")return res.status(204).end();
+ if(req.method!=="GET"){res.setHeader("Allow","GET, OPTIONS");return res.status(405).json({error:"Method not allowed"});}
+ const app=String(req.headers["x-td-upstox-session"]||"");
+ if(!/^[a-f0-9]{64}$/.test(app))return res.status(401).json({error:"Connect Upstox securely to load verified IPO data."});
+ const redisUrl=process.env.KV_REST_API_URL,redisToken=process.env.KV_REST_API_TOKEN;
+ if(!redisUrl||!redisToken)return res.status(503).json({error:"Secure session storage is unavailable."});
+ try{
+  const command=async parts=>{const r=await fetch(redisUrl,{method:"POST",headers:{Authorization:"Bearer "+redisToken,"Content-Type":"application/json"},body:JSON.stringify(parts),signal:AbortSignal.timeout(10000)});const j=await r.json();if(!r.ok||j.error)throw new Error("Session lookup failed");return j.result;};
+  const sid=await command(["GET","td:upstox:app_session:"+app]);
+  if(!sid||!/^[a-f0-9]{64}$/.test(String(sid)))return res.status(401).json({error:"Upstox session expired. Connect again."});
+  const access=await command(["GET","td:upstox:session:"+sid]);
+  if(!access)return res.status(401).json({error:"Upstox access expired. Connect again."});
+  const id=String(req.query.id||"");
+  let url;
+  if(id){
+   if(!/^[a-z0-9][a-z0-9-]{1,119}$/.test(id))return res.status(400).json({error:"Invalid IPO identifier."});
+   url="https://api.upstox.com/v2/ipos/"+encodeURIComponent(id);
+  }else{
+   const status=String(req.query.status||"open").toLowerCase();
+   const issueType=String(req.query.issue_type||"").toLowerCase();
+   if(!["open","closed","listed","upcoming"].includes(status))return res.status(400).json({error:"Invalid IPO status."});
+   if(issueType&&!["regular","sme"].includes(issueType))return res.status(400).json({error:"Invalid IPO type."});
+   const page=Math.max(1,Math.min(20,Number(req.query.page_number)||1));
+   const records=Math.max(1,Math.min(30,Number(req.query.records)||30));
+   const query=new URLSearchParams({status,page_number:String(page),records:String(records)});
+   if(issueType)query.set("issue_type",issueType);
+   url="https://api.upstox.com/v2/ipos?"+query.toString();
+  }
+  const upstream=await fetch(url,{headers:{Accept:"application/json",Authorization:"Bearer "+access},signal:AbortSignal.timeout(15000)});
+  let payload={};try{payload=await upstream.json();}catch(ignore){}
+  if(!upstream.ok)return res.status(upstream.status===401?401:502).json({error:upstream.status===401?"Upstox session expired or IPO API permission unavailable. Reconnect Upstox.":"Upstox IPO data is temporarily unavailable.",upstream_code:payload.errors?.[0]?.errorCode||payload.errorCode||null});
+  return res.status(200).json({ok:true,source:"Upstox IPO API",fetched_at:new Date().toISOString(),...payload});
+ }catch(e){return res.status(502).json({error:"Could not fetch verified IPO data. Please retry."});}
+}
+
 module.exports = async function handler(req,res) {
  const action=String(req.query.action||"").toLowerCase();
  if(action==="login") return login(req,res);
  if(action==="callback") return callback(req,res);
  if(action==="app-session") return appSession(req,res);
  if(action==="logout") return logout(req,res);
+ if(action==="ipo") return ipo(req,res);
  return res.status(404).json({error:"Unknown Upstox action"});
 };
