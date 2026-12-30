@@ -3,6 +3,10 @@
   "outputDirectory": "td-stock-scanner",
   "rewrites": [
     {
+      "source": "/api/ipo/records",
+      "destination": "/api/mcapital/company?ipo_tracking=1"
+    },
+    {
       "source": "/api/upstox/:action",
       "destination": "/api/fyers/callback?upstox_action=:action"
     }
