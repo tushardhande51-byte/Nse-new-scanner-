@@ -75,3 +75,26 @@ test("Global Alpha leaves grade blank when sector relative strength is missing",
  assert.equal(result.grade,"—");
  assert.ok(result.missing.includes("relative_strength"));
 });
+
+
+test("Global Alpha keeps a stock row and saves diagnostics when NIFTY index history fails",async()=>{
+ const original={fetch:globalThis.fetch,localStorage:globalThis.localStorage,location:globalThis.location,TDUpstoxData:globalThis.TDUpstoxData};
+ const store=new Map();
+ globalThis.localStorage={getItem:key=>store.get(key)||null,setItem:(key,value)=>store.set(key,String(value))};
+ globalThis.location={hostname:"localhost",protocol:"http:"};
+ globalThis.fetch=async()=>({ok:true,json:async()=>({status:"success",data:{company:{name:"Example Ltd",sector:"Pharma"},fundamentals:{growth:{salesCagr3y:18,profitCagr3y:20,roeLatest:17},roce:19,annual:[{fcfCr:2},{fcfCr:3},{fcfCr:4}],debtToEquity:.2}}})});
+ globalThis.TDUpstoxData={indexInstrumentKeyFor:async()=>{throw new Error("index master unavailable");},history:async()=>{throw new Error("NIFTY50 history unavailable");}};
+ try{
+  const candles=Array.from({length:260},(_,i)=>{const close=100+i*.2;return {open:close-.1,high:close+.2,low:close-.2,close,volume:1000000,completed:true};});
+  const result=await D.analyzeStock("EXAMPLE",candles,{niftyTrend:null,breadthPct:50},{force:true});
+  assert.equal(result.complete,false);
+  assert.equal(result.grade,"—");
+  assert.ok(result.missing.includes("relative_strength"));
+  assert.ok(result.fundamentalDiagnostics);
+  assert.equal(result.fundamentalDiagnostics.mappedFields.salesGrowth3y,true);
+  assert.equal(result.relativeStrengthDiagnostics.niftyCandles,0);
+  assert.match(result.reason,/NIFTY50/);
+ }finally{
+  for(const [key,value] of Object.entries(original)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
+ }
+});
