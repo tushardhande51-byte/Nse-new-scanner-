@@ -520,90 +520,35 @@ jobs:
           mkdir -p android/app/keystore
           printf '%s' "$TD_RELEASE_KEYSTORE_BASE64" | base64 --decode > android/app/keystore/td-release.jks
           test -s android/app/keystore/td-release.jks
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          p = Path("android/app/build.gradle")
-          s = p.read_text(encoding="utf-8")
-
-          def block_bounds(source, opening):
-              brace = source.find("{", opening)
-              if brace < 0:
-                  raise SystemExit("Missing opening brace for Gradle block")
-              depth = 0
-              for i in range(brace, len(source)):
-                  if source[i] == "{":
-                      depth += 1
-                  elif source[i] == "}":
-                      depth -= 1
-                      if depth == 0:
-                          return brace, i
-              raise SystemExit("Unclosed Gradle block")
-
-          android_match = re.search(r"\bandroid\s*\{", s)
-          if not android_match:
-              raise SystemExit("Android Gradle block not found")
-
-          signing_match = re.search(r"\bsigningConfigs\s*\{", s)
-          if not signing_match:
-              insert_at = android_match.end()  # Declare signingConfigs before buildTypes references it
-              s = s[:insert_at] + """
-              signingConfigs {
-                  release {
-                      storeFile file("keystore/td-release.jks")
-                      storePassword System.getenv("TD_RELEASE_STORE_PASSWORD")
-                      keyAlias System.getenv("TD_RELEASE_KEY_ALIAS")
-                      keyPassword System.getenv("TD_RELEASE_KEY_PASSWORD")
-                  }
+          keytool -list -keystore android/app/keystore/td-release.jks -storepass "$TD_RELEASE_STORE_PASSWORD" -alias "$TD_RELEASE_KEY_ALIAS" >/dev/null
+          cat > android/td-release-signing.init.gradle <<'GRADLE'
+          gradle.projectsEvaluated {
+              def appProject = gradle.rootProject.findProject(':app')
+              if (appProject == null) throw new GradleException("TD signing: :app project not found")
+              def androidExt = appProject.extensions.findByName('android')
+              if (androidExt == null) throw new GradleException("TD signing: Android extension not found")
+              def releaseSigning = androidExt.signingConfigs.findByName('release')
+              if (releaseSigning == null) {
+                  releaseSigning = androidExt.signingConfigs.create('release')
               }
-          """ + s[insert_at:]
-          else:
-              sign_open, sign_close = block_bounds(s, signing_match.start())
-              sign_body_start = sign_open + 1
-              release_match = re.search(r"\brelease\s*\{", s[sign_body_start:sign_close])
-              if release_match:
-                  release_start = sign_body_start + release_match.start()
-                  rel_open, rel_close = block_bounds(s, release_start)
-                  body_start, body_end = rel_open + 1, rel_close
-                  body = s[body_start:body_end]
-                  body = re.sub(r"(?m)^\s*(storeFile|storePassword|keyAlias|keyPassword)\s+.*\n?", "", body)
-                  body = '''
-                      storeFile file("keystore/td-release.jks")
-                      storePassword System.getenv("TD_RELEASE_STORE_PASSWORD")
-                      keyAlias System.getenv("TD_RELEASE_KEY_ALIAS")
-                      keyPassword System.getenv("TD_RELEASE_KEY_PASSWORD")
-                  ''' + body
-                  s = s[:body_start] + body + s[body_end:]
-              else:
-                  s = s[:sign_close] + '''
-                  release {
-                      storeFile file("keystore/td-release.jks")
-                      storePassword System.getenv("TD_RELEASE_STORE_PASSWORD")
-                      keyAlias System.getenv("TD_RELEASE_KEY_ALIAS")
-                      keyPassword System.getenv("TD_RELEASE_KEY_PASSWORD")
-                  }
-          ''' + s[sign_close:]
-
-          build_match = re.search(r"\bbuildTypes\s*\{", s)
-          if not build_match:
-              raise SystemExit("buildTypes block not found")
-          bt_open, bt_close = block_bounds(s, build_match.start())
-          release_match = re.search(r"\brelease\s*\{", s[bt_open + 1:bt_close])
-          if not release_match:
-              raise SystemExit("release build type block not found")
-          release_start = bt_open + 1 + release_match.start()
-          rt_open, rt_close = block_bounds(s, release_start)
-          release_body = s[rt_open + 1:rt_close]
-          release_body = re.sub(r"(?m)^\s*signingConfig\s+.*\n?", "", release_body)
-          release_body = "\n            signingConfig signingConfigs.release\n" + release_body
-          s = s[:rt_open + 1] + release_body + s[rt_close:]
-
-          p.write_text(s, encoding="utf-8")
-          print("Configured and populated signingConfigs.release and attached it to buildTypes.release.")
-          PY
+              releaseSigning.storeFile = new File(appProject.projectDir, 'keystore/td-release.jks')
+              releaseSigning.storePassword = System.getenv('TD_RELEASE_STORE_PASSWORD')
+              releaseSigning.keyAlias = System.getenv('TD_RELEASE_KEY_ALIAS')
+              releaseSigning.keyPassword = System.getenv('TD_RELEASE_KEY_PASSWORD')
+              def releaseType = androidExt.buildTypes.findByName('release')
+              if (releaseType == null) throw new GradleException("TD signing: release build type not found")
+              releaseType.signingConfig = releaseSigning
+              if (!releaseSigning.storeFile.exists()) throw new GradleException("TD signing: keystore file missing at " + releaseSigning.storeFile)
+              println("TD signing: release keystore configured and attached.")
+          }
+          GRADLE
 
       - name: Build signed release APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew -I td-release-signing.init.gradle assembleRelease
+
         run: |
           cd android
           chmod +x gradlew
