@@ -60,28 +60,34 @@
   const value=avg(values);return value===null?null:value/1e7;
  }
  function sectorCandidates(sector){
-  const s=clean(sector);
+  const raw=String(sector||"").toUpperCase(),s=clean(sector);
+  // Map MCapital industry labels to real NSE sector-index families. Never
+  // pass an arbitrary industry label (e.g. CAPITALMARKETS) as an index name.
   const map=[
    [/PHARMA|PHARMACEUT|DRUG/,"NIFTYPHARMA"],
    [/HEALTHCARE|HOSPITAL/,"NIFTYHEALTHCARE"],
    [/INFORMATIONTECH|SOFTWARE|ITSERVICES|TECHNOLOGY/,"NIFTYIT"],
-   [/AUTOMOBILE|AUTOANCILLARY|AUTO COMPONENT/,"NIFTYAUTO"],
+   [/AUTOMOBILE|AUTOANCILLARY|AUTOCOMPONENT/,"NIFTYAUTO"],
    [/METAL|STEEL|MINING/,"NIFTYMETAL"],
    [/REALTY|REALESTATE/,"NIFTYREALTY"],
-   [/FMCG|CONSUMER STAPLES/,"NIFTYFMCG"],
+   [/FMCG|CONSUMERSTAPLES|PERSONALPRODUCT/,"NIFTYFMCG"],
    [/MEDIA|ENTERTAINMENT/,"NIFTYMEDIA"],
    [/ENERGY|OIL|GAS|POWER/,"NIFTYENERGY"],
-   [/PRIVATE BANK|PRIVATEBANK/,"NIFTYPRIVATEBANK"],
-   [/PSU BANK|PUBLIC BANK|PSUBANK/,"NIFTYPSUBANK"],
-   [/BANK/,"NIFTYBANK"]
+   [/PRIVATEBANK/,"NIFTYPRIVATEBANK"],
+   [/PSUBANK|PUBLICBANK/,"NIFTYPSUBANK"],
+   [/BANK/,"NIFTYBANK"],
+   [/CAPITALMARKET|FINANCIALSERVICES|FINANCIAL/,"NIFTYFINANCIALSERVICES"],
+   [/RETAIL|CONSUMERDURABLE/,"NIFTYCONSUMPTION"],
+   [/ELECTRICALEQUIPMENT|ELECTRICAL/,"NIFTYINFRASTRUCTURE"],
+   [/CHEMICAL|PETROCHEMICAL/,"NIFTYCOMMODITIES"]
   ];
-  for(const [pattern,index] of map)if(pattern.test(String(sector||"").toUpperCase())||pattern.test(s))return [index];
+  for(const [pattern,index] of map)if(pattern.test(raw)||pattern.test(s))return [index];
   return s?[s]:[];
  }
  async function loadIndexCandles(indexName,fromDate,toDate){
   const key="tdss_global_alpha_index_"+clean(indexName)+"_v1";
   try{const cached=JSON.parse(root.localStorage.getItem(key)||"null");if(cached&&Array.isArray(cached.candles)&&cached.candles.length>=253&&Date.now()-cached.savedAt<6*60*60*1000)return cached.candles;}catch(ignore){}
-  const canonicalIndexKeys={NIFTY50:"NSE_INDEX|Nifty 50",NIFTYBANK:"NSE_INDEX|Nifty Bank",BANKNIFTY:"NSE_INDEX|Nifty Bank",NIFTYIT:"NSE_INDEX|Nifty IT",NIFTYPHARMA:"NSE_INDEX|Nifty Pharma",NIFTYAUTO:"NSE_INDEX|Nifty Auto",NIFTYMETAL:"NSE_INDEX|Nifty Metal",NIFTYFMCG:"NSE_INDEX|Nifty FMCG",NIFTYREALTY:"NSE_INDEX|Nifty Realty",NIFTYMEDIA:"NSE_INDEX|Nifty Media",NIFTYENERGY:"NSE_INDEX|Nifty Energy",NIFTYPSUBANK:"NSE_INDEX|Nifty PSU Bank",NIFTYPRIVATEBANK:"NSE_INDEX|Nifty Private Bank",NIFTYHEALTHCARE:"NSE_INDEX|Nifty Healthcare"};
+  const canonicalIndexKeys={NIFTY50:"NSE_INDEX|Nifty 50",NIFTYBANK:"NSE_INDEX|Nifty Bank",BANKNIFTY:"NSE_INDEX|Nifty Bank",NIFTYIT:"NSE_INDEX|Nifty IT",NIFTYPHARMA:"NSE_INDEX|Nifty Pharma",NIFTYAUTO:"NSE_INDEX|Nifty Auto",NIFTYMETAL:"NSE_INDEX|Nifty Metal",NIFTYFMCG:"NSE_INDEX|Nifty FMCG",NIFTYREALTY:"NSE_INDEX|Nifty Realty",NIFTYMEDIA:"NSE_INDEX|Nifty Media",NIFTYENERGY:"NSE_INDEX|Nifty Energy",NIFTYPSUBANK:"NSE_INDEX|Nifty PSU Bank",NIFTYPRIVATEBANK:"NSE_INDEX|Nifty Private Bank",NIFTYHEALTHCARE:"NSE_INDEX|Nifty Healthcare",NIFTYFINANCIALSERVICES:"NSE_INDEX|Nifty Financial Services",NIFTYCONSUMPTION:"NSE_INDEX|Nifty India Consumption",NIFTYINFRASTRUCTURE:"NSE_INDEX|Nifty Infrastructure",NIFTYCOMMODITIES:"NSE_INDEX|Nifty Commodities"};
   let instrumentKey="";
   try{instrumentKey=await root.TDUpstoxData.indexInstrumentKeyFor(indexName);}catch(error){
    instrumentKey=canonicalIndexKeys[clean(indexName)]||"";
