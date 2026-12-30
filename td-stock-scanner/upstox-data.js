@@ -46,7 +46,7 @@
     root.localStorage.setItem(PROVIDER_KEY,next);return next;
   }
   async function status(){return request({action:"status"});}
-  const MASTER_CACHE_KEY="tdss_upstox_nse_eq_master_v5";
+  const MASTER_CACHE_KEY="tdss_upstox_nse_eq_master_v6";
   async function instrumentMaster(options){
     const force=!!(options&&options.force);
     if(!force){
@@ -81,6 +81,26 @@
     const clean=String(name||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
     const aliases=clean==="NIFTY50"?["NIFTY50","NIFTY50INDEX"]:clean==="NIFTYBANK"?["NIFTYBANK","BANKNIFTY"]:clean==="NIFTYIT"?["NIFTYIT","NIFTYITINDEX"]:[clean];
     for(const alias of aliases){if(master.byIndex&&master.byIndex[alias])return master.byIndex[alias];}
+    // Fallback to canonical Upstox index keys when the NSE master response
+    // omits index rows. This prevents the NIFTY benchmark lookup from
+    // aborting every Global Alpha stock analysis.
+    const canonical={
+      NIFTY50:"NSE_INDEX|Nifty 50",
+      NIFTYBANK:"NSE_INDEX|Nifty Bank",
+      BANKNIFTY:"NSE_INDEX|Nifty Bank",
+      NIFTYIT:"NSE_INDEX|Nifty IT",
+      NIFTYPHARMA:"NSE_INDEX|Nifty Pharma",
+      NIFTYAUTO:"NSE_INDEX|Nifty Auto",
+      NIFTYMETAL:"NSE_INDEX|Nifty Metal",
+      NIFTYFMCG:"NSE_INDEX|Nifty FMCG",
+      NIFTYREALTY:"NSE_INDEX|Nifty Realty",
+      NIFTYMEDIA:"NSE_INDEX|Nifty Media",
+      NIFTYENERGY:"NSE_INDEX|Nifty Energy",
+      NIFTYPSUBANK:"NSE_INDEX|Nifty PSU Bank",
+      NIFTYPRIVATEBANK:"NSE_INDEX|Nifty Private Bank",
+      NIFTYHEALTHCARE:"NSE_INDEX|Nifty Healthcare"
+    };
+    if(canonical[clean])return canonical[clean];
     throw new Error("Upstox NSE index instrument not found for "+name);
   }
   async function history(instrumentKey,resolution,fromDate,toDate){
