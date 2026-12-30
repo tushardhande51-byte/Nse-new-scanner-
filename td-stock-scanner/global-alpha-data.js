@@ -93,20 +93,28 @@
  }
  async function analyzeStock(symbol,candles,market,options){
   const end=new Date(),start=new Date(end.getTime()-420*86400000),fromDate=start.toISOString().slice(0,10),toDate=end.toISOString().slice(0,10);
-  const [fund,nifty]=await Promise.all([getFundamental(symbol,options),loadIndexCandles("NIFTY50",fromDate,toDate)]);
+  let fund=null,fundamentalError=null,nifty=[],niftyError=null;
+  const tasks=await Promise.allSettled([getFundamental(symbol,options),loadIndexCandles("NIFTY50",fromDate,toDate)]);
+  if(tasks[0].status==="fulfilled")fund=tasks[0].value;else fundamentalError=tasks[0].reason?.message||String(tasks[0].reason);
+  if(tasks[1].status==="fulfilled")nifty=tasks[1].value;else niftyError=tasks[1].reason?.message||String(tasks[1].reason);
+  if(!fund)fund={fundamentals:{salesGrowth3y:null,profitGrowth3y:null,roce:null,roe:null,debtToEquity:null,fcfPositiveYears:null},sector:"",company:symbol,asOf:null,diagnostics:{error:fundamentalError||"MCapital data unavailable",fundamentalsKeys:[],growthKeys:[],summaryKeys:[],annualRows:0,latestAnnualKeys:[],mappedFields:{salesGrowth3y:false,profitGrowth3y:false,roce:false,roe:false,debtToEquity:false,fcfPositiveYears:false}}};
   let sectorCandles=null,sectorName=null,sectorError=null;
   for(const candidate of sectorCandidates(fund.sector)){
-   try{sectorCandles=await loadIndexCandles(candidate,fromDate,toDate);if(sectorCandles.length>=253){sectorName=candidate;break;}}catch(error){sectorError=error.message||String(error);}
+   try{const loaded=await loadIndexCandles(candidate,fromDate,toDate);if(loaded.length>=253){sectorCandles=loaded;sectorName=candidate;break;}sectorError=candidate+" returned only "+loaded.length+" candles";}catch(error){sectorError=error.message||String(error);}
   }
+  if(!fund.sector&&!sectorError)sectorError="MCapital sector classification unavailable";
   const relativeStrength={};
+  const relativeStrengthDiagnostics={stockCandles:Array.isArray(candles)?candles.length:0,niftyCandles:nifty.length,sectorCandles:sectorCandles?sectorCandles.length:0,niftyError,periods:{}};
   for(const period of ["3m","6m","12m"]){
    const n=period==="3m"?63:period==="6m"?126:252;
    relativeStrength["stock"+period]=pctReturn(candles,n);
    relativeStrength["benchmark"+period]=pctReturn(nifty,n);
    relativeStrength["sector"+period]=sectorCandles?pctReturn(sectorCandles,n):null;
+   relativeStrengthDiagnostics.periods[period]={stock:relativeStrength["stock"+period]!==null,benchmark:relativeStrength["benchmark"+period]!==null,sector:relativeStrength["sector"+period]!==null};
   }
   const result=root.TDGlobalAlpha.analyze({candles,relativeStrength,fundamentals:fund.fundamentals,marketRegime:market,averageTurnoverCr:turnoverCr(candles)});
-  return {...result,sector:fund.sector||null,sectorIndex:sectorName,company:fund.company||symbol,fundamentalAsOf:fund.asOf||null,sectorError:sectorError||null};
+  const reason=[fundamentalError&&("MCapital: "+fundamentalError),niftyError&&("NIFTY50: "+niftyError),sectorError&&("Sector: "+sectorError)].filter(Boolean).join(" | ");
+  return {...result,sector:fund.sector||null,sectorIndex:sectorName,company:fund.company||symbol,fundamentalAsOf:fund.asOf||null,fundamentalDiagnostics:fund.diagnostics||null,relativeStrengthDiagnostics,sectorError:sectorError||null,reason:reason||null};
  }
  root.TDGlobalAlphaData=Object.freeze({getFundamental,analyzeStock,loadIndexCandles,unwrap,pctReturn,turnoverCr,sectorCandidates,marketRegimeFromIndex});
 })(typeof window!=="undefined"?window:globalThis);
