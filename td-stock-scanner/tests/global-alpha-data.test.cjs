@@ -28,6 +28,12 @@ test("sector mapping returns supported index candidates without fabricating unkn
  assert.deepEqual(D.sectorCandidates("IT Services"),["NIFTYIT"]);
  assert.deepEqual(D.sectorCandidates("Real Estate"),["NIFTYREALTY"]);
  assert.deepEqual(D.sectorCandidates("Hospitals & Healthcare"),["NIFTYHEALTHCARE"]);
+ assert.deepEqual(D.sectorCandidates("Industrial Products"),["NIFTYINDIAMANUFACTURING"]);
+ assert.deepEqual(D.sectorCandidates("Industrial Manufacturing"),["NIFTYINDIAMANUFACTURING"]);
+ assert.deepEqual(D.sectorCandidates("Leisure Services"),["NIFTYSERVICES"]);
+ assert.deepEqual(D.sectorCandidates("Textiles & Apparels"),["NIFTYINDIAMANUFACTURING"]);
+ assert.deepEqual(D.sectorCandidates("Capital Markets"),["NIFTYFINANCIALSERVICES"]);
+ assert.deepEqual(D.sectorCandidates("Electrical Equipment"),["NIFTYINFRASTRUCTURE"]);
  assert.deepEqual(D.sectorCandidates("Unclassified business"),["UNCLASSIFIEDBUSINESS"]);
  assert.deepEqual(D.sectorCandidates(""),[]);
 });

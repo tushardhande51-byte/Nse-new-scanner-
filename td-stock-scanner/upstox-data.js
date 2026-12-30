@@ -26,7 +26,8 @@
         const response=await root.fetch(url,{method:"GET",headers,cache:"no-store",signal:controller.signal});
         let data={};try{data=await response.json();}catch(ignore){}
         if(response.ok)return data;
-        const message=data.error||data.message||"Upstox API request failed ("+response.status+")";
+        const upstreamError=Array.isArray(data.errors)&&data.errors.length?data.errors.map(item=>[item.errorCode,item.message].filter(Boolean).join(": ")).filter(Boolean).join(" | "):"";
+        const message=data.error||data.message||upstreamError||data.errorCode||"Upstox API request failed ("+response.status+")";
         if([429,502,503,504].includes(response.status)&&attempt<2){await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)*2));continue;}
         throw new Error(message);
       }catch(error){
@@ -46,7 +47,7 @@
     root.localStorage.setItem(PROVIDER_KEY,next);return next;
   }
   async function status(){return request({action:"status"});}
-  const MASTER_CACHE_KEY="tdss_upstox_nse_eq_master_v6";
+  const MASTER_CACHE_KEY="tdss_upstox_nse_eq_master_v7";
   async function instrumentMaster(options){
     const force=!!(options&&options.force);
     if(!force){
@@ -98,7 +99,13 @@
       NIFTYENERGY:"NSE_INDEX|Nifty Energy",
       NIFTYPSUBANK:"NSE_INDEX|Nifty PSU Bank",
       NIFTYPRIVATEBANK:"NSE_INDEX|Nifty Private Bank",
-      NIFTYHEALTHCARE:"NSE_INDEX|Nifty Healthcare"
+      NIFTYHEALTHCARE:"NSE_INDEX|Nifty Healthcare",
+      NIFTYFINANCIALSERVICES:"NSE_INDEX|Nifty Fin Service",
+      NIFTYCONSUMPTION:"NSE_INDEX|Nifty Consumption",
+      NIFTYINFRASTRUCTURE:"NSE_INDEX|Nifty Infra",
+      NIFTYCOMMODITIES:"NSE_INDEX|Nifty Commodities",
+      NIFTYINDIAMANUFACTURING:"NSE_INDEX|NIFTY INDIA MFG",
+      NIFTYSERVICES:"NSE_INDEX|Nifty Serv Sector"
     };
     if(canonical[clean])return canonical[clean];
     throw new Error("Upstox NSE index instrument not found for "+name);
