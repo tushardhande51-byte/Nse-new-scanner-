@@ -45,6 +45,7 @@
   if($("tdIpoUpcoming"))$("tdIpoUpcoming").textContent=count("upcoming");
   if($("tdIpoOpen"))$("tdIpoOpen").textContent=count("open");
   if($("tdIpoListed"))$("tdIpoListed").textContent=count("listed");
+  root.document.querySelectorAll("[data-ipo-status]").forEach(b=>b.classList.toggle("is-active",b.dataset.ipoStatus===status));
  }
  async function load(){
   if(busy)return;busy=true;const refresh=$("tdIpoRefresh");if(refresh){refresh.disabled=true;refresh.textContent="Refreshing…";}
