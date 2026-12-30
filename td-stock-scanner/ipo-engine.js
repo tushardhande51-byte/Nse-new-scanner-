@@ -41,7 +41,7 @@
  }
  function updateStats(){
   const all=rows.filter(x=>category==="ALL"||(category==="SME"?x.issue_type==="sme":x.issue_type==="regular"));
-  const count=k=>all.filter(x=>x.status===k).length;
+  const count=k=>all.filter(x=>String(x.status||"").toLowerCase()===k).length;
   if($("tdIpoUpcoming"))$("tdIpoUpcoming").textContent=count("upcoming");
   if($("tdIpoOpen"))$("tdIpoOpen").textContent=count("open");
   if($("tdIpoListed"))$("tdIpoListed").textContent=count("listed");
@@ -86,8 +86,10 @@
   $("tdOpenIpo")?.addEventListener("click",open);
   $("tdIpoBack")?.addEventListener("click",()=>{ $("tdIpoWorkspace")?.classList.add("hidden");$("dashboard")?.classList.remove("hidden");});
   root.document.querySelectorAll("[data-ipo-category]").forEach(b=>b.addEventListener("click",()=>{category=b.dataset.ipoCategory;root.document.querySelectorAll("[data-ipo-category]").forEach(x=>x.classList.toggle("active",x===b));updateStats();paint();}));
+  const applyStatus=next=>{status=String(next||"ALL").toLowerCase();if(status==="all")status="ALL";const select=$("tdIpoStatus");if(select)select.value=status;root.document.querySelectorAll("[data-ipo-status]").forEach(x=>x.classList.toggle("is-active",x.dataset.ipoStatus===status));paint();};
+  root.document.querySelectorAll("[data-ipo-status]").forEach(b=>b.addEventListener("click",()=>applyStatus(b.dataset.ipoStatus)));
+  const allStatus=$("tdIpoStatus");if(allStatus)allStatus.addEventListener("change",e=>applyStatus(e.target.value));
   $("tdIpoSearch")?.addEventListener("input",paint);
-  $("tdIpoStatus")?.addEventListener("change",e=>{status=String(e.target.value||"ALL").toLowerCase();if(status==="all")status="ALL";paint();});
   $("tdIpoRefresh")?.addEventListener("click",load);
   root.addEventListener("td-upstox-connected",()=>{if(!$("tdIpoWorkspace")?.classList.contains("hidden"))load();});
  }
