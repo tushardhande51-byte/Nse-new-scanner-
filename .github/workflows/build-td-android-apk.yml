@@ -521,36 +521,81 @@ jobs:
           printf '%s' "$TD_RELEASE_KEYSTORE_BASE64" | base64 --decode > android/app/keystore/td-release.jks
           test -s android/app/keystore/td-release.jks
           keytool -list -keystore android/app/keystore/td-release.jks -storepass "$TD_RELEASE_STORE_PASSWORD" -alias "$TD_RELEASE_KEY_ALIAS" >/dev/null
-          cat > android/td-release-signing.init.gradle <<'GRADLE'
-          gradle.beforeProject { appProject ->
-              if (appProject.path == ':app') {
-                  appProject.plugins.withId('com.android.application') {
-                      def components = appProject.extensions.getByName('androidComponents')
-                      components.finalizeDsl { androidExt ->
-                          def releaseSigning = androidExt.signingConfigs.findByName('release')
-                          if (releaseSigning == null) {
-                              releaseSigning = androidExt.signingConfigs.create('release')
-                          }
-                          releaseSigning.storeFile = new File(appProject.projectDir, 'keystore/td-release.jks')
-                          releaseSigning.storePassword = System.getenv('TD_RELEASE_STORE_PASSWORD')
-                          releaseSigning.keyAlias = System.getenv('TD_RELEASE_KEY_ALIAS')
-                          releaseSigning.keyPassword = System.getenv('TD_RELEASE_KEY_PASSWORD')
-                          def releaseType = androidExt.buildTypes.findByName('release')
-                          if (releaseType == null) throw new GradleException("TD signing: release build type not found")
-                          releaseType.signingConfig = releaseSigning
-                          if (!releaseSigning.storeFile.exists()) throw new GradleException("TD signing: keystore file missing at " + releaseSigning.storeFile)
-                          println("TD signing: release keystore configured during Android finalizeDsl.")
-                      }
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("android/app/build.gradle")
+          source = path.read_text(encoding="utf-8")
+
+          def block_bounds(text, opening):
+              brace = text.find("{", opening)
+              if brace < 0:
+                  raise SystemExit("Could not find opening brace in generated app/build.gradle")
+              depth = 0
+              quote = None
+              escaped = False
+              for i in range(brace, len(text)):
+                  ch = text[i]
+                  if quote:
+                      if escaped:
+                          escaped = False
+                      elif ch == "\\\\":
+                          escaped = True
+                      elif ch == quote:
+                          quote = None
+                      continue
+                  if ch in ("'", '"'):
+                      quote = ch
+                  elif ch == "{":
+                      depth += 1
+                  elif ch == "}":
+                      depth -= 1
+                      if depth == 0:
+                          return brace, i
+              raise SystemExit("Unbalanced Gradle braces in generated app/build.gradle")
+
+          android_match = re.search(r"\\bandroid\\s*\\{", source)
+          if not android_match:
+              raise SystemExit("android { } block not found in generated app/build.gradle")
+          android_open, android_close = block_bounds(source, android_match.start())
+          signing = '''
+              signingConfigs {
+                  release {
+                      storeFile file("keystore/td-release.jks")
+                      storePassword System.getenv("TD_RELEASE_STORE_PASSWORD")
+                      keyAlias System.getenv("TD_RELEASE_KEY_ALIAS")
+                      keyPassword System.getenv("TD_RELEASE_KEY_PASSWORD")
                   }
               }
-          }
-          GRADLE
+          '''
+          if "signingConfigs" not in source:
+              source = source[:android_open + 1] + signing + source[android_open + 1:]
+
+          build_types_match = re.search(r"\\bbuildTypes\\s*\\{", source)
+          if not build_types_match:
+              raise SystemExit("buildTypes { } block not found in generated app/build.gradle")
+          _, build_types_close = block_bounds(source, build_types_match.start())
+          release_match = re.search(r"\\brelease\\s*\\{", source[build_types_match.start():build_types_close])
+          if not release_match:
+              raise SystemExit("release { } build type not found in generated app/build.gradle")
+          release_start = build_types_match.start() + release_match.start()
+          release_open, _ = block_bounds(source, release_start)
+          if "signingConfig signingConfigs.release" not in source:
+              source = source[:release_open + 1] + "\\n            signingConfig signingConfigs.release" + source[release_open + 1:]
+          path.write_text(source, encoding="utf-8")
+          print("TD signing: permanently patched generated android/app/build.gradle before Gradle configuration.")
+          PY
 
       - name: Build signed release APK
+        env:
+          TD_RELEASE_STORE_PASSWORD: ${{ secrets.TD_RELEASE_STORE_PASSWORD }}
+          TD_RELEASE_KEY_PASSWORD: ${{ secrets.TD_RELEASE_KEY_PASSWORD }}
+          TD_RELEASE_KEY_ALIAS: ${{ secrets.TD_RELEASE_KEY_ALIAS }}
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew -I td-release-signing.init.gradle assembleRelease
+          ./gradlew assembleRelease
 
       - name: Verify APK signing certificate
         run: |
