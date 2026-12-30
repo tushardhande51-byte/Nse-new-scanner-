@@ -28,3 +28,15 @@ test("NIFTY index aliases resolve even when instrument master omits index rows",
   const key=await global.window.TDUpstoxData.indexInstrumentKeyFor("NIFTYBANK");
   assert.equal(key,"NSE_INDEX|Nifty Bank");
 });
+
+test("sector indexes use Upstox canonical instrument names",async()=>{
+  const cases={
+    NIFTYFINANCIALSERVICES:"NSE_INDEX|Nifty Fin Service",
+    NIFTYCONSUMPTION:"NSE_INDEX|Nifty Consumption",
+    NIFTYINFRASTRUCTURE:"NSE_INDEX|Nifty Infra",
+    NIFTYCOMMODITIES:"NSE_INDEX|Nifty Commodities",
+    NIFTYINDIAMANUFACTURING:"NSE_INDEX|NIFTY INDIA MFG",
+    NIFTYSERVICES:"NSE_INDEX|Nifty Serv Sector"
+  };
+  for(const [name,key] of Object.entries(cases))assert.equal(await global.window.TDUpstoxData.indexInstrumentKeyFor(name),key);
+});
