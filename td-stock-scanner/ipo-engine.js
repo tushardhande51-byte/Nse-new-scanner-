@@ -42,9 +42,23 @@
  function updateStats(){
   const all=rows.filter(x=>category==="ALL"||(category==="SME"?x.issue_type==="sme":x.issue_type==="regular"));
   const count=k=>all.filter(x=>String(x.status||"").toLowerCase()===k).length;
-  if($("tdIpoUpcoming"))$("tdIpoUpcoming").textContent=count("upcoming");
-  if($("tdIpoOpen"))$("tdIpoOpen").textContent=count("open");
-  if($("tdIpoListed"))$("tdIpoListed").textContent=count("listed");
+  const upcoming=count("upcoming"),openCount=count("open"),listed=count("listed"),closed=count("closed"),total=all.length;
+  if($("tdIpoUpcoming"))$("tdIpoUpcoming").textContent=upcoming;
+  if($("tdIpoOpen"))$("tdIpoOpen").textContent=openCount;
+  if($("tdIpoListed"))$("tdIpoListed").textContent=listed;
+  const put=(id,value)=>{const node=$(id);if(node)node.textContent=value;};
+  put("tdIpoTotal",total);put("tdIpoLegendUpcoming",upcoming);put("tdIpoLegendOpen",openCount);put("tdIpoLegendListed",listed);put("tdIpoLegendClosed",closed);
+  const pct=n=>total?Math.max(0,n/total*100):0;
+  const a=pct(upcoming),b=pct(openCount),c=pct(listed),d=pct(closed);
+  const donut=$("tdIpoDonut");
+  if(donut)donut.style.background=total
+    ? "conic-gradient(#55d6d0 0% "+a+"%,#e8bd70 "+a+"% "+(a+b)+"%,#7896e8 "+(a+b)+"% "+(a+b+c)+"%,#42546a "+(a+b+c)+"% 100%)"
+    : "conic-gradient(#42546a 0% 100%)";
+  const mainboard=rows.filter(x=>x.issue_type!=="sme").length,sme=rows.filter(x=>x.issue_type==="sme").length,catTotal=mainboard+sme;
+  put("tdIpoMainboardCount",mainboard);put("tdIpoSmeCount",sme);
+  const mainBar=$("tdIpoMainboardBar"),smeBar=$("tdIpoSmeBar");
+  if(mainBar)mainBar.style.width=(catTotal?mainboard/catTotal*100:0)+"%";
+  if(smeBar)smeBar.style.width=(catTotal?sme/catTotal*100:0)+"%";
   root.document.querySelectorAll("[data-ipo-status]").forEach(b=>b.classList.toggle("is-active",b.dataset.ipoStatus===status));
  }
  async function load(){
