@@ -33,10 +33,11 @@ module.exports = async function handler(req, res) {
         let masterText; try { masterText = zlib.gunzipSync(compressed).toString("utf8"); } catch (e) { masterText = compressed.toString("utf8"); }
         const rows = JSON.parse(masterText);
         if (!Array.isArray(rows)) return res.status(502).json({ error: "Upstox instrument master format was unexpected." });
-        const instruments = rows.filter(x => x && x.segment === "NSE_EQ" && x.instrument_type === "EQ" && x.exchange === "NSE" && /^[A-Z0-9]+$/.test(String(x.trading_symbol || "")) && /^NSE_EQ\|[A-Z0-9]+$/.test(String(x.instrument_key || ""))).map(x => ({ symbol: x.trading_symbol, instrument_key: x.instrument_key, isin: x.isin || "", name: x.name || x.short_name || x.trading_symbol }));
+        const instruments = rows.filter(x => x && x.segment === "NSE_EQ" && x.instrument_type === "EQ" && x.exchange === "NSE" && /^[A-Z0-9]+$/.test(String(x.trading_symbol || "")) && /^NSE_EQ\\|[A-Z0-9]+$/.test(String(x.instrument_key || ""))).map(x => ({ symbol: x.trading_symbol, instrument_key: x.instrument_key, isin: x.isin || "", name: x.name || x.short_name || x.trading_symbol }));
+        const indexes = rows.filter(x => x && x.segment === "NSE_INDEX" && /^NSE_INDEX\\|[A-Za-z0-9 .&_-]+$/.test(String(x.instrument_key || ""))).map(x => ({ symbol: x.trading_symbol || x.short_name || x.name, name: x.name || x.short_name || x.trading_symbol, instrument_key: x.instrument_key }));
         if (!instruments.length) return res.status(502).json({ error: "No NSE cash-equity instruments found in Upstox master." });
         res.setHeader("Cache-Control", "private, max-age=3600");
-        return res.status(200).json({ ok: true, provider: "UPSTOX", count: instruments.length, instruments });
+        return res.status(200).json({ ok: true, provider: "UPSTOX", count: instruments.length, indexCount: indexes.length, instruments, indexes });
       }
       if (String(req.query.action || "") === "status") return res.status(200).json({ ok: true, configured: true, provider: "UPSTOX", message: "Upstox secure user session verified." });
       const key=String(req.query.instrument_key||""), from=String(req.query.from_date||""), to=String(req.query.to_date||"");
