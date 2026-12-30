@@ -78,5 +78,12 @@
   return {eligible:!!category,category,status:category||"NOT_QUALIFIED",score,symbol:"",close:last.close,high52,distHigh,volumeRatio:volRatio,atrPct,rangePct,s20,s50,s200,breakout,trend,rsi,adx,plusDI,minusDI,strongBullishCandle,bullishConfirmed,momentum,nearSetup,bullishChecks,bullishPassCount,bullishSignal:bullishPassCount===6?"GREEN":bullishPassCount===5?"YELLOW":null,factors,asOf:last.date||last.time||null};
  }
  function classify(rows){return (rows||[]).map(x=>({...analyze(x.candles),symbol:x.symbol,company:x.company,error:x.error||null}));}
- root.TD52WeekEngine=Object.freeze({analyze,classify});
+ function isCompletedScanSnapshot(snapshot,todayIst){
+  if(!snapshot||snapshot.provider!=="UPSTOX"||snapshot.scan_schema_version!==2||snapshot.in_progress===true)return false;
+  if(Number(snapshot.scanned)!==500||!Array.isArray(snapshot.diagnostics)||snapshot.diagnostics.length!==500||!Array.isArray(snapshot.rows))return false;
+  const updated=Date.parse(snapshot.updated_at||"");if(!Number.isFinite(updated))return false;
+  const updatedIst=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(updated));
+  return updatedIst===todayIst;
+ }
+ root.TD52WeekEngine=Object.freeze({analyze,classify,isCompletedScanSnapshot});
 })(typeof window!=="undefined"?window:globalThis);
