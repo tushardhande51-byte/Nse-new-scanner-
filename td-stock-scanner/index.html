@@ -965,6 +965,22 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
 
 /* Compact hero P&L replaces the TD orb; no per-stock rows in dashboard */
 .td-command-pnl-orbit{right:0;top:12px;width:154px;height:154px;opacity:1}.td-command-pnl-orbit .td-orbit-ring{inset:4px}.td-dashboard-position-pnl{display:flex!important;position:relative;z-index:2;width:112px;min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 5px;border:1px solid #50d8df88;border-radius:26px;background:linear-gradient(145deg,#123c50,#0c1c30);box-shadow:0 0 30px #18bcd333;color:#e8fbff;transform:rotate(-5deg);text-align:center}.td-pnl-label{font:900 15px ui-monospace,monospace;letter-spacing:1.2px;color:#b9f4f3}.td-pnl-value{max-width:110px;font-size:clamp(12px,3.2vw,17px);line-height:1.1;font-weight:900;letter-spacing:-.5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.td-pnl-caption{font:800 6px ui-monospace,monospace;letter-spacing:.65px;color:#9bb5c8}.td-dashboard-position-pnl.is-profit .td-pnl-value{color:#34d399}.td-dashboard-position-pnl.is-loss .td-pnl-value{color:#fb7185}
+
+/* TD IPO Intelligence — initial dashboard and research workspace */
+.td-feature-ipo{background:linear-gradient(145deg,#172c48,#111a2b)!important;border-color:#355b82!important;position:relative;overflow:hidden}
+.td-feature-ipo .td-feature-symbol{color:#70c9ff}.td-feature-ipo .td-feature-action{color:#8bd8ff}
+#tdIpoWorkspace{max-width:760px;margin:0 auto;padding:18px 16px 30px}
+.td-ipo-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.td-ipo-kicker{font-size:9px;letter-spacing:1px;color:#75c9ff;font-weight:800}
+.td-ipo-title{font-size:25px;letter-spacing:-.7px;margin:5px 0 3px}.td-ipo-sub{font-size:11px;color:var(--muted);margin:0;line-height:1.5}
+.td-ipo-back{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;padding:9px 12px;font-size:11px;font-weight:700}
+.td-ipo-tabs{display:flex;gap:8px;margin:15px 0;flex-wrap:wrap}.td-ipo-tab{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:20px;padding:8px 13px;font-size:11px;font-weight:700}.td-ipo-tab.active{background:#183b5c;border-color:#3976a9;color:#d9f2ff}
+.td-ipo-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 18px}.td-ipo-stat{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:12px;min-width:0}.td-ipo-stat small{display:block;color:var(--muted);font-size:9px}.td-ipo-stat b{display:block;font-size:18px;margin-top:5px}
+.td-ipo-search{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px;color:var(--text);font-size:12px;margin-bottom:10px}
+.td-ipo-empty{border:1px dashed #36516b;border-radius:15px;padding:22px 16px;text-align:center;background:linear-gradient(145deg,#111e30,#0d1725)}.td-ipo-empty-icon{font-size:28px;color:#70c9ff}.td-ipo-empty h3{font-size:15px;margin:8px 0}.td-ipo-empty p{font-size:11px;color:var(--muted);line-height:1.6;margin:0 auto;max-width:440px}
+.td-ipo-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}.td-ipo-check{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:11px;font-size:10px;color:var(--muted)}.td-ipo-check b{display:block;color:var(--text);font-size:11px;margin-bottom:4px}
+.td-ipo-disclaimer{font-size:9px;color:var(--muted);line-height:1.55;margin-top:14px;padding:11px;border:1px solid var(--line);border-radius:10px}
+@media(max-width:420px){.td-ipo-stats{gap:6px}.td-ipo-stat{padding:10px}.td-ipo-stat b{font-size:16px}.td-ipo-title{font-size:22px}}
 </style><style>
 .td-stock-popup{position:fixed;inset:0;z-index:9998;background:#000b;display:grid;place-items:center;padding:20px}.td-stock-popup-card{width:min(100%,340px);background:#111c2a;border:1px solid #34465b;border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:12px;position:relative;color:#f4fbff}.td-stock-popup-card small{color:#9aa9b8;font-size:10px;letter-spacing:1px}.td-stock-popup-card>b{font-size:24px}.td-stock-popup-card span{font-size:12px;font-weight:800}.td-stock-popup-card .up{color:#00d68f}.td-stock-popup-card .down{color:#ff6577}.td-stock-popup-card>button:last-child{border:0;border-radius:12px;background:#42d9d0;color:#041014;font-weight:800;padding:14px}.td-popup-close{position:absolute;right:12px;top:10px;border:0;background:transparent;color:#fff;font-size:20px}.td-chart-modal{position:fixed;inset:0;z-index:99999;background:#0c131d;display:flex;align-items:stretch;justify-content:stretch;width:100vw;height:100vh;height:100dvh;overflow:hidden}.td-chart-modal.hidden{display:none!important}.td-chart-sheet{width:100%;height:100%;min-height:0;display:flex;flex-direction:column;box-sizing:border-box;background:#0c131d;border:0;border-radius:0;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));color:#f4fbff;overflow:hidden}.td-chart-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex:0 0 auto}.td-chart-head b{display:block;font-size:18px}.td-chart-head small{display:block;color:#9aa9b8;font-size:11px;margin-top:4px}.td-chart-head button{background:#1b2735;border:0;border-radius:10px;color:#fff;padding:9px 12px}.td-chart-tools{display:flex;gap:8px;margin-bottom:12px;flex:0 0 auto}.td-chart-tools button{flex:1;border:1px solid #2b3a4c;border-radius:9px;background:#141e2b;color:#bdc9d7;padding:9px;font-weight:700}.td-chart-tools button.active{background:#173c3a;border-color:#00a982;color:#6ff0c0}#tdChartCanvas{width:100%;height:auto;min-height:0;flex:1 1 auto;position:relative;overflow:hidden}.td-chart-status{font-size:11px;color:#9aa9b8;padding-top:10px;flex:0 0 auto}
 
@@ -1637,6 +1653,7 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
       <button data-tab="52week" class="td-feature-card td-feature-breakout"><span class="td-feature-kicker">MARKET LEADER FINDER <b>01</b></span><span class="td-feature-symbol">↗</span><strong>52-Week High<br>Scanner</strong><small>Find strength near new highs, fresh breakouts and emerging trends.</small><span class="td-feature-action">EXPLORE SCANNER <i>↗</i></span><span class="td-feature-watermark">52</span></button>
       <button data-tab="globalalpha" class="td-feature-card td-feature-alpha"><span class="td-feature-kicker">TD SIGNATURE RESEARCH <b>02</b></span><span class="td-feature-symbol">✦</span><strong>Global Alpha</strong><small>Quality + momentum ranking with financial-sector analysis.</small><span class="td-feature-action">OPEN RESEARCH <i>↗</i></span><span class="td-feature-watermark">α</span></button>
     </section>
+      <button type="button" id="tdOpenIpo" class="td-feature-card td-feature-ipo"><span class="td-feature-kicker">PRIMARY MARKET INTELLIGENCE <b>03</b></span><span class="td-feature-symbol">₹</span><strong>IPO<br>Intelligence</strong><small>Research Mainboard and SME IPOs, listing outlook and allotment odds.</small><span class="td-feature-action">EXPLORE IPO DESK <i>↗</i></span><span class="td-feature-watermark">IPO</span></button>
     <section class="td-command-tools">
       <div class="td-command-section-title"><div><small>MORE WAYS TO SCAN</small><h3>Research Desk</h3></div><span>05 TOOLS</span></div>
       <div class="td-tool-grid">
@@ -1648,6 +1665,14 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
       </div>
     </section>
     <div class="td-command-foot"><span>TD STOCK SCANNER</span><span>DISCIPLINED RESEARCH • RULE-BASED SCANNING</span></div>
+  </section>
+  <section id="tdIpoWorkspace" class="hidden" aria-label="TD IPO Intelligence">
+    <div class="td-ipo-head"><div><div class="td-ipo-kicker">TD PRIMARY MARKET RESEARCH</div><h2 class="td-ipo-title">IPO Intelligence</h2><p class="td-ipo-sub">Mainboard + SME · Research, listing outlook and allotment analysis</p></div><button type="button" class="td-ipo-back" id="tdIpoBack">← Dashboard</button></div>
+    <div class="td-ipo-tabs" role="tablist" aria-label="IPO category"><button type="button" class="td-ipo-tab active" data-ipo-category="ALL">All IPOs</button><button type="button" class="td-ipo-tab" data-ipo-category="MAINBOARD">Mainboard</button><button type="button" class="td-ipo-tab" data-ipo-category="SME">SME</button></div>
+    <div class="td-ipo-stats"><div class="td-ipo-stat"><small>UPCOMING</small><b id="tdIpoUpcoming">—</b></div><div class="td-ipo-stat"><small>OPEN NOW</small><b id="tdIpoOpen">—</b></div><div class="td-ipo-stat"><small>LISTED</small><b id="tdIpoListed">—</b></div></div>
+    <input id="tdIpoSearch" class="td-ipo-search" type="search" placeholder="Search IPO or company name" aria-label="Search IPOs">
+    <div id="tdIpoList" class="td-ipo-empty"><div class="td-ipo-empty-icon">◈</div><h3>IPO data connection is being prepared</h3><p>IPO names, dates, price bands, lot sizes and subscription figures will appear here after verified data sources are connected. No sample IPOs or invented figures are shown.</p><div class="td-ipo-checks"><div class="td-ipo-check"><b>Company research</b>RHP, DRHP and financial statements</div><div class="td-ipo-check"><b>Listing outlook</b>Valuation, GMP trend and market context</div><div class="td-ipo-check"><b>Allotment estimator</b>Category-wise demand and allotment rules</div><div class="td-ipo-check"><b>Listing tracker</b>Issue price versus actual listing price</div></div></div>
+    <div class="td-ipo-disclaimer">IPO analysis is informational, not a guarantee of allotment or listing profit. GMP is unofficial and may be unavailable. Estimates will show their source, timestamp and confidence level.</div>
   </section>
   <section id="module" class="hidden"><div class="section-head"><h2 id="moduleTitle">Scanner</h2><button class="chip" id="back">← Dashboard</button></div><div class="panel" id="moduleBody"></div></section>
 </main>
@@ -3026,7 +3051,7 @@ window.addEventListener("td:fundamental",event=>{
 function bindGlobalAlphaPanel(){const bt=$("#runGlobalAlphaBacktest");if(bt&&!bt.dataset.bound){bt.dataset.bound="1";bt.addEventListener("click",()=>runGlobalAlphaBacktest().catch(e=>{const s=$("#gaBacktestStatus");if(s)s.textContent="Backtest error: "+(e.message||String(e));}));}const oldBacktest=(()=>{try{return JSON.parse(localStorage.getItem("tdss_global_alpha_backtest_v1")||"null");}catch(e){return null;}})();if(oldBacktest&&oldBacktest.horizons)renderGlobalAlphaBacktest(oldBacktest);const button=$("#runGlobalAlpha");if(button&&!button.dataset.bound){button.dataset.bound="1";button.addEventListener("click",()=>runGlobalAlphaScan().catch(e=>{const box=$("#globalAlphaStatus");if(box)box.textContent="Global Alpha error: "+(e.message||String(e));const b=$("#runGlobalAlpha");if(b){b.disabled=false;b.textContent="Retry Global Alpha";}}));}}
 function showPage(p,control){
  if(p==="dashboard"){
-  page="dashboard";$("#module").classList.add("hidden");$("#dashboard").classList.remove("hidden");bindGlobalAlphaPanel();renderGlobalAlphaResults();startHomeMarketLive();
+  page="dashboard";$("#tdIpoWorkspace")?.classList.add("hidden");$("#module").classList.add("hidden");$("#dashboard").classList.remove("hidden");bindGlobalAlphaPanel();renderGlobalAlphaResults();startHomeMarketLive();
  }else{openModule(p);}
  document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x===control));
 }
@@ -3305,6 +3330,13 @@ window.addEventListener("error",event=>{
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 
 // Header shortcuts and system theme synchronization.
+
+// TD IPO Intelligence navigation shell. Live IPO data is intentionally not fabricated.
+function openTDIpoDesk(){page="ipo";document.getElementById("dashboard")?.classList.add("hidden");document.getElementById("module")?.classList.add("hidden");document.getElementById("tdIpoWorkspace")?.classList.remove("hidden");document.querySelectorAll("[data-page]").forEach(x=>x.classList.remove("active"));history.pushState({tdPage:"ipo"},"","#ipo");}
+function closeTDIpoDesk(){page="dashboard";document.getElementById("tdIpoWorkspace")?.classList.add("hidden");document.getElementById("module")?.classList.add("hidden");document.getElementById("dashboard")?.classList.remove("hidden");history.pushState({tdPage:"dashboard"},"",location.pathname+location.search);document.querySelector('[data-page="dashboard"]')?.classList.add("active");startHomeMarketLive();}
+document.getElementById("tdOpenIpo")?.addEventListener("click",openTDIpoDesk);
+document.getElementById("tdIpoBack")?.addEventListener("click",closeTDIpoDesk);
+document.querySelectorAll("[data-ipo-category]").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll("[data-ipo-category]").forEach(x=>x.classList.toggle("active",x===button));const list=document.getElementById("tdIpoList");if(list)list.dataset.category=button.dataset.ipoCategory;}));
 document.getElementById("headerSearch")?.addEventListener("click",()=>{const box=document.getElementById("search");if(box){showPage("dashboard",document.querySelector('nav [data-page="dashboard"]'));box.focus();box.scrollIntoView({behavior:"smooth",block:"center"});}});
 document.getElementById("headerRefresh")?.addEventListener("click",()=>{loadData();if(page==="watchlist"&&watchlist.length)refreshWatchlistQuotes({silent:true});});
 document.addEventListener("click",event=>{if(event.target.closest("#connectBroker"))document.getElementById("tdBrokerPicker")?.classList.remove("hidden");});
@@ -3330,6 +3362,6 @@ startIndexAutoRefresh();
 window.addEventListener("td-upstox-connected",()=>{updateFyersConnectionIndicator();refreshIndexQuotes();});
 window.addEventListener("td-upstox-data-ready",()=>{refreshIndexQuotes();});
 startHomeMarketLive();
-window.addEventListener("popstate",()=>{if(page!=="dashboard"){page="dashboard";$("#module").classList.add("hidden");$("#dashboard").classList.remove("hidden");startHomeMarketLive();}});
+window.addEventListener("popstate",()=>{if(page!=="dashboard"){page="dashboard";$("#tdIpoWorkspace")?.classList.add("hidden");$("#module").classList.add("hidden");$("#dashboard").classList.remove("hidden");document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page==="dashboard"));startHomeMarketLive();}});
 </script><script src="./upstox-data.js?v=oauth2"></script><script>document.addEventListener("DOMContentLoaded",()=>setTimeout(()=>window.TDUpdateDashboardPositionPnl?.(),0));</script></body></html>
 
