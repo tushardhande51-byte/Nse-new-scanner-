@@ -547,7 +547,7 @@ jobs:
 
           signing_match = re.search(r"\bsigningConfigs\s*\{", s)
           if not signing_match:
-              insert_at = block_bounds(s, android_match.start())[1]
+              insert_at = android_match.end()  # Declare signingConfigs before buildTypes references it
               s = s[:insert_at] + """
               signingConfigs {
                   release {
