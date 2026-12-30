@@ -1,5 +1,6 @@
 (function(root){
  "use strict";
+ const API=(root.location&&/^https?:$/.test(root.location.protocol)&&root.location.hostname!=="localhost")?root.location.origin:"https://td-stock-scanner.vercel.app";
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const money=v=>Number.isFinite(Number(v))&&Number(v)>0?"₹"+Number(v).toLocaleString("en-IN",{maximumFractionDigits:2}):"—";
  const date=v=>{if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?String(v):d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"});};
@@ -11,7 +12,7 @@
   if(!host)return;
   host.innerHTML='<div class="td-ipo-track-empty">Loading saved predictions and listing outcomes…</div>';
   try{
-   const response=await fetch("/api/ipo/records",{cache:"no-store"});
+   const response=await fetch(API+"/api/ipo/records",{cache:"no-store"});
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data.ok)throw new Error(data.error||"Could not load IPO tracking.");
    const rows=Array.isArray(data.predictions)?data.predictions:[];
