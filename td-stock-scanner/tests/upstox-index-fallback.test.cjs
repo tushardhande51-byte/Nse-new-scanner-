@@ -3,6 +3,7 @@ const assert=require("node:assert/strict");
 
 const store=new Map([["tdss_upstox_app_session_v1","a".repeat(64)]]);
 global.window={
+  document:{readyState:"loading",addEventListener:()=>{}},
   location:{hostname:"localhost",protocol:"http:"},
   localStorage:{
     getItem:key=>store.has(key)?store.get(key):null,
