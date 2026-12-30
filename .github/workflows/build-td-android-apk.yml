@@ -549,11 +549,6 @@ jobs:
           chmod +x gradlew
           ./gradlew -I td-release-signing.init.gradle assembleRelease
 
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleRelease
-
       - name: Verify APK signing certificate
         run: |
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
