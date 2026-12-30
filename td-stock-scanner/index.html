@@ -1625,6 +1625,34 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
 @media(prefers-reduced-motion:reduce){.td-broker-option{transition:none}}
 
 </style>
+
+<style id="td-dashboard-layout-fix">
+/* Dashboard alignment: keep all three primary research cards in one grid. */
+#dashboard .td-command-featured{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch;gap:12px!important;margin-top:14px!important}
+#dashboard .td-command-featured>.td-feature-card{width:100%!important;min-width:0!important;min-height:196px!important;height:100%;margin:0!important;box-sizing:border-box}
+#dashboard .td-command-featured>.td-feature-ipo{grid-column:1/-1;min-height:142px!important;display:grid!important;grid-template-columns:44px minmax(0,1fr) auto;grid-template-rows:auto auto 1fr auto;column-gap:12px;align-items:center;padding:15px 16px!important;background:radial-gradient(ellipse at 100% 0%,#2563eb44,transparent 50%),linear-gradient(120deg,#142b48,#111b2b 72%)!important;border-color:#36577e!important}
+#dashboard .td-feature-ipo .td-feature-kicker{grid-column:1/-1;grid-row:1;font-size:8px;line-height:1.4}
+#dashboard .td-feature-ipo .td-feature-symbol{grid-column:1;grid-row:2/5;width:42px;height:42px;margin:0;border-radius:13px;background:#2563eb24;border-color:#60a5fa55;color:#93c5fd;font-size:22px}
+#dashboard .td-feature-ipo strong{grid-column:2;grid-row:2;font-size:17px;line-height:1.2}
+#dashboard .td-feature-ipo small{grid-column:2;grid-row:3;max-width:none;margin-top:5px;font-size:10px;line-height:1.45;color:#a9bdd5}
+#dashboard .td-feature-ipo .td-feature-action{grid-column:2;grid-row:4;margin:0;padding-top:8px;color:#93c5fd;font-size:8px}
+#dashboard .td-feature-ipo .td-feature-watermark{right:8px;bottom:-34px;font-size:105px}
+@media(max-width:390px){
+ #dashboard .td-command-featured{gap:8px!important}
+ #dashboard .td-command-featured>.td-feature-card{min-height:180px!important;padding:11px!important}
+ #dashboard .td-feature-card strong{font-size:15px}
+ #dashboard .td-feature-card small{font-size:9px}
+ #dashboard .td-command-featured>.td-feature-ipo{min-height:132px!important;padding:12px!important;grid-template-columns:38px minmax(0,1fr) auto;column-gap:9px}
+ #dashboard .td-feature-ipo .td-feature-symbol{width:36px;height:36px}
+ #dashboard .td-feature-ipo strong{font-size:15px}
+ #dashboard .td-feature-ipo small{font-size:9px}
+}
+@media(min-width:620px){
+ #dashboard .td-command-featured{gap:15px!important}
+ #dashboard .td-command-featured>.td-feature-card{min-height:225px!important;padding:18px!important}
+ #dashboard .td-command-featured>.td-feature-ipo{min-height:150px!important}
+}
+</style>
 </head>
 <body>
 <header class="app-header">
@@ -1652,8 +1680,8 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
     <section class="td-command-featured">
       <button data-tab="52week" class="td-feature-card td-feature-breakout"><span class="td-feature-kicker">MARKET LEADER FINDER <b>01</b></span><span class="td-feature-symbol">↗</span><strong>52-Week High<br>Scanner</strong><small>Find strength near new highs, fresh breakouts and emerging trends.</small><span class="td-feature-action">EXPLORE SCANNER <i>↗</i></span><span class="td-feature-watermark">52</span></button>
       <button data-tab="globalalpha" class="td-feature-card td-feature-alpha"><span class="td-feature-kicker">TD SIGNATURE RESEARCH <b>02</b></span><span class="td-feature-symbol">✦</span><strong>Global Alpha</strong><small>Quality + momentum ranking with financial-sector analysis.</small><span class="td-feature-action">OPEN RESEARCH <i>↗</i></span><span class="td-feature-watermark">α</span></button>
+      <button type="button" id="tdOpenIpo" class="td-feature-card td-feature-ipo"><span class="td-feature-kicker">PRIMARY MARKET INTELLIGENCE <b>03</b></span><span class="td-feature-symbol">₹</span><strong>IPO Intelligence</strong><small>Research Mainboard and SME IPOs, listing outlook and allotment odds.</small><span class="td-feature-action">EXPLORE IPO DESK <i>↗</i></span><span class="td-feature-watermark">IPO</span></button>
     </section>
-      <button type="button" id="tdOpenIpo" class="td-feature-card td-feature-ipo"><span class="td-feature-kicker">PRIMARY MARKET INTELLIGENCE <b>03</b></span><span class="td-feature-symbol">₹</span><strong>IPO<br>Intelligence</strong><small>Research Mainboard and SME IPOs, listing outlook and allotment odds.</small><span class="td-feature-action">EXPLORE IPO DESK <i>↗</i></span><span class="td-feature-watermark">IPO</span></button>
     <section class="td-command-tools">
       <div class="td-command-section-title"><div><small>MORE WAYS TO SCAN</small><h3>Research Desk</h3></div><span>05 TOOLS</span></div>
       <div class="td-tool-grid">
