@@ -19,7 +19,7 @@ async function handleIpoTracking(req, res) {
     return res.status(503).json({ ok: false, error: "IPO tracking database is not configured on this deployment." });
   }
   const headers = { apikey: publishableKey, Authorization: "Bearer " + publishableKey, Accept: "application/json" };
-  const base = supabaseUrl.replace(/\\/$/, "") + "/rest/v1/";
+  const base = (supabaseUrl.endsWith("/") ? supabaseUrl.slice(0, -1) : supabaseUrl) + "/rest/v1/";
   try {
     const [predictionsResponse, summaryResponse] = await Promise.all([
       fetch(base + "ipo_predictions?select=id,ipo_name,ipo_type,issue_price,listing_date,outlook,score,confidence,model_version,locked_at,ipo_outcomes(actual_open_price,listing_close_price,day7_close_price,day30_close_price,day7_as_of,day30_as_of)&status=eq.locked&order=listing_date.desc&limit=100", { headers, cache: "no-store" }),
