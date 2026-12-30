@@ -26,7 +26,7 @@
  }
  function filtered(){
   const q=String($("tdIpoSearch")?.value||"").trim().toLowerCase();
-  return rows.filter(x=>(category==="ALL"||(category==="SME"?x.issue_type==="sme":x.issue_type==="regular"))&&(!q||String(x.name||"").toLowerCase().includes(q)||String(x.symbol||"").toLowerCase().includes(q)));
+  return rows.filter(x=>(category==="ALL"||(category==="SME"?x.issue_type==="sme":x.issue_type==="regular"))&&(status==="ALL"||String(x.status||"").toLowerCase()===status)&&(!q||String(x.name||"").toLowerCase().includes(q)||String(x.symbol||"").toLowerCase().includes(q)));
  }
  function paint(){
   const list=filtered(),host=$("tdIpoList");if(!host)return;
@@ -87,7 +87,7 @@
   $("tdIpoBack")?.addEventListener("click",()=>{ $("tdIpoWorkspace")?.classList.add("hidden");$("dashboard")?.classList.remove("hidden");});
   root.document.querySelectorAll("[data-ipo-category]").forEach(b=>b.addEventListener("click",()=>{category=b.dataset.ipoCategory;root.document.querySelectorAll("[data-ipo-category]").forEach(x=>x.classList.toggle("active",x===b));updateStats();paint();}));
   $("tdIpoSearch")?.addEventListener("input",paint);
-  $("tdIpoStatus")?.addEventListener("change",e=>{status=e.target.value;});
+  $("tdIpoStatus")?.addEventListener("change",e=>{status=String(e.target.value||"ALL").toLowerCase();if(status==="all")status="ALL";paint();});
   $("tdIpoRefresh")?.addEventListener("click",load);
   root.addEventListener("td-upstox-connected",()=>{if(!$("tdIpoWorkspace")?.classList.contains("hidden"))load();});
  }
