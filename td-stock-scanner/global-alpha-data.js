@@ -18,18 +18,20 @@
   const fcfs=annual.slice(-3).map(x=>finite(x.fcfCr??x.freeCashFlow??x.freeCashFlowCr));
   const fcfPositiveYears=fcfs.length===3?fcfs.filter(x=>x!==null&&x>0).length:null;
   const sector=d.company?.sector||d.company?.industry||summary.sector||summary.industry||f.sector||f.industry||null;
+  const mapped={
+   salesGrowth3y:finite(g.salesCagr3y??g.salesGrowth3y??summary.salesGrowth3y??f.salesGrowth3y),
+   profitGrowth3y:finite(g.profitCagr3y??g.profitGrowth3y??summary.profitGrowth3y??f.profitGrowth3y),
+   roce:finite(summary.roce??summary.ROCE??latest.roce??latest.ROCE??f.roce),
+   roe:finite(g.roeLatest??summary.roe??latest.roe??latest.ROE??f.roe),
+   debtToEquity:finite(summary.debt_to_equity??summary.debtToEquity??latest.debt_to_equity??latest.debtToEquity??latest.debtEquity??f.debtToEquity),
+   fcfPositiveYears
+  };
   return {
-   fundamentals:{
-    salesGrowth3y:finite(g.salesCagr3y??g.salesGrowth3y??summary.salesGrowth3y??f.salesGrowth3y),
-    profitGrowth3y:finite(g.profitCagr3y??g.profitGrowth3y??summary.profitGrowth3y??f.profitGrowth3y),
-    roce:finite(summary.roce??summary.ROCE??latest.roce??latest.ROCE??f.roce),
-    roe:finite(g.roeLatest??summary.roe??latest.roe??latest.ROE??f.roe),
-    debtToEquity:finite(summary.debt_to_equity??summary.debtToEquity??latest.debt_to_equity??latest.debtToEquity??latest.debtEquity??f.debtToEquity),
-    fcfPositiveYears
-   },
+   fundamentals:mapped,
    sector:String(sector||"").trim(),
    company:d.company?.name||null,
-   asOf:envelope.data?.meta?.as_of||summary.quote?.asOf||f.provenance?.latestFiscalYear?.period||null
+   asOf:envelope.data?.meta?.as_of||summary.quote?.asOf||f.provenance?.latestFiscalYear?.period||null,
+   diagnostics:{fundamentalsKeys:Object.keys(f),growthKeys:Object.keys(g),summaryKeys:Object.keys(summary),annualRows:annual.length,latestAnnualKeys:Object.keys(latest),mappedFields:Object.fromEntries(Object.entries(mapped).map(([key,value])=>[key,value!==null]))}
   };
  }
  async function getFundamental(symbol,options){
