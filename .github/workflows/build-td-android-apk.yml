@@ -580,7 +580,7 @@ jobs:
               raise SystemExit("release { } build type not found in generated app/build.gradle")
           release_open, _ = block_bounds(source, release_start)
           if "signingConfig signingConfigs.release" not in source:
-              source = source[:release_open + 1] + "\\n            signingConfig signingConfigs.release" + source[release_open + 1:]
+              source = source[:release_open + 1] + "\n            signingConfig signingConfigs.release" + source[release_open + 1:]
           path.write_text(source, encoding="utf-8")
           print("TD signing: permanently patched generated android/app/build.gradle before Gradle configuration.")
           PY
