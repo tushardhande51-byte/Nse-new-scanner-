@@ -1,0 +1,29 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+
+const store=new Map([["tdss_upstox_app_session_v1","a".repeat(64)]]);
+global.window={
+  location:{hostname:"localhost",protocol:"http:"},
+  localStorage:{
+    getItem:key=>store.has(key)?store.get(key):null,
+    setItem:(key,value)=>store.set(key,String(value))
+  },
+  fetch:async()=>{
+    return {ok:true,status:200,json:async()=>({
+      ok:true,provider:"UPSTOX",count:1,indexCount:0,
+      instruments:[{symbol:"COFORGE",instrument_key:"NSE_EQ|INE591G01025",isin:"INE591G01025"}],
+      indexes:[]
+    })};
+  }
+};
+require("../upstox-data.js");
+
+test("NIFTY50 resolves to canonical NSE_INDEX key when master has no index rows",async()=>{
+  const key=await global.window.TDUpstoxData.indexInstrumentKeyFor("NIFTY50");
+  assert.equal(key,"NSE_INDEX|Nifty 50");
+});
+
+test("NIFTY index aliases resolve even when instrument master omits index rows",async()=>{
+  const key=await global.window.TDUpstoxData.indexInstrumentKeyFor("NIFTYBANK");
+  assert.equal(key,"NSE_INDEX|Nifty Bank");
+});

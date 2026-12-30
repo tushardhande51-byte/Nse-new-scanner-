@@ -34,7 +34,17 @@ module.exports = async function handler(req, res) {
         const rows = JSON.parse(masterText);
         if (!Array.isArray(rows)) return res.status(502).json({ error: "Upstox instrument master format was unexpected." });
         const instruments = rows.filter(x => x && x.segment === "NSE_EQ" && x.instrument_type === "EQ" && x.exchange === "NSE" && /^[A-Z0-9]+$/.test(String(x.trading_symbol || "")) && /^NSE_EQ\|[A-Z0-9]+$/.test(String(x.instrument_key || ""))).map(x => ({ symbol: x.trading_symbol, instrument_key: x.instrument_key, isin: x.isin || "", name: x.name || x.short_name || x.trading_symbol }));
-        const indexes = rows.filter(x => x && /^NSE_INDEX\|.+$/.test(String(x.instrument_key || ""))).map(x => ({ symbol: x.trading_symbol || x.short_name || x.name || String(x.instrument_key).split("|").slice(1).join("|"), name: x.name || x.short_name || x.trading_symbol || String(x.instrument_key).split("|").slice(1).join("|"), instrument_key: String(x.instrument_key) }));
+        const indexes = rows.filter(x => {
+          if (!x) return false;
+          const key = String(x.instrument_key || "");
+          const segment = String(x.segment || "").toUpperCase();
+          return /^NSE_INDEX\|.+$/i.test(key) || segment === "NSE_INDEX";
+        }).map(x => {
+          const rawKey = String(x.instrument_key || "");
+          const label = x.trading_symbol || x.short_name || x.name || rawKey.split("|").slice(1).join("|");
+          const instrument_key = /^NSE_INDEX\|.+$/i.test(rawKey) ? rawKey : (label ? "NSE_INDEX|" + String(label).trim() : "");
+          return { symbol: x.trading_symbol || x.short_name || x.name || label, name: x.name || x.short_name || x.trading_symbol || label, instrument_key };
+        }).filter(x => /^NSE_INDEX\|.+$/i.test(x.instrument_key));
         if (!instruments.length) return res.status(502).json({ error: "No NSE cash-equity instruments found in Upstox master." });
         res.setHeader("Cache-Control", "private, max-age=3600");
         return res.status(200).json({ ok: true, provider: "UPSTOX", count: instruments.length, indexCount: indexes.length, instruments, indexes });
