@@ -982,6 +982,50 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
 .td-ipo-disclaimer{font-size:9px;color:var(--muted);line-height:1.55;margin-top:14px;padding:11px;border:1px solid var(--line);border-radius:10px}
 
 .td-ipo-toolbar{display:flex;gap:8px;align-items:center}.td-ipo-toolbar .td-ipo-search{flex:1;min-width:0;margin:0}.td-ipo-refresh,.td-ipo-connect-btn{border:1px solid #3976a9;background:#173b5c;color:#d9f2ff;border-radius:11px;padding:11px 13px;font-size:11px;font-weight:800;white-space:nowrap}.td-ipo-source{font-size:9px;color:var(--muted);margin:9px 2px 12px;line-height:1.5}.td-ipo-list{display:grid;gap:9px}.td-ipo-row{width:100%;text-align:left;border:1px solid var(--line);background:linear-gradient(145deg,#14243a,#101a29);color:var(--text);border-radius:14px;padding:13px;cursor:pointer}.td-ipo-row-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.td-ipo-row-top b{font-size:13px;line-height:1.4}.td-ipo-row-top i{font-style:normal;font-size:8px;font-weight:850;color:#8bd8ff;background:#173b5c;padding:5px 7px;border-radius:20px;white-space:nowrap}.td-ipo-row-meta,.td-ipo-row-dates{display:block;color:var(--muted);font-size:10px;margin-top:6px}.td-ipo-row-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.td-ipo-row-grid small,.td-ipo-detail-grid small{display:block;color:var(--muted);font-size:8px;letter-spacing:.4px}.td-ipo-row-grid b{display:block;font-size:10px;margin-top:4px;overflow-wrap:anywhere}.td-ipo-row-dates strong{float:right;color:#80d7ff;font-size:9px}.td-ipo-detail{border:1px solid var(--line);background:var(--panel);border-radius:15px;padding:14px}.td-ipo-detail-head{display:flex;justify-content:space-between;align-items:center}.td-ipo-detail-head button{border:0;background:transparent;color:#8bd8ff;font-size:11px;font-weight:800;padding:4px 0}.td-ipo-detail-head span{font-size:8px;color:#8bd8ff}.td-ipo-detail h3{font-size:17px;margin:13px 0 4px}.td-ipo-detail>p{font-size:10px;color:var(--muted);line-height:1.5}.td-ipo-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}.td-ipo-detail-grid>div{padding:10px;border:1px solid var(--line);border-radius:10px;min-width:0}.td-ipo-detail-grid b{display:block;font-size:11px;margin-top:5px;overflow-wrap:anywhere}.td-ipo-docs{font-size:10px;margin-top:13px;line-height:1.7}.td-ipo-docs a{color:#8bd8ff;text-decoration:none;font-weight:750}.td-ipo-detail .td-ipo-source{margin:12px 0 0}.td-ipo-refresh:disabled{opacity:.6}
+/* IPO details — premium research dashboard */
+.td-ipo-detail-premium{padding:0!important;border:0!important;background:transparent!important;display:flex;flex-direction:column;gap:13px}
+.td-ipo-detail-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 1px}
+.td-ipo-detail-nav button{border:1px solid #29465b;background:#102438;color:#9ee8e5;border-radius:10px;padding:9px 12px;font-size:11px;font-weight:850}
+.td-ipo-detail-live{font-size:8px;letter-spacing:.8px;color:#8da8b8;font-weight:850}
+.td-ipo-detail-hero{position:relative;overflow:hidden;padding:18px;border:1px solid #315568;border-radius:20px;background:radial-gradient(circle at 90% 8%,#1a6c6c66,transparent 36%),linear-gradient(145deg,#102d3b,#102033 68%,#17243a);box-shadow:0 12px 28px #02081740}
+.td-ipo-detail-hero:after{content:"";position:absolute;width:150px;height:150px;border:1px solid #6de4d51c;border-radius:50%;right:-70px;bottom:-85px;box-shadow:0 0 0 18px #6de4d50a,0 0 0 38px #6de4d508}
+.td-ipo-detail-hero-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.td-ipo-detail-kind{font-size:8px;letter-spacing:1px;font-weight:900;color:#8de5e0}
+.td-ipo-detail-status{padding:5px 9px;border-radius:20px;background:#1d584c;color:#a5f3d3;font-size:8px;font-weight:900}
+.td-ipo-detail-hero h2{font-size:21px;line-height:1.2;letter-spacing:-.5px;margin:15px 0 5px;color:#f1fbff}
+.td-ipo-detail-hero>p{margin:0;color:#9eb6c5;font-size:10px}
+.td-ipo-detail-price{display:flex;flex-direction:column;gap:4px;margin-top:19px;padding:12px 13px;border:1px solid #6edbd533;border-radius:13px;background:#071a2a99;max-width:260px}
+.td-ipo-detail-price small{font-size:8px;letter-spacing:1px;color:#8faebc;font-weight:850}
+.td-ipo-detail-price strong{font-size:22px;color:#b9f5e9;letter-spacing:-.5px}
+.td-ipo-detail-price span{font-size:9px;color:#8da6b8}
+.td-ipo-detail-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.td-ipo-detail-metric{min-width:0;position:relative;padding:12px;border:1px solid #29445a;border-radius:14px;background:linear-gradient(145deg,#14283b,#101d2d)}
+.td-ipo-detail-metric>span{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#1c4850;color:#9ce8df;font-size:14px;margin-bottom:9px}
+.td-ipo-detail-metric small{display:block;color:#91aabd;font-size:8px;letter-spacing:.6px;font-weight:850}
+.td-ipo-detail-metric b{display:block;margin-top:5px;color:#edf8ff;font-size:14px;overflow-wrap:anywhere}
+.td-ipo-detail-section{padding:14px;border:1px solid #29445a;border-radius:16px;background:linear-gradient(145deg,#122338,#0e1b2b)}
+.td-ipo-section-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:13px}
+.td-ipo-section-heading small{font-size:8px;letter-spacing:1px;color:#6fd3cb;font-weight:900}
+.td-ipo-section-heading h3{font-size:14px;margin:4px 0 0;color:#eaf6fc}
+.td-ipo-section-heading>span{font-size:8px;color:#8199ad;font-weight:850}
+.td-ipo-timeline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.td-ipo-timeline-item{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid #263f54;border-radius:11px;background:#0b1a2a}
+.td-ipo-timeline-item>i{display:grid;place-items:center;flex:0 0 27px;height:27px;border-radius:9px;background:#1b424b;color:#8ee3d9;font-size:9px;font-style:normal;font-weight:900}
+.td-ipo-timeline-item small{display:block;color:#8fa7b9;font-size:8px}
+.td-ipo-timeline-item b{display:block;color:#e4f2fa;font-size:10px;margin-top:4px}
+.td-ipo-detail-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.td-ipo-detail-info>div{padding:10px;border-radius:10px;background:#0b1a2a;border:1px solid #263f54;min-width:0}
+.td-ipo-detail-info small{display:block;color:#8fa7b9;font-size:8px}
+.td-ipo-detail-info b{display:block;color:#e7f3fa;font-size:10px;margin-top:5px;overflow-wrap:anywhere}
+.td-ipo-research-note{display:flex;align-items:flex-start;gap:10px;border-color:#65563a;background:linear-gradient(145deg,#292619,#18202b)}
+.td-ipo-research-note>span{display:grid;place-items:center;flex:0 0 25px;height:25px;border-radius:8px;background:#55452b;color:#f3d18c;font-weight:900}
+.td-ipo-research-note b{font-size:10px;color:#f2d9a5}
+.td-ipo-research-note p{font-size:9px;line-height:1.6;color:#b8b7aa;margin:5px 0 0}
+.td-ipo-detail-premium .td-ipo-docs{padding:12px;border:1px solid #29445a;border-radius:12px;background:#102033;line-height:1.8}
+.td-ipo-detail-premium .td-ipo-docs a{color:#8ce2dc}
+.td-ipo-detail-premium .td-ipo-docs span{color:#8fa7b9}
+@media(max-width:360px){.td-ipo-detail-hero{padding:15px}.td-ipo-detail-hero h2{font-size:18px}.td-ipo-timeline{grid-template-columns:1fr}.td-ipo-detail-metric{padding:10px}.td-ipo-detail-metric b{font-size:12px}}
+@media(prefers-color-scheme:light){.td-ipo-detail-hero{background:linear-gradient(145deg,#123c4a,#19334c)}.td-ipo-detail-section,.td-ipo-detail-metric,.td-ipo-detail-premium .td-ipo-docs{background:#fff;border-color:#d5e2e8}.td-ipo-section-heading h3,.td-ipo-detail-metric b,.td-ipo-detail-info b{color:#183044}.td-ipo-timeline-item,.td-ipo-detail-info>div{background:#f5f9fb;border-color:#dce7ec}.td-ipo-timeline-item b{color:#20394b}.td-ipo-timeline-item small,.td-ipo-detail-info small{color:#647b8c}.td-ipo-research-note{background:#fff9ec;border-color:#ead9b7}.td-ipo-research-note p{color:#6d604b}}
 @media(prefers-color-scheme:light){.td-ipo-row{background:#fff}.td-ipo-refresh,.td-ipo-connect-btn{background:#e7f1ff;color:#174b85;border-color:#b7d0f0}}
 
 @media(max-width:420px){.td-ipo-stats{gap:6px}.td-ipo-stat{padding:10px}.td-ipo-stat b{font-size:16px}.td-ipo-title{font-size:22px}}
