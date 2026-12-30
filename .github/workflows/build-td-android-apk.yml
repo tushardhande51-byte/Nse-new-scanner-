@@ -1,5 +1,6 @@
 name: Build TD Stock Scanner Android APK
 # Build signed Android APK with permanent TD release key
+# Includes current Upstox NSE index instrument-master compatibility fixes.
 
 on:
   workflow_dispatch:
