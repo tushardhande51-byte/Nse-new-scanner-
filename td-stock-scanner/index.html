@@ -2348,11 +2348,17 @@ async function runGlobalAlphaBacktest(){
   if(status)status.textContent="Backtest complete • "+result.symbolsTested+"/"+result.symbolsRequested+" symbols • full-period robustness, Method B risk, holdout, walk-forward and capacity comparison.";
  }finally{button.disabled=false;button.textContent="Run Portfolio Test";}
 }
+async function read52WeekCandleCachePersisted(symbol){
+ const valid=item=>{const candles=item&&item.candles;if(!Array.isArray(candles)||candles.length<253||candles.some(x=>!x||x.completed!==true||!x.date))return null;return candles;};
+ try{if(window.indexedDB){const req=indexedDB.open("tdss-market-candles-v1",1);const db=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});if(db.objectStoreNames.contains("daily")){const item=await new Promise((resolve,reject)=>{const tx=db.transaction("daily","readonly"),get=tx.objectStore("daily").get(symbol);get.onsuccess=()=>resolve(get.result||null);get.onerror=()=>reject(get.error);});db.close();const candles=valid(item);if(candles)return candles;}else db.close();}}catch(error){console.warn("Saved 52W candle lookup failed for "+symbol,error);}
+ try{const item=JSON.parse(localStorage.getItem("tdss_52week_candles_upstox_v1_"+symbol)||"null");return valid(item);}catch(error){return null;}
+}
+window.TD52ReadCandleCache=read52WeekCandleCachePersisted;
 async function runGlobalAlphaScan(){
  const button=$("#runGlobalAlpha"),status=$("#globalAlphaStatus");
  if(!button||button.disabled)return;
  if(!window.TDGlobalAlphaData||!window.TDGlobalAlpha||!window.TDUpstoxData)throw new Error("Global Alpha data modules are not loaded.");
- const scanState=(()=>{try{return JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");}catch(e){return null;}})();
+ const scanState=await load52WeekSnapshot();
  if(!scanState||scanState.provider!=="UPSTOX"||scanState.in_progress===true||Number(scanState.scanned)!==500||!Array.isArray(scanState.diagnostics)||scanState.diagnostics.length!==500)throw new Error("52W scan snapshot is not fully saved yet. Rescan once; Global Alpha requires 500 saved diagnostics.");
  const diagnostics=scanState.diagnostics;
  // Global Alpha starts only from stocks that passed one or more visible 52W categories.
