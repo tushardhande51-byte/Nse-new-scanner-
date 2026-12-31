@@ -16,7 +16,7 @@ test("partial or legacy scan is not treated as completed",()=>{
  assert.equal(E.isCompletedScanSnapshot(snapshot({diagnostics:[]}),today),false);
  assert.equal(E.isCompletedScanSnapshot(snapshot({scan_schema_version:1}),today),false);
 });
-test("completed scan from a previous IST day triggers a fresh scan",()=>{
+test("completed scan from a previous IST day remains reusable until manual rescan",()=>{
  assert.equal(E.isCompletedScanSnapshot(snapshot({updated_at:"2026-12-29T18:00:00.000Z"}),today),true);
 });
 test("a different provider cannot reuse the Upstox 52W snapshot",()=>{
