@@ -31,6 +31,7 @@ global.window={
 };
 require("../upstox-data.js");
 
+// Floating-point percentage checks use tolerance to avoid binary representation noise.
 test("Upstox V3 quote data joins exchange:symbol keys using instrument_token",async()=>{
   const result=await global.window.TDUpstoxData.quotes([
     "NSE_EQ|INE591G01025",
