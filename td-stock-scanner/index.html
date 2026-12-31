@@ -2000,7 +2000,7 @@ function openModule(p){if(page==='dashboard')history.pushState({tdModule:p},'', 
  if(p==="portfolioLab"){bindGlobalAlphaPanel();renderGlobalAlphaResults();}if(p==="dashboard")updateDashboardPositionPnl();if(p==="portfolio"){window.TDPaperSimulator?.renderPortfolioView();}
  if(p==="market"){renderMarketModule();fetchMarketScan();startMarketAutoRefresh();}else{stopMarketAutoRefresh();}
  if(p==="banking"){setTimeout(()=>{if(page==="banking")initBankingModule();},0);}
-  if(p==="52week"){setTimeout(()=>{if(page==="52week"){try{init52WeekModule();}catch(error){set52WeekStatus("52W startup error: "+(error.message||String(error)));}}},0);}
+  if(p==="52week"){setTimeout(()=>{if(page==="52week"){init52WeekModule().catch(error=>set52WeekStatus("52W startup error: "+(error.message||String(error))));}},0);}
  if(p==="positional"){renderPositionalMarketReport();fetchMarketScan();}
  if(p==="swing"){renderLiveStrategy("swing");restoreLiveScanResult("swing");}
  if(p==="breakout")restoreLiveScanResult("breakout");
@@ -2348,11 +2348,17 @@ async function runGlobalAlphaBacktest(){
   if(status)status.textContent="Backtest complete • "+result.symbolsTested+"/"+result.symbolsRequested+" symbols • full-period robustness, Method B risk, holdout, walk-forward and capacity comparison.";
  }finally{button.disabled=false;button.textContent="Run Portfolio Test";}
 }
+async function read52WeekCandleCachePersisted(symbol){
+ const valid=item=>{const candles=item&&item.candles;if(!Array.isArray(candles)||candles.length<253||candles.some(x=>!x||x.completed!==true||!x.date))return null;return candles;};
+ try{if(window.indexedDB){const req=indexedDB.open("tdss-market-candles-v1",1);const db=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});if(db.objectStoreNames.contains("daily")){const item=await new Promise((resolve,reject)=>{const tx=db.transaction("daily","readonly"),get=tx.objectStore("daily").get(symbol);get.onsuccess=()=>resolve(get.result||null);get.onerror=()=>reject(get.error);});db.close();const candles=valid(item);if(candles)return candles;}else db.close();}}catch(error){console.warn("Saved 52W candle lookup failed for "+symbol,error);}
+ try{const item=JSON.parse(localStorage.getItem("tdss_52week_candles_upstox_v1_"+symbol)||"null");return valid(item);}catch(error){return null;}
+}
+window.TD52ReadCandleCache=read52WeekCandleCachePersisted;
 async function runGlobalAlphaScan(){
  const button=$("#runGlobalAlpha"),status=$("#globalAlphaStatus");
  if(!button||button.disabled)return;
  if(!window.TDGlobalAlphaData||!window.TDGlobalAlpha||!window.TDUpstoxData)throw new Error("Global Alpha data modules are not loaded.");
- const scanState=(()=>{try{return JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");}catch(e){return null;}})();
+ const scanState=await load52WeekSnapshot();
  if(!scanState||scanState.provider!=="UPSTOX"||scanState.in_progress===true||Number(scanState.scanned)!==500||!Array.isArray(scanState.diagnostics)||scanState.diagnostics.length!==500)throw new Error("52W scan snapshot is not fully saved yet. Rescan once; Global Alpha requires 500 saved diagnostics.");
  const diagnostics=scanState.diagnostics;
  // Global Alpha starts only from stocks that passed one or more visible 52W categories.
@@ -2438,22 +2444,22 @@ async function initBankingModule(){
  finally{button.disabled=false;button.textContent="Run Bank/NBFC scan";}
  });
 }
-function init52WeekModule(){
+async function init52WeekModule(){
  const title=$("#td52ProgressTitle");if(title)title.textContent="Preparing scan…";
  const status=document.getElementById("52weekStatus");if(!status)return;
  set52WeekStatus("Scan startup: preparing selected data provider…");
  try{bind52WeekCategoryTabs();}catch(e){console.error("52W tab binding:",e);set52WeekStatus("Startup warning: "+(e.message||String(e)));}
 
  try{updateFyersConnectionIndicator();}catch(e){console.warn("52W connection indicator:",e);}
- let completedToday=false;try{const saved=JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");const todayIst=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());completedToday=!!(window.TD52WeekEngine&&window.TD52WeekEngine.isCompletedScanSnapshot(saved,todayIst));if(saved&&Array.isArray(saved.rows)){td52Rows=saved.rows;td52Diagnostics=Array.isArray(saved.diagnostics)?saved.diagnostics:saved.rows;td52AthRows=(Array.isArray(saved.athRows)?saved.athRows:td52Diagnostics).filter(x=>x&&x.atAllTimeHigh===true&&x.athChecked===true&&x.status!=="INCOMPLETE"&&!x.error);render52WeekResults();if(saved.in_progress)set52WeekStatus("Saved partial scan • refreshing remaining stocks…");else set52WeekStatus("Last completed scan: "+new Date(saved.updated_at).toLocaleString()+" • "+saved.scanned+" stocks");}}catch(e){console.warn("52W saved results:",e);}
+ let completedSaved=false;try{const saved=await load52WeekSnapshot();completedSaved=!!(window.TD52WeekEngine&&window.TD52WeekEngine.isCompletedScanSnapshot(saved));if(saved&&Array.isArray(saved.rows)){td52Rows=saved.rows;td52Diagnostics=Array.isArray(saved.diagnostics)?saved.diagnostics:saved.rows;td52AthRows=(Array.isArray(saved.athRows)?saved.athRows:td52Diagnostics).filter(x=>x&&x.atAllTimeHigh===true&&x.athChecked===true&&x.status!=="INCOMPLETE"&&!x.error);render52WeekResults();if(saved.in_progress)set52WeekStatus("Saved partial scan • refreshing remaining stocks…");else set52WeekStatus("Last completed scan: "+new Date(saved.updated_at).toLocaleString()+" • "+saved.scanned+" stocks");}}catch(e){console.warn("52W saved results:",e);}
  const search=document.getElementById("td52Search");if(search&&!search.dataset.bound){search.dataset.bound="1";search.value=td52Query;search.addEventListener("input",()=>{td52Query=search.value;render52WeekResults();});}
  const sort=document.getElementById("td52Sort");if(sort&&!sort.dataset.bound){sort.dataset.bound="1";sort.value=td52Sort;sort.addEventListener("change",()=>{td52Sort=sort.value;render52WeekResults();});}
  bindGlobalAlphaPanel();renderGlobalAlphaResults();
  if(td52Busy)set52WeekStatus("Automatic pre-scan running • qualified stocks appear as each check completes.");
- else if(completedToday)set52WeekStatus("Today’s 500-stock scan already complete • saved results restored. Use Rescan only when you want a fresh scan.");
+ else if(completedSaved){update52WeekProgress(500,500,null,0,0);set52WeekStatus("Saved 500-stock scan restored • no automatic rescan. Use Rescan only when you want a fresh scan.");}
  else run52WeekScan().catch(e=>{td52Busy=false;set52WeekStatus("Scan could not start: "+(e.message||String(e)));});
 }
-window.TD52Rescan=function(){if(page!=="52week"||td52Busy)return;run52WeekScan().catch(error=>set52WeekStatus("Scan could not start: "+(error.message||String(error))));};
+window.TD52Rescan=function(){if(page!=="52week"||td52Busy)return;run52WeekScan(true).catch(error=>set52WeekStatus("Scan could not start: "+(error.message||String(error))));};
 const TD52_LEASE_KEY="tdss_52week_scan_lease_v1";
 const TD52_LEASE_MS=60000;
 const TD52_OWNER=(window.crypto&&typeof window.crypto.randomUUID==="function")?window.crypto.randomUUID():"td52-"+Date.now()+"-"+Math.random().toString(36).slice(2);
@@ -2476,17 +2482,17 @@ if(!window.TD_BACKGROUND_RUNTIME){
   if(lease&&lease.owner===TD52_OWNER){try{localStorage.removeItem(TD52_LEASE_KEY);}catch(e){}}
  });
 }
-function persist52WeekSnapshot(snapshot){
- const key="tdss_52week_results_v1";
- let payload;try{payload=JSON.stringify(snapshot);}catch(error){console.error("52W snapshot serialization failed",error);return false;}
- try{localStorage.setItem(key,payload);}catch(firstError){
-  // A same-key replacement can fail on quota-constrained WebViews. Remove the
-  // previous checkpoint and retry once with the final/current snapshot.
-  try{localStorage.removeItem(key);localStorage.setItem(key,payload);}catch(secondError){console.error("52W snapshot persistence failed",secondError);return false;}
- }
- try{const saved=JSON.parse(localStorage.getItem(key)||"null");return !!(saved&&saved.provider==="UPSTOX"&&Number(saved.scanned)===Number(snapshot.scanned)&&Array.isArray(saved.diagnostics)&&saved.diagnostics.length===snapshot.diagnostics.length&&saved.in_progress===snapshot.in_progress);}catch(error){console.error("52W snapshot read-back failed",error);return false;}
+const TD52_SNAPSHOT_DB="tdss-52week-snapshot-v1";
+function open52SnapshotDb(){return new Promise((resolve,reject)=>{if(!window.indexedDB)return reject(new Error("IndexedDB unavailable"));const req=indexedDB.open(TD52_SNAPSHOT_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains("snapshots"))db.createObjectStore("snapshots",{keyPath:"id"});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error("Snapshot database open failed"));});}
+async function load52WeekSnapshot(){let durable=null;try{const db=await open52SnapshotDb();durable=await new Promise((resolve,reject)=>{const tx=db.transaction("snapshots","readonly"),req=tx.objectStore("snapshots").get("latest");req.onsuccess=()=>resolve(req.result&&req.result.snapshot||null);req.onerror=()=>reject(req.error);});db.close();}catch(error){console.warn("52W IndexedDB snapshot read unavailable",error);}if(durable&&durable.provider==="UPSTOX"&&Number(durable.scanned)===500&&Array.isArray(durable.diagnostics)&&durable.diagnostics.length===500)return durable;try{const local=JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");return local||durable;}catch(error){return durable;}}
+async function persist52WeekSnapshot(snapshot){
+ const key="tdss_52week_results_v1";let payload;try{payload=JSON.stringify(snapshot);}catch(error){console.error("52W snapshot serialization failed",error);return false;}
+ let durableSaved=false;try{const db=await open52SnapshotDb();await new Promise((resolve,reject)=>{const tx=db.transaction("snapshots","readwrite");tx.objectStore("snapshots").put({id:"latest",snapshot,savedAt:Date.now()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Snapshot transaction aborted"));});db.close();durableSaved=true;}catch(error){console.error("52W IndexedDB snapshot persistence failed",error);}
+ let localSaved=false;try{localStorage.setItem(key,payload);const saved=JSON.parse(localStorage.getItem(key)||"null");localSaved=!!(saved&&saved.provider==="UPSTOX"&&Number(saved.scanned)===Number(snapshot.scanned)&&Array.isArray(saved.diagnostics)&&saved.diagnostics.length===snapshot.diagnostics.length&&saved.in_progress===snapshot.in_progress);}catch(error){console.warn("52W localStorage snapshot backup unavailable",error);}
+ return durableSaved||localSaved;
 }
-async function run52WeekScan(){
+async function run52WeekScan(forceRescan=false){
+ if(!forceRescan){const existing=await load52WeekSnapshot();if(window.TD52WeekEngine&&window.TD52WeekEngine.isCompletedScanSnapshot(existing)){td52Rows=existing.rows||[];td52Diagnostics=existing.diagnostics||[];td52AthRows=existing.athRows||[];render52WeekResults();update52WeekProgress(500,500,null,0,0);set52WeekStatus("Saved 500-stock scan restored • no new scan required.");return;}}
   const provider="UPSTOX"; // 52W High scanner is explicitly Upstox-only; never silently fall back to FYERS.
   // The native background WebView is FYERS-only. It must never compete with the foreground Upstox scanner.
   if(window.TD_BACKGROUND_RUNTIME&&provider==="UPSTOX")return;
@@ -2553,11 +2559,11 @@ async function run52WeekScan(){
     return {date,time:"00:00",open,high,low,close,volume,completed:date<today||(date===today&&closed)};
    }).filter(x=>x&&x.completed).sort((a,b)=>a.date.localeCompare(b.date));
   }
-  async function worker(){while(true){if(!owns52Lease())return;const i=next++;if(i>=universe.length)return;if(rows[i])continue;const stock=universe[i];try{let candles=await read52WeekCandleCache(stock.symbol);if(candles){cacheHits++;const last=candles[candles.length-1];if(marketClosed&&last.date<istToday&&new Date(istToday+"T12:00:00+05:30").getDay()>=1&&new Date(istToday+"T12:00:00+05:30").getDay()<=5){const nextDay=new Date(Date.parse(last.date+"T00:00:00Z")+86400000);try{const fresh=await fetch52WeekHistory(stock.symbol,390,nextDay);if(Array.isArray(fresh)&&fresh.length){const seen=new Set(candles.map(c=>c.date+" "+(c.time||"")));const additions=fresh.filter(c=>!seen.has(c.date+" "+(c.time||""))&&c.date>last.date);candles=[...candles,...additions].sort((a,b)=>(a.date+" "+(a.time||"")).localeCompare(b.date+" "+(b.time||"")));await save52WeekCandleCache(stock.symbol,candles);}}catch(refreshError){console.warn("52W latest-session refresh unavailable; using verified completed cache for "+stock.symbol,refreshError);}}}else{cacheMisses++;candles=await fetch52WeekHistory(stock.symbol,390);await save52WeekCandleCache(stock.symbol,candles);}if(!Array.isArray(candles)||candles.length<252||candles.some(c=>!c||c.completed!==true))throw new Error("252 completed daily candles unavailable");rows[i]={...window.TD52WeekEngine.analyze(candles),symbol:stock.symbol,company:stock.company||stock.name||stock.symbol,atAllTimeHigh:stock.at_all_time_high===true,athChecked:stock.ath_checked===true,athPrice:stock.ath_price,athDate:stock.ath_date,athSessionHigh:stock.ath_session_high,athPreviousHigh:stock.ath_previous_high,athError:stock.ath_error||null};}catch(e){rows[i]={symbol:stock.symbol,company:stock.company||stock.symbol,error:e.message||String(e),status:"INCOMPLETE",atAllTimeHigh:stock.at_all_time_high===true,athChecked:stock.ath_checked===true,athPrice:stock.ath_price,athDate:stock.ath_date,athError:stock.ath_error||null};}if(!owns52Lease())return;done++;td52Diagnostics=rows.filter(Boolean);td52Rows=td52Diagnostics.filter(x=>x.eligible);td52AthRows=td52Diagnostics.filter(x=>x&&x.atAllTimeHigh===true&&x.athChecked===true&&x.status!=="INCOMPLETE"&&!x.error);const counts={FRESH_BREAKOUT:0,NEAR_BREAKOUT:0,STRONG_TREND:0};td52Rows.forEach(x=>{if(counts[x.category]!==undefined)counts[x.category]++;});const checkpoint={provider:"UPSTOX",scan_schema_version:TD52_SCAN_SCHEMA_VERSION,updated_at:new Date().toISOString(),scanned:done,eligible:td52Rows.length,counts,rows:td52Rows,diagnostics:td52Diagnostics,athRows:td52AthRows,in_progress:true};persist52WeekSnapshot(checkpoint);render52WeekResults();update52WeekProgress(done,universe.length,stock.symbol,cacheHits,cacheMisses);set52WeekStatus("52W scan running • "+done+"/"+universe.length+" checked • "+td52Rows.length+" qualified");}}
+  async function worker(){while(true){if(!owns52Lease())return;const i=next++;if(i>=universe.length)return;if(rows[i])continue;const stock=universe[i];try{let candles=await read52WeekCandleCache(stock.symbol);if(candles){cacheHits++;const last=candles[candles.length-1];if(marketClosed&&last.date<istToday&&new Date(istToday+"T12:00:00+05:30").getDay()>=1&&new Date(istToday+"T12:00:00+05:30").getDay()<=5){const nextDay=new Date(Date.parse(last.date+"T00:00:00Z")+86400000);try{const fresh=await fetch52WeekHistory(stock.symbol,390,nextDay);if(Array.isArray(fresh)&&fresh.length){const seen=new Set(candles.map(c=>c.date+" "+(c.time||"")));const additions=fresh.filter(c=>!seen.has(c.date+" "+(c.time||""))&&c.date>last.date);candles=[...candles,...additions].sort((a,b)=>(a.date+" "+(a.time||"")).localeCompare(b.date+" "+(b.time||"")));await save52WeekCandleCache(stock.symbol,candles);}}catch(refreshError){console.warn("52W latest-session refresh unavailable; using verified completed cache for "+stock.symbol,refreshError);}}}else{cacheMisses++;candles=await fetch52WeekHistory(stock.symbol,390);await save52WeekCandleCache(stock.symbol,candles);}if(!Array.isArray(candles)||candles.length<252||candles.some(c=>!c||c.completed!==true))throw new Error("252 completed daily candles unavailable");rows[i]={...window.TD52WeekEngine.analyze(candles),symbol:stock.symbol,company:stock.company||stock.name||stock.symbol,atAllTimeHigh:stock.at_all_time_high===true,athChecked:stock.ath_checked===true,athPrice:stock.ath_price,athDate:stock.ath_date,athSessionHigh:stock.ath_session_high,athPreviousHigh:stock.ath_previous_high,athError:stock.ath_error||null};}catch(e){rows[i]={symbol:stock.symbol,company:stock.company||stock.symbol,error:e.message||String(e),status:"INCOMPLETE",atAllTimeHigh:stock.at_all_time_high===true,athChecked:stock.ath_checked===true,athPrice:stock.ath_price,athDate:stock.ath_date,athError:stock.ath_error||null};}if(!owns52Lease())return;done++;td52Diagnostics=rows.filter(Boolean);td52Rows=td52Diagnostics.filter(x=>x.eligible);td52AthRows=td52Diagnostics.filter(x=>x&&x.atAllTimeHigh===true&&x.athChecked===true&&x.status!=="INCOMPLETE"&&!x.error);const counts={FRESH_BREAKOUT:0,NEAR_BREAKOUT:0,STRONG_TREND:0};td52Rows.forEach(x=>{if(counts[x.category]!==undefined)counts[x.category]++;});const checkpoint={provider:"UPSTOX",scan_schema_version:TD52_SCAN_SCHEMA_VERSION,updated_at:new Date().toISOString(),scanned:done,eligible:td52Rows.length,counts,rows:td52Rows,diagnostics:td52Diagnostics,athRows:td52AthRows,in_progress:true};await persist52WeekSnapshot(checkpoint);render52WeekResults();update52WeekProgress(done,universe.length,stock.symbol,cacheHits,cacheMisses);set52WeekStatus("52W scan running • "+done+"/"+universe.length+" checked • "+td52Rows.length+" qualified");}}
   await Promise.all([worker(),worker(),worker()]);
   if(!owns52Lease())throw Error("52W scan ownership transferred to background runtime; saved progress will resume there.");
   td52Diagnostics=rows.filter(Boolean);td52Rows=td52Diagnostics.filter(x=>x.eligible);td52AthRows=td52Diagnostics.filter(x=>x&&x.atAllTimeHigh===true&&x.athChecked===true&&x.status!=="INCOMPLETE"&&!x.error);const counts={FRESH_BREAKOUT:0,NEAR_BREAKOUT:0,STRONG_TREND:0};td52Rows.forEach(x=>{if(counts[x.category]!==undefined)counts[x.category]++;});
-  const saved={provider:"UPSTOX",scan_schema_version:TD52_SCAN_SCHEMA_VERSION,updated_at:new Date().toISOString(),scanned:universe.length,eligible:td52Rows.length,counts,rows:td52Rows,diagnostics:td52Diagnostics,athRows:td52AthRows,in_progress:false};if(!persist52WeekSnapshot(saved))throw Error("500-stock scan finished, but the saved snapshot could not be verified in device storage. Free some app storage and tap Rescan.");
+  const saved={provider:"UPSTOX",scan_schema_version:TD52_SCAN_SCHEMA_VERSION,updated_at:new Date().toISOString(),scanned:universe.length,eligible:td52Rows.length,counts,rows:td52Rows,diagnostics:td52Diagnostics,athRows:td52AthRows,in_progress:false};if(!await persist52WeekSnapshot(saved))throw Error("500-stock scan finished, but both device snapshot stores failed. Check device storage and retry.");
   const incomplete=rows.filter(x=>x&&x.status==="INCOMPLETE").length;const noSetup=rows.filter(x=>x&&!x.eligible&&x.status!=="INCOMPLETE").length;
   update52WeekProgress(universe.length,universe.length,null,cacheHits,cacheMisses);set52WeekStatus("Scan complete • "+universe.length+" stocks checked • "+td52Rows.length+" qualified • "+incomplete+" incomplete • "+noSetup+" no setup");render52WeekResults();
  }catch(e){set52WeekStatus("Scan not completed: "+(e.message||String(e)));}

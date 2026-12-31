@@ -82,8 +82,8 @@
   if(!snapshot||snapshot.provider!=="UPSTOX"||snapshot.scan_schema_version!==2||snapshot.in_progress===true)return false;
   if(Number(snapshot.scanned)!==500||!Array.isArray(snapshot.diagnostics)||snapshot.diagnostics.length!==500||!Array.isArray(snapshot.rows))return false;
   const updated=Date.parse(snapshot.updated_at||"");if(!Number.isFinite(updated))return false;
-  const updatedIst=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(updated));
-  return updatedIst===todayIst;
+  // A verified completed scan remains reusable until the user explicitly taps Rescan.
+  return true;
  }
  root.TD52WeekEngine=Object.freeze({analyze,classify,isCompletedScanSnapshot});
 })(typeof window!=="undefined"?window:globalThis);
