@@ -38,7 +38,7 @@ test("Upstox V3 quote data joins exchange:symbol keys using instrument_token",as
     "NSE_EQ|INE999Z01099"
   ]);
   assert.equal(result.data["NSE_EQ|INE591G01025"].lp,8123.45);
-  assert.equal(result.data["NSE_EQ|INE591G01025"].chp,1.543125);
+  assert.ok(Math.abs(result.data["NSE_EQ|INE591G01025"].chp-1.543125)<1e-10);
   assert.equal(result.data["NSE_EQ|INE066A01021"].ltp,6240.5);
   assert.equal(result.data["NSE_EQ|INE999Z01099"].lp,null);
 });
