@@ -117,14 +117,26 @@
   async function dailyHistory(instrumentKey,fromDate,toDate){return history(instrumentKey,"D",fromDate,toDate);}
   async function quotes(instrumentKeys){
     if(!Array.isArray(instrumentKeys)||!instrumentKeys.length||instrumentKeys.length>500) throw new Error("Provide 1-500 Upstox instrument keys.");
-    const payload=await request({action:"quotes",instrument_key:instrumentKeys.join(",")});
+    const requested=[...new Set(instrumentKeys.map(value=>String(value||"").trim()).filter(Boolean))];
+    const payload=await request({action:"quotes",instrument_key:requested.join(",")});
     const raw=payload&&payload.data&&typeof payload.data==="object"?payload.data:{};
+    // Upstox V3 may key data by exchange:symbol (for example NSE_EQ:COFORGE)
+    // rather than the requested NSE_EQ|ISIN instrument key. The canonical
+    // instrument_token in each quote is the reliable join key.
+    const byInstrumentToken=Object.create(null);
+    Object.values(raw).forEach(value=>{
+      const quote=value&&typeof value==="object"?value:null;
+      const token=String(quote&&quote.instrument_token||"").trim();
+      if(token)byInstrumentToken[token]=quote;
+    });
     const normalized={};
-    Object.keys(raw).forEach(key=>{
-      const q=raw[key]||{},last=Number(q.last_price),previous=Number(q.cp??q.close_price);
-      normalized[key]={lp:Number.isFinite(last)?last:null,ltp:Number.isFinite(last)?last:null,
-        chp:Number.isFinite(last)&&Number.isFinite(previous)&&previous>0?(last-previous)/previous*100:null,
-        prev_close:Number.isFinite(previous)?previous:null,source:"UPSTOX"};
+    requested.forEach(requestedKey=>{
+      const q=raw[requestedKey]||byInstrumentToken[requestedKey]||{};
+      const last=Number(q.last_price),previous=Number(q.cp??q.close_price);
+      normalized[requestedKey]={lp:Number.isFinite(last)&&last>0?last:null,ltp:Number.isFinite(last)&&last>0?last:null,
+        chp:Number.isFinite(last)&&last>0&&Number.isFinite(previous)&&previous>0?(last-previous)/previous*100:null,
+        prev_close:Number.isFinite(previous)&&previous>0?previous:null,source:"UPSTOX",
+        instrument_token:q.instrument_token||requestedKey};
     });
     return {ok:payload&&payload.status==="success",data:normalized,raw:payload};
   }
