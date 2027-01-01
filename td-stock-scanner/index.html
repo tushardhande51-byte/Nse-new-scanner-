@@ -2804,10 +2804,15 @@ async function runOpeningTrendVerification(autoRun=false){
  marketOpeningBusy=true;if(autoRun)marketOpeningAutoAttempted=true;
  const paintBusy=()=>{const button=document.querySelector("#runOpeningTrend");if(button){button.disabled=true;button.innerHTML="<span>↻</span> Verifying…";}};
  paintBusy();
- if(provider==="FYERS")startTDBackgroundScan();
+ const intradayTaskId="intraday-"+provider.toLowerCase();
+ try{
+  window.TDBackgroundTasks?.begin(intradayTaskId,provider,{scanner:"intraday",universe:marketData.stocks.slice(0,500).map(x=>({symbol:x.symbol,company:x.company||x.symbol,direction:x.direction,close:x.close,monthly:x.monthly,weekly:x.weekly,daily:x.daily,avg_traded_value_cr:x.avg_traded_value_cr})),total:Math.min(500,marketData.stocks.length),sessionDate:marketIstDate()});
+  startTDBackgroundScan();
+ }catch(taskError){console.warn("Intraday background task metadata unavailable",taskError);}
  setStatus("STARTING: "+provider+" connection verified. 500 stocks ke completed candles load ho rahe hain…");
  try{
   const result=await window.TDLiveScanner.scanOpeningTrend(marketData.stocks,(done,total,row,stats)=>{
+   try{window.TDBackgroundTasks?.checkpoint(intradayTaskId,{completed:done,total,stage:stats?.stage||"candles",lastSymbol:row?.symbol||null});}catch(e){}
    const remaining=Math.max(0,total-done);
    const cache=stats?" • Cache "+stats.cacheHits+" hit / "+stats.cacheMisses+" fetch":"";
    if(stats&&Array.isArray(stats.partialRows)&&done>=20){
@@ -2829,8 +2834,10 @@ async function runOpeningTrendVerification(autoRun=false){
   result.provider=provider;
   marketOpeningResult=result;
   try{localStorage.setItem(openingTrendStorageKey(),JSON.stringify(result));}catch(e){}
+  try{window.TDBackgroundTasks?.finish(intradayTaskId,"complete");}catch(e){}
   renderOpeningTrendResult();
  }catch(error){
+  try{window.TDBackgroundTasks?.finish(intradayTaskId,"failed",error);}catch(e){}
   marketOpeningAutoAttempted=false;
   setStatus("VERIFICATION FAILED: "+(error.message||"Unknown error")+". Retry karein; filters unchanged hain.");
  }finally{marketOpeningBusy=false;const button=document.querySelector("#runOpeningTrend");if(button){button.disabled=false;button.innerHTML="<span>↻</span> Verify "+Math.min(500,marketData?.stocks?.length||500)+" stocks";}setStatus(marketOpeningStatusMessage||"Verification finished.");}
