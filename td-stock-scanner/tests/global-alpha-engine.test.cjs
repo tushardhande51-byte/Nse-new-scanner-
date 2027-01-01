@@ -51,3 +51,22 @@ test("pre-breakout setup is watchlist-only and not treated as a buy signal",()=>
  assert.equal(r.setup,"PRE_BREAKOUT_WATCHLIST",JSON.stringify({distHigh:r.distHigh,baseRange:r.baseRange,trend:r.trend,breakout:r.breakout,score:r.score}));
  assert.equal(r.eligible,false);
 });
+
+test("Daily CNC selector enforces score, complete data, positive 3M/6M/12M RS, retest and sector caps",()=>{
+ const row=(symbol,sector,setup,score=82,eligible=true)=>({symbol,sector,setup,score,eligible,complete:true,missing:[],hardReject:[],relativeStrength:{excess3m:2,excess6m:4,excess12m:6}});
+ const rows=[
+  row("AAA","BANK","BREAKOUT_RETEST"),
+  row("AAB","BANK","BREAKOUT_RETEST"),
+  row("AAC","BANK","BREAKOUT_RETEST"),
+  row("BBB","IT","BREAKOUT_RETEST"),
+  row("CCC","AUTO","FRESH_BREAKOUT"),
+  {...row("DDD","IT","BREAKOUT_RETEST"),score:69},
+  {...row("EEE","IT","BREAKOUT_RETEST"),relativeStrength:{excess3m:2,excess6m:0,excess12m:6}},
+  {...row("FFF","IT","BREAKOUT_RETEST"),complete:false,missing:["fundamentals"]}
+ ];
+ const selected=E.selectPortfolioCandidates(rows,{maxPositions:5,maxPerSector:2});
+ assert.deepEqual(selected.entryCandidates.map(x=>x.symbol),["AAA","AAB","BBB"]);
+ assert.equal(selected.qualifiedCount,4);
+ assert.equal(selected.unfilledSlots,2);
+ assert.deepEqual(selected.watchCandidates.map(x=>x.symbol),["CCC"]);
+});
