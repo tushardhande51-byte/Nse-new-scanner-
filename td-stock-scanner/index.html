@@ -2521,12 +2521,13 @@ async function init52WeekModule(){
  try{bind52WeekCategoryTabs();}catch(e){console.error("52W tab binding:",e);set52WeekStatus("Startup warning: "+(e.message||String(e)));}
 
  try{updateFyersConnectionIndicator();}catch(e){console.warn("52W connection indicator:",e);}
- let completedSaved=false;try{const saved=await load52WeekSnapshot();completedSaved=!!(window.TD52WeekEngine&&window.TD52WeekEngine.isCompletedScanSnapshot(saved));if(saved&&Array.isArray(saved.rows)){td52Rows=saved.rows;td52Diagnostics=Array.isArray(saved.diagnostics)?saved.diagnostics:saved.rows;td52AthRows=(Array.isArray(saved.athRows)?saved.athRows:td52Diagnostics).filter(x=>x&&x.atAllTimeHigh===true&&x.athChecked===true&&x.status!=="INCOMPLETE"&&!x.error);render52WeekResults();if(saved.in_progress)set52WeekStatus("Saved partial scan • refreshing remaining stocks…");else set52WeekStatus("Last completed scan: "+new Date(saved.updated_at).toLocaleString()+" • "+saved.scanned+" stocks");}}catch(e){console.warn("52W saved results:",e);}
+ let completedSaved=false,savedSnapshot=null;try{const saved=await load52WeekSnapshot();savedSnapshot=saved;completedSaved=!!(window.TD52WeekEngine&&window.TD52WeekEngine.isCompletedScanSnapshot(saved));if(saved&&Array.isArray(saved.rows)){td52Rows=saved.rows;td52Diagnostics=Array.isArray(saved.diagnostics)?saved.diagnostics:saved.rows;td52AthRows=(Array.isArray(saved.athRows)?saved.athRows:td52Diagnostics).filter(x=>x&&x.atAllTimeHigh===true&&x.athChecked===true&&x.status!=="INCOMPLETE"&&!x.error);render52WeekResults();if(saved.in_progress)set52WeekStatus("Saved partial scan • "+Number(saved.scanned||0)+"/500 checked • restoring existing scan…");else set52WeekStatus("Last completed scan: "+new Date(saved.updated_at).toLocaleString()+" • "+saved.scanned+" stocks");}}catch(e){console.warn("52W saved results:",e);}
  const search=document.getElementById("td52Search");if(search&&!search.dataset.bound){search.dataset.bound="1";search.value=td52Query;search.addEventListener("input",()=>{td52Query=search.value;render52WeekResults();});}
  const sort=document.getElementById("td52Sort");if(sort&&!sort.dataset.bound){sort.dataset.bound="1";sort.value=td52Sort;sort.addEventListener("change",()=>{td52Sort=sort.value;render52WeekResults();});}
  bindGlobalAlphaPanel();renderGlobalAlphaResults();
  if(td52Busy)set52WeekStatus("Automatic pre-scan running • qualified stocks appear as each check completes.");
  else if(completedSaved){update52WeekProgress(500,500,null,0,0);set52WeekStatus("Saved 500-stock scan restored • no automatic rescan. Use Rescan only when you want a fresh scan.");}
+ else if(savedSnapshot&&savedSnapshot.in_progress&&(()=>{const lease=read52Lease();return !!(lease&&Date.now()-Number(lease.heartbeat||0)<TD52_LEASE_MS);})()){update52WeekProgress(Number(savedSnapshot.scanned||0),500,null,0,0);set52WeekStatus("Existing 52W scan is already running in background • "+Number(savedSnapshot.scanned||0)+"/500 saved. No duplicate scan started.");}
  else run52WeekScan().catch(e=>{td52Busy=false;set52WeekStatus("Scan could not start: "+(e.message||String(e)));});
 }
 window.TD52Rescan=function(){if(page!=="52week"||td52Busy)return;run52WeekScan(true).catch(error=>set52WeekStatus("Scan could not start: "+(error.message||String(error))));};
@@ -2605,7 +2606,6 @@ async function run52WeekScan(forceRescan=false){
   }
   const universe=(shortlist500.stocks||[]).filter(x=>x&&x.symbol).slice(0,500);
   if(!universe.length)throw Error("500-stock NSE 52W shortlist mein valid symbols nahi mile.");
-  update52WeekProgress(0,universe.length,null,0,0);
   const priorBySymbol=new Map();if(resume52&&Array.isArray(prior52.diagnostics)){prior52.diagnostics.forEach(x=>{if(x&&x.symbol&&x.status!=="INCOMPLETE")priorBySymbol.set(String(x.symbol).toUpperCase(),x);});}const rows=universe.map(x=>priorBySymbol.get(String(x.symbol).toUpperCase())||null);let next=0,done=rows.filter(Boolean).length,cacheHits=0,cacheMisses=0;update52WeekProgress(done,universe.length,null,0,0);
   const istNow=new Date(),istParts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(istNow),istToday=istParts.find(x=>x.type==="year").value+"-"+istParts.find(x=>x.type==="month").value+"-"+istParts.find(x=>x.type==="day").value;
   const istTime=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}).format(istNow),marketClosed=istTime>="15:30";
