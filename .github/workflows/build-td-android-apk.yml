@@ -343,6 +343,7 @@ jobs:
               private static final String PROVIDER_EXTRA = "td_broker_provider";
               private PowerManager.WakeLock wakeLock;
               private WebView socketRuntime;
+              private String activeProvider = "FYERS";
               private NotificationManager notificationManager;
               private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
@@ -354,7 +355,7 @@ jobs:
                   }
                   Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
                   Notification notification = builder.setContentTitle("TD Stock Scanner")
-                      .setContentText("Starting secure FYERS background socket…")
+                      .setContentText("Starting secure broker background runtime…")
                       .setSmallIcon(android.R.drawable.ic_menu_compass).setOngoing(true).build();
                   if (Build.VERSION.SDK_INT >= 29) startForeground(7301, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
                   else startForeground(7301, notification);
@@ -386,6 +387,7 @@ jobs:
                   String session = intent == null ? "" : intent.getStringExtra(SESSION_EXTRA);
                   String provider = intent == null ? "FYERS" : intent.getStringExtra(PROVIDER_EXTRA);
                   if (provider == null || (!"FYERS".equals(provider) && !"UPSTOX".equals(provider))) provider = "FYERS";
+                  activeProvider = provider;
                   if (session == null || !session.matches("[a-f0-9]{64}")) {
                       stopSelf(startId);
                       return START_NOT_STICKY;
@@ -402,11 +404,11 @@ jobs:
 
               private void updateNotification(String status, int ticks, int symbols) {
                   String detail;
-                  if ("LIVE".equals(status)) detail = "FYERS LIVE • " + ticks + " ticks/s • " + symbols + "/100 symbols";
-                  else if ("WAITING FOR FIRST TICK".equals(status)) detail = "FYERS connected • waiting for first market tick";
-                  else if ("RECONNECTING".equals(status)) detail = "FYERS reconnecting • background runtime active";
-                  else if ("STALE".equals(status)) detail = "FYERS feed stale • checking connection";
-                  else detail = "FYERS socket: " + status;
+                  if ("LIVE".equals(status)) detail = activeProvider + " LIVE • " + ticks + " ticks/s • " + symbols + " symbols";
+                  else if ("WAITING FOR FIRST TICK".equals(status)) detail = activeProvider + " connected • waiting for market data";
+                  else if ("RECONNECTING".equals(status)) detail = activeProvider + " reconnecting • background runtime active";
+                  else if ("STALE".equals(status)) detail = activeProvider + " feed stale • checking connection";
+                  else detail = activeProvider + " background runtime: " + status;
                   Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
                   notificationManager.notify(7301, builder.setContentTitle("TD Stock Scanner").setContentText(detail)
                       .setSmallIcon(android.R.drawable.ic_menu_compass).setOngoing(true).build());
