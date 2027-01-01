@@ -388,7 +388,8 @@
  async function upstoxPositionalCandles(symbol){
   const adapter=root.TDUpstoxData;if(!adapter||typeof adapter.instrumentKeyFor!=="function"||typeof adapter.history!=="function")throw new Error("Upstox history adapter unavailable.");
   let daily=typeof root.TD52ReadCandleCache==="function"?await root.TD52ReadCandleCache(symbol):null;
-  if(!Array.isArray(daily)||daily.length<50){
+  const lastDate=Array.isArray(daily)&&daily.length?Date.parse(daily[daily.length-1].date+"T12:00:00Z"):NaN;
+  if(!Array.isArray(daily)||daily.length<50||!Number.isFinite(lastDate)||Date.now()-lastDate>5*86400000){
    const key=await adapter.instrumentKeyFor(symbol),now=new Date(),to=dateString(now),from=dateString(new Date(now.getTime()-390*86400000));
    const payload=await adapter.history(key,"D",from,to),raw=payload&&payload.data&&Array.isArray(payload.data.candles)?payload.data.candles:[];
    const today=dateString(now),closed=timeString(now)>="15:30";
