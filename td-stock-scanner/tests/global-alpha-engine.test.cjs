@@ -70,3 +70,19 @@ test("Daily CNC selector enforces score, complete data, positive 3M/6M/12M RS, r
  assert.equal(selected.unfilledSlots,2);
  assert.deepEqual(selected.watchCandidates.map(x=>x.symbol),["CCC"]);
 });
+
+test("Global Alpha rejects missing numeric candle fields instead of treating null as zero",()=>{
+ const input=sample();
+ input.candles[20]={...input.candles[20],volume:null};
+ const result=E.analyze(input);
+ assert.equal(result.status,"INCOMPLETE");
+ assert.equal(result.complete,false);
+ assert.ok(result.missing.includes("daily_candles"));
+});
+test("Global Alpha rejects malformed OHLC candle ranges",()=>{
+ const input=sample();
+ input.candles[20]={...input.candles[20],high:1};
+ const result=E.analyze(input);
+ assert.equal(result.status,"INCOMPLETE");
+ assert.equal(result.complete,false);
+});
