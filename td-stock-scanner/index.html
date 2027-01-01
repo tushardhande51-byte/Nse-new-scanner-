@@ -2178,9 +2178,9 @@ function saveGlobalAlphaDailySnapshot(saved){
   return snapshot;
  }catch(error){console.warn("Global Alpha daily snapshot could not be saved",error);return null;}
 }
-function renderGlobalAlphaDailyPortfolio(saved){
+function renderGlobalAlphaDailyPortfolio(saved,skipDurableRestore=false){
  const host=$("#gaDailyPortfolio");if(!host)return;
- let persisted=null;try{persisted=JSON.parse(localStorage.getItem("tdss_daily_cnc_source_v1")||"null");}catch(error){console.warn("Daily CNC localStorage read failed",error);}if(isValidDailyCncSource(persisted)&&(!saved||!Array.isArray(saved.rows)||!saved.rows.length||String(persisted.updated_at||"")>String(saved.updated_at||"")))saved=persisted;if(!isValidDailyCncSource(persisted)){loadDailyCncSource().then(durable=>{if(isValidDailyCncSource(durable)&&(!saved||!Array.isArray(saved.rows)||!saved.rows.length||String(durable.updated_at||"")>=String(saved.updated_at||""))){renderGlobalAlphaDailyPortfolio(durable);}}).catch(error=>console.warn("Daily CNC IndexedDB restore unavailable",error));}
+ let persisted=null;try{persisted=JSON.parse(localStorage.getItem("tdss_daily_cnc_source_v1")||"null");}catch(error){console.warn("Daily CNC localStorage read failed",error);}if(isValidDailyCncSource(persisted)&&(!saved||!Array.isArray(saved.rows)||!saved.rows.length||String(persisted.updated_at||"")>String(saved.updated_at||"")))saved=persisted;if(!skipDurableRestore&&!isValidDailyCncSource(persisted)){loadDailyCncSource().then(durable=>{if(isValidDailyCncSource(durable)&&(!saved||!Array.isArray(saved.rows)||!saved.rows.length||String(durable.updated_at||"")>=String(saved.updated_at||""))){renderGlobalAlphaDailyPortfolio(durable,true);}}).catch(error=>console.warn("Daily CNC IndexedDB restore unavailable",error));}
  const fmt=v=>v===null||v===undefined||!Number.isFinite(Number(v))?"—":Number(v).toFixed(2);
  const money=v=>v===null||v===undefined||!Number.isFinite(Number(v))?"—":"₹"+Number(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
  let history=[];try{history=JSON.parse(localStorage.getItem("tdss_global_alpha_daily_log_v1")||"[]");}catch(ignore){}
