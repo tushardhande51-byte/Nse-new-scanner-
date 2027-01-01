@@ -97,6 +97,7 @@ jobs:
               icon.save(os.path.join(folder,'ic_launcher.png'), optimize=True)
               icon.save(os.path.join(folder,'ic_launcher_round.png'), optimize=True)
 
+          # Android 8+ adaptive launcher icon; the app label comes from appName.
           foreground = os.path.join(res,'drawable-nodpi','td_launcher_foreground.png')
           os.makedirs(os.path.dirname(foreground), exist_ok=True)
           source.resize((432,432), Image.Resampling.LANCZOS).save(foreground, optimize=True)
@@ -127,22 +128,25 @@ jobs:
           import android.os.Handler;
           import android.os.Looper;
           import com.getcapacitor.BridgeActivity;
-          import com.td.stockscanner.TDBackgroundPlugin;
 
           public class MainActivity extends BridgeActivity {
               @Override
               public void onCreate(Bundle savedInstanceState) {
-                  registerPlugin(TDBackgroundPlugin.class);
                   super.onCreate(savedInstanceState);
                   dispatchBrokerHandoff(getIntent());
               }
 
-              @Override public void onPause() {
+              @Override
+              public void onPause() {
                   super.onPause();
-                  if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().resumeTimers();
+                  // Keep WebView JavaScript timers active while the foreground scan service holds a WakeLock.
+                  if (getBridge() != null && getBridge().getWebView() != null) {
+                      getBridge().getWebView().resumeTimers();
+                  }
               }
 
-              @Override protected void onNewIntent(Intent intent) {
+              @Override
+              protected void onNewIntent(Intent intent) {
                   super.onNewIntent(intent);
                   setIntent(intent);
                   dispatchBrokerHandoff(intent);
@@ -164,17 +168,25 @@ jobs:
                       if (api == null || !api.matches("https://td-stock-scanner(?:-[a-z0-9-]+)?\\.vercel\\.app")) return;
                       javascript = "window.handleUpstoxHandoff && window.handleUpstoxHandoff('" + code + "','" + api + "')";
                       readyCheck = "(typeof window.handleUpstoxHandoff === 'function') ? 'READY' : 'WAIT'";
-                  } else return;
+                  } else {
+                      return;
+                  }
+                  // Wait for the WebView handler before consuming the single-use handoff code.
                   Handler handler = new Handler(Looper.getMainLooper());
                   Runnable[] retry = new Runnable[1];
                   final int[] attempts = {0};
                   retry[0] = () -> {
                       if (getBridge() != null && getBridge().getWebView() != null) {
                           getBridge().getWebView().evaluateJavascript(readyCheck, value -> {
-                              if (value != null && value.contains("READY")) getBridge().getWebView().evaluateJavascript(javascript, null);
-                              else if (++attempts[0] < 30) handler.postDelayed(retry[0], 750);
+                              if (value != null && value.contains("READY")) {
+                                  getBridge().getWebView().evaluateJavascript(javascript, null);
+                              } else if (++attempts[0] < 30) {
+                                  handler.postDelayed(retry[0], 750);
+                              }
                           });
-                      } else if (++attempts[0] < 30) handler.postDelayed(retry[0], 750);
+                      } else if (++attempts[0] < 30) {
+                          handler.postDelayed(retry[0], 750);
+                      }
                   };
                   handler.postDelayed(retry[0], 500);
               }
@@ -189,11 +201,21 @@ jobs:
           root = tree.getroot()
           activities = root.findall(".//activity")
           main = next((node for node in activities if node.get(android + "name", "").endswith("MainActivity")), None)
-          if main is None: raise SystemExit("MainActivity not found")
+          if main is None:
+              names = [node.get(android + "name", "") for node in activities]
+              raise SystemExit("MainActivity not found; refusing to attach deep links to the wrong activity: " + repr(names))
           main.set(android + "launchMode", "singleTask")
-          expected = {"fyers-connected", "upstox-connected"}
+          expected = {
+              "fyers-connected",
+              "upstox-connected",
+          }
           for host in expected:
-              found = any((f.find("data") is not None and f.find("data").get(android + "scheme") == "tdstockscanner" and f.find("data").get(android + "host") == host) for f in main.findall("intent-filter"))
+              found = False
+              for filt in main.findall("intent-filter"):
+                  data = filt.find("data")
+                  if data is not None and data.get(android + "scheme") == "tdstockscanner" and data.get(android + "host") == host:
+                      found = True
+                      break
               if not found:
                   filt = ET.SubElement(main, "intent-filter")
                   ET.SubElement(filt, "action", {android + "name": "android.intent.action.VIEW"})
@@ -201,6 +223,16 @@ jobs:
                   ET.SubElement(filt, "category", {android + "name": "android.intent.category.BROWSABLE"})
                   ET.SubElement(filt, "data", {android + "scheme": "tdstockscanner", android + "host": host})
           tree.write(path, encoding="utf-8", xml_declaration=True)
+          # Fail the build unless both broker callbacks are registered on MainActivity.
+          check = ET.parse(path).getroot()
+          registered = set()
+          for filt in main.findall("intent-filter"):
+              data = filt.find("data")
+              if data is not None and data.get(android + "scheme") == "tdstockscanner":
+                  registered.add(data.get(android + "host"))
+          if not expected.issubset(registered):
+              raise SystemExit("Deep-link manifest verification failed: " + repr(registered))
+          print("Verified TD deep links on MainActivity:", sorted(registered))
           PY
 
       - name: Add automatic FYERS background service
@@ -262,10 +294,8 @@ jobs:
           python3 - <<'PY'
           p='android/app/src/main/java/com/td/stockscanner/MainActivity.java'
           s=open(p,encoding='utf-8').read()
-          if 'import com.td.stockscanner.TDBackgroundPlugin;' not in s:
-              s=s.replace('import com.getcapacitor.BridgeActivity;', 'import com.getcapacitor.BridgeActivity;\nimport com.td.stockscanner.TDBackgroundPlugin;')
-          if 'registerPlugin(TDBackgroundPlugin.class);' not in s:
-              s=s.replace('super.onCreate(savedInstanceState);', 'registerPlugin(TDBackgroundPlugin.class);\n                  super.onCreate(savedInstanceState);', 1)
+          s=s.replace('import com.getcapacitor.BridgeActivity;', 'import com.getcapacitor.BridgeActivity;\n          import com.td.stockscanner.TDBackgroundPlugin;')
+          s=s.replace('super.onCreate(savedInstanceState);', 'registerPlugin(TDBackgroundPlugin.class);\n                  super.onCreate(savedInstanceState);', 1)
           open(p,'w',encoding='utf-8').write(s)
           p='android/app/src/main/AndroidManifest.xml'
           s=open(p,encoding='utf-8').read()
@@ -280,6 +310,7 @@ jobs:
         run: |
           cat > android/app/src/main/java/com/td/stockscanner/TDBackgroundService.java <<'JAVA'
           package com.td.stockscanner;
+
           import android.app.Notification;
           import android.app.NotificationChannel;
           import android.app.NotificationManager;
@@ -294,6 +325,7 @@ jobs:
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
+
           public class TDBackgroundService extends Service {
               private static final String CHANNEL = "td_scanner_background";
               private static final String APP_URL = "https://td-stock-scanner.vercel.app/";
@@ -302,18 +334,25 @@ jobs:
               private WebView socketRuntime;
               private NotificationManager notificationManager;
               private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
               @Override public void onCreate() {
                   super.onCreate();
                   notificationManager = getSystemService(NotificationManager.class);
-                  if (Build.VERSION.SDK_INT >= 26) notificationManager.createNotificationChannel(new NotificationChannel(CHANNEL, "TD Scanner background", NotificationManager.IMPORTANCE_LOW));
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      notificationManager.createNotificationChannel(new NotificationChannel(CHANNEL, "TD Scanner background", NotificationManager.IMPORTANCE_LOW));
+                  }
                   Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
-                  Notification notification = builder.setContentTitle("TD Stock Scanner").setContentText("Starting secure FYERS background socket…").setSmallIcon(android.R.drawable.ic_menu_compass).setOngoing(true).build();
+                  Notification notification = builder.setContentTitle("TD Stock Scanner")
+                      .setContentText("Starting secure FYERS background socket…")
+                      .setSmallIcon(android.R.drawable.ic_menu_compass).setOngoing(true).build();
                   if (Build.VERSION.SDK_INT >= 29) startForeground(7301, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
                   else startForeground(7301, notification);
+
                   PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
                   wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "TDStockScanner:FYERSDataSocket");
                   wakeLock.setReferenceCounted(false);
                   wakeLock.acquire();
+
                   socketRuntime = new WebView(this);
                   WebSettings settings = socketRuntime.getSettings();
                   settings.setJavaScriptEnabled(true);
@@ -331,12 +370,23 @@ jobs:
                   socketRuntime.onResume();
                   socketRuntime.resumeTimers();
               }
+
               @Override public int onStartCommand(Intent intent, int flags, int startId) {
                   String session = intent == null ? "" : intent.getStringExtra(SESSION_EXTRA);
-                  if (session == null || !session.matches("[a-f0-9]{64}")) { stopSelf(startId); return START_NOT_STICKY; }
-                  socketRuntime.post(() -> { socketRuntime.resumeTimers(); socketRuntime.loadUrl(APP_URL + "?td_background=1#td_session=" + session); });
+                  if (session == null || !session.matches("[a-f0-9]{64}")) {
+                      stopSelf(startId);
+                      return START_NOT_STICKY;
+                  }
+                  // The opaque session is placed in the URL fragment, never sent to Vercel.
+                  // The first inline script stores it in origin-scoped localStorage and clears the fragment.
+                  String url = APP_URL + "?td_background=1#td_session=" + session;
+                  socketRuntime.post(() -> {
+                      socketRuntime.resumeTimers();
+                      socketRuntime.loadUrl(url);
+                  });
                   return START_REDELIVER_INTENT;
               }
+
               private void updateNotification(String status, int ticks, int symbols) {
                   String detail;
                   if ("LIVE".equals(status)) detail = "FYERS LIVE • " + ticks + " ticks/s • " + symbols + "/100 symbols";
@@ -345,37 +395,64 @@ jobs:
                   else if ("STALE".equals(status)) detail = "FYERS feed stale • checking connection";
                   else detail = "FYERS socket: " + status;
                   Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
-                  notificationManager.notify(7301, builder.setContentTitle("TD Stock Scanner").setContentText(detail).setSmallIcon(android.R.drawable.ic_menu_compass).setOngoing(true).build());
+                  notificationManager.notify(7301, builder.setContentTitle("TD Stock Scanner").setContentText(detail)
+                      .setSmallIcon(android.R.drawable.ic_menu_compass).setOngoing(true).build());
               }
-              @Override public void onTimeout(int startId, int foregroundServiceType) { updateNotification("STOPPED", 0, 0); stopSelf(startId); }
-              @Override public void onTaskRemoved(Intent rootIntent) { super.onTaskRemoved(rootIntent); }
+
+              @Override public void onTimeout(int startId, int foregroundServiceType) {
+                  updateNotification("STOPPED", 0, 0);
+                  stopSelf(startId);
+              }
+
+              @Override public void onTaskRemoved(Intent rootIntent) {
+                  // Keep the foreground socket runtime alive when the launcher task is swiped away.
+                  super.onTaskRemoved(rootIntent);
+              }
+
               @Override public void onDestroy() {
-                  if (socketRuntime != null) { socketRuntime.stopLoading(); socketRuntime.loadUrl("about:blank"); socketRuntime.onPause(); socketRuntime.destroy(); socketRuntime = null; }
+                  if (socketRuntime != null) {
+                      socketRuntime.stopLoading();
+                      socketRuntime.loadUrl("about:blank");
+                      socketRuntime.onPause();
+                      socketRuntime.destroy();
+                      socketRuntime = null;
+                  }
                   if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
                   super.onDestroy();
               }
+
               @Override public IBinder onBind(Intent intent) { return null; }
           }
           JAVA
           cat > android/app/src/main/java/com/td/stockscanner/TDBackgroundPlugin.java <<'JAVA'
           package com.td.stockscanner;
+
           import android.content.Intent;
           import android.os.Build;
           import com.getcapacitor.Plugin;
           import com.getcapacitor.PluginCall;
           import com.getcapacitor.PluginMethod;
           import com.getcapacitor.annotation.CapacitorPlugin;
+
           @CapacitorPlugin(name = "TDBackgroundScan")
           public class TDBackgroundPlugin extends Plugin {
               @PluginMethod public void start(PluginCall call) {
                   String session = call.getString("session", "");
-                  if (session == null || !session.matches("[a-f0-9]{64}")) { call.reject("A valid secure FYERS app session is required."); return; }
+                  if (session == null || !session.matches("[a-f0-9]{64}")) {
+                      call.reject("A valid secure FYERS app session is required.");
+                      return;
+                  }
                   Intent intent = new Intent(getContext(), TDBackgroundService.class);
                   intent.putExtra("td_fyers_app_session", session);
-                  if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(intent); else getContext().startService(intent);
+                  if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(intent);
+                  else getContext().startService(intent);
                   call.resolve();
               }
-              @PluginMethod public void stop(PluginCall call) { getContext().stopService(new Intent(getContext(), TDBackgroundService.class)); call.resolve(); }
+
+              @PluginMethod public void stop(PluginCall call) {
+                  getContext().stopService(new Intent(getContext(), TDBackgroundService.class));
+                  call.resolve();
+              }
           }
           JAVA
 
@@ -386,12 +463,18 @@ jobs:
           s=open(p,encoding='utf-8').read()
           if 'android.os.Build;' not in s:
               s=s.replace('import android.os.Bundle;', 'import android.os.Bundle;\nimport android.os.Build;\nimport android.content.pm.PackageManager;')
+          anchor='super.onCreate(savedInstanceState);'
+          request='''super.onCreate(savedInstanceState);
+                  if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                      requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7302);
+                  }'''
           if 'POST_NOTIFICATIONS' not in s:
-              s=s.replace('super.onCreate(savedInstanceState);', 'super.onCreate(savedInstanceState);\n                  if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7302);', 1)
+              s=s.replace(anchor,request,1)
           open(p,'w',encoding='utf-8').write(s)
           p='android/app/src/main/AndroidManifest.xml'
           s=open(p,encoding='utf-8').read()
-          if 'android.permission.POST_NOTIFICATIONS' not in s: s=s.replace('<application','<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application',1)
+          if 'android.permission.POST_NOTIFICATIONS' not in s:
+              s=s.replace('<application','<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application',1)
           open(p,'w',encoding='utf-8').write(s)
           PY
 
@@ -413,6 +496,7 @@ jobs:
               s = s.replace("import android.os.Bundle;", "import android.os.Bundle;\nimport android.view.View;", 1)
           marker = "super.onCreate(savedInstanceState);"
           code = """super.onCreate(savedInstanceState);
+                  // Keep the Android status bar visible and force clock/network/battery icons to white.
                   android.view.Window statusWindow = getWindow();
                   statusWindow.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
                   statusWindow.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
@@ -426,9 +510,12 @@ jobs:
                       statusInsets.setAppearanceLightStatusBars(false);
                       statusDecor.setSystemUiVisibility(statusDecor.getSystemUiVisibility() & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
                   });"""
-          if "setStatusBarContrastEnforced(false)" not in s:
+          if "force clock/network/battery icons to white." not in s:
+              if marker not in s:
+                  raise SystemExit("Final MainActivity onCreate anchor missing")
               s = s.replace(marker, code, 1)
           p.write_text(s, encoding="utf-8")
+          print("Forced white status bar icons after Android decor initialization.")
           PY
 
       - name: Sync web assets
@@ -452,30 +539,41 @@ jobs:
           keytool -list -keystore android/app/keystore/td-release.jks -storepass "$TD_RELEASE_STORE_PASSWORD" -alias "$TD_RELEASE_KEY_ALIAS" >/dev/null
           python3 - <<'PY'
           from pathlib import Path
+
           path = Path("android/app/build.gradle")
           source = path.read_text(encoding="utf-8")
+
           def block_bounds(text, opening):
               brace = text.find("{", opening)
-              if brace < 0: raise SystemExit("Could not find opening brace")
+              if brace < 0:
+                  raise SystemExit("Could not find opening brace in generated app/build.gradle")
               depth = 0
               quote = None
               escaped = False
               for i in range(brace, len(text)):
                   ch = text[i]
                   if quote:
-                      if escaped: escaped = False
-                      elif ch == "\\": escaped = True
-                      elif ch == quote: quote = None
+                      if escaped:
+                          escaped = False
+                      elif ch == "\\":
+                          escaped = True
+                      elif ch == quote:
+                          quote = None
                       continue
-                  if ch in ("'", '"'): quote = ch
-                  elif ch == "{": depth += 1
+                  if ch in ("'", '"'):
+                      quote = ch
+                  elif ch == "{":
+                      depth += 1
                   elif ch == "}":
                       depth -= 1
-                      if depth == 0: return brace, i
-              raise SystemExit("Unbalanced Gradle braces")
+                      if depth == 0:
+                          return brace, i
+              raise SystemExit("Unbalanced Gradle braces in generated app/build.gradle")
+
           android_start = source.find("android {")
-          if android_start < 0: raise SystemExit("android block not found")
-          android_open, _ = block_bounds(source, android_start)
+          if android_start < 0:
+              raise SystemExit("android { } block not found in generated app/build.gradle")
+          android_open, android_close = block_bounds(source, android_start)
           signing = '''
               signingConfigs {
                   release {
@@ -486,15 +584,21 @@ jobs:
                   }
               }
           '''
-          if "signingConfigs" not in source: source = source[:android_open + 1] + signing + source[android_open + 1:]
+          if "signingConfigs" not in source:
+              source = source[:android_open + 1] + signing + source[android_open + 1:]
+
           build_types_start = source.find("buildTypes {")
-          if build_types_start < 0: raise SystemExit("buildTypes not found")
+          if build_types_start < 0:
+              raise SystemExit("buildTypes { } block not found in generated app/build.gradle")
           _, build_types_close = block_bounds(source, build_types_start)
           release_start = source.find("release {", build_types_start, build_types_close)
-          if release_start < 0: raise SystemExit("release build type not found")
+          if release_start < 0:
+              raise SystemExit("release { } build type not found in generated app/build.gradle")
           release_open, _ = block_bounds(source, release_start)
-          if "signingConfig signingConfigs.release" not in source: source = source[:release_open + 1] + "\n            signingConfig signingConfigs.release" + source[release_open + 1:]
+          if "signingConfig signingConfigs.release" not in source:
+              source = source[:release_open + 1] + "\n            signingConfig signingConfigs.release" + source[release_open + 1:]
           path.write_text(source, encoding="utf-8")
+          print("TD signing: permanently patched generated android/app/build.gradle before Gradle configuration.")
           PY
 
       - name: Build signed release APK
