@@ -2817,7 +2817,7 @@ async function runOpeningTrendVerification(autoRun=false){
    else if(stats&&stats.stage==="quotes_error")setStatus(provider+" QUOTE ERROR: "+(stats.error||"Quote request failed")+". Candle checks continue; missing quote will NOT pass day-move filter.");
    else if(stats&&stats.stage==="candles")setStatus(provider+" QUOTES READY • Starting hourly, 15-minute and 5-minute candle checks…");
    else setStatus("VERIFYING STOCKS: "+done+"/"+total+" complete • "+remaining+" remaining • UP "+(marketOpeningResult?.matched_up_count||0)+" • DOWN "+(marketOpeningResult?.matched_down_count||0)+cache+(row&&row.error?" • Last error: "+row.error:""));
-  });
+  },provider);
   result.auto_run=!!autoRun;
   result.provider=provider;
   marketOpeningResult=result;
