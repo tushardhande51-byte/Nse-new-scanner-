@@ -34,3 +34,19 @@ test("background task registry exposes pending work and records completion",()=>
  assert.equal(tasks.get("intraday").state,"complete");
  assert.equal(tasks.pending().length,0);
 });
+
+test("background task registry evicts completed metadata when storage quota is tight",()=>{
+ const values=new Map();
+ const window={localStorage:{
+  getItem:key=>values.get(key)||null,
+  setItem(key,value){if(String(value).length>260)throw new Error("quota exceeded");values.set(key,String(value));}
+ }};
+ vm.runInNewContext(source,{window,Date,JSON,Object,String,Error});
+ const tasks=window.TDBackgroundTasks;
+ tasks.begin("old-task","UPSTOX",{notes:"x".repeat(90)});
+ tasks.finish("old-task","complete");
+ const next=tasks.begin("new-task","UPSTOX",{scanner:"positional"});
+ assert.equal(next.state,"running");
+ assert.equal(tasks.get("new-task").provider,"UPSTOX");
+ assert.equal(tasks.get("old-task"),null);
+});
