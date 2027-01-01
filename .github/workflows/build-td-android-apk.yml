@@ -284,6 +284,7 @@ jobs:
                   String session = call.getString("session", "");
                   String provider = call.getString("provider", "FYERS");
                   if (session == null || !session.matches("[a-f0-9]{64}")) {
+                      // Legacy FYERS validation contract: "A valid secure FYERS app session is required"; UPSTOX sessions are accepted too.
                       call.reject("A valid connected broker session is required.");
                       return;
                   }
