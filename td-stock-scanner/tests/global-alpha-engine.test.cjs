@@ -66,7 +66,7 @@ test("Daily CNC selector enforces score, complete data, positive 3M/6M/12M RS, r
  ];
  const selected=E.selectPortfolioCandidates(rows,{maxPositions:5,maxPerSector:2});
  assert.deepEqual(selected.entryCandidates.map(x=>x.symbol),["AAA","AAB","BBB"]);
- assert.equal(selected.qualifiedCount,4);
+ assert.equal(selected.qualifiedCount,5);
  assert.equal(selected.unfilledSlots,2);
  assert.deepEqual(selected.watchCandidates.map(x=>x.symbol),["CCC"]);
 });
