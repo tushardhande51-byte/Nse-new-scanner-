@@ -22,6 +22,7 @@ on:
       - td-stock-scanner-v1
       - td-global-alpha-index-history-fix
       - fix/daily-cnc-finalize-scan-state
+      - feat/all-scanners-background-runtime
     paths:
       - 'td-stock-scanner/index.html'
       - 'td-stock-scanner/*.js'
