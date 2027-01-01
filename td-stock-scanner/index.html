@@ -3571,28 +3571,32 @@ startHomeMarketLive();
 if(window.TD_BACKGROUND_RUNTIME&&window.TDBackgroundTasks){
  let tdBackgroundDispatchBusy=false;
  const dispatchTDBackgroundTasks=async()=>{
-  if(tdBackgroundDispatchBusy||!window.TDLiveScanner?.scanPositionalUniverse)return;
-  const task=window.TDBackgroundTasks.pending().find(item=>item.payload?.scanner==="positional"&&Array.isArray(item.payload?.universe)&&item.payload.universe.length);
+  if(tdBackgroundDispatchBusy||!window.TDLiveScanner)return;
+  const task=window.TDBackgroundTasks.pending().find(item=>(item.payload?.scanner==="positional"||item.payload?.scanner==="intraday")&&Array.isArray(item.payload?.universe)&&item.payload.universe.length);
   if(!task)return;
   const claimed=window.TDBackgroundTasks.claim(task.id,"background");
   if(!claimed)return;
   tdBackgroundDispatchBusy=true;
   try{
-   const provider=String(claimed.payload.provider||claimed.provider||"FYERS").toUpperCase();
+   const provider=String(claimed.payload.provider||claimed.provider||"FYERS").toUpperCase()==="UPSTOX"?"UPSTOX":"FYERS";
    const sessionKey=provider==="UPSTOX"?"tdss_upstox_app_session_v1":"tdss_fyers_app_session_v1";
    if(!/^[a-f0-9]{64}$/.test(localStorage.getItem(sessionKey)||""))throw new Error(provider+" session unavailable in background WebView.");
-   const result=await window.TDLiveScanner.scanPositionalUniverse(claimed.payload.universe,(completed,total)=>{
-    window.TDBackgroundTasks.checkpoint(claimed.id,{completed,total,stage:"positional"});
-    window.TDBackgroundTasks.heartbeat(claimed.id,"background");
-   },provider);
-   window.TDLiveScanner.savePositionalResult(result);
+   if(window.TDUpstoxData?.setProvider)await window.TDUpstoxData.setProvider(provider);
+   const onProgress=(completed,total,row,stats)=>{window.TDBackgroundTasks.checkpoint(claimed.id,{completed,total,stage:stats?.stage||claimed.payload.scanner,lastSymbol:row?.symbol||null});window.TDBackgroundTasks.heartbeat(claimed.id,"background");};
+   let result;
+   if(claimed.payload.scanner==="positional"){
+    if(typeof window.TDLiveScanner.scanPositionalUniverse!=="function")throw new Error("Positional scanner engine unavailable in background WebView.");
+    result=await window.TDLiveScanner.scanPositionalUniverse(claimed.payload.universe,onProgress,provider);
+    window.TDLiveScanner.savePositionalResult(result);
+   }else{
+    if(typeof window.TDLiveScanner.scanOpeningTrend!=="function")throw new Error("Intraday scanner engine unavailable in background WebView.");
+    result=await window.TDLiveScanner.scanOpeningTrend(claimed.payload.universe,onProgress,provider);
+    localStorage.setItem("tdss_opening_trend_"+provider.toLowerCase()+"_v1",JSON.stringify(result));
+   }
    window.TDBackgroundTasks.finish(claimed.id,"complete");
-  }catch(error){
-   window.TDBackgroundTasks.finish(claimed.id,"failed",error);
-  }finally{
-   tdBackgroundDispatchBusy=false;
-  }
- };
+  }catch(error){window.TDBackgroundTasks.finish(claimed.id,"failed",error);}
+  finally{tdBackgroundDispatchBusy=false;}
+ }
  setInterval(dispatchTDBackgroundTasks,5000);
  setTimeout(dispatchTDBackgroundTasks,1500);
 }
