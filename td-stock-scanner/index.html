@@ -12,7 +12,8 @@
   if(window.TD_BACKGROUND_RUNTIME){
     const fragment=new URLSearchParams(location.hash.replace(/^#/,""));
     const session=fragment.get("td_session")||"";
-    const provider=(params.get("td_provider")||"FYERS").toUpperCase();
+    const fragment=new URLSearchParams(location.hash.replace(/^#/, ""));
+  const provider=(params.get("td_provider")||fragment.get("td_provider")||"FYERS").toUpperCase();
     const key=provider==="UPSTOX"?"tdss_upstox_app_session_v1":"tdss_fyers_app_session_v1";
     if(/^[a-f0-9]{64}$/.test(session)){
       try{localStorage.setItem(key,session);localStorage.setItem("tdss_background_provider_v1",provider);}catch(e){}
@@ -3572,7 +3573,7 @@ if(window.TD_BACKGROUND_RUNTIME&&window.TDBackgroundTasks){
  let tdBackgroundDispatchBusy=false;
  const dispatchTDBackgroundTasks=async()=>{
   if(tdBackgroundDispatchBusy||!window.TDLiveScanner)return;
-  const task=window.TDBackgroundTasks.pending().find(item=>(item.payload?.scanner==="positional"||item.payload?.scanner==="intraday")&&Array.isArray(item.payload?.universe)&&item.payload.universe.length);
+  const task=window.TDBackgroundTasks.pending().find(item=>(["positional","intraday","globalalpha"].includes(item.payload?.scanner))&&Array.isArray(item.payload?.universe)&&item.payload.universe.length);
   if(!task)return;
   const claimed=window.TDBackgroundTasks.claim(task.id,"background");
   if(!claimed)return;
@@ -3588,10 +3589,29 @@ if(window.TD_BACKGROUND_RUNTIME&&window.TDBackgroundTasks){
     if(typeof window.TDLiveScanner.scanPositionalUniverse!=="function")throw new Error("Positional scanner engine unavailable in background WebView.");
     result=await window.TDLiveScanner.scanPositionalUniverse(claimed.payload.universe,onProgress,provider);
     window.TDLiveScanner.savePositionalResult(result);
-   }else{
+   }else if(claimed.payload.scanner==="intraday"){
     if(typeof window.TDLiveScanner.scanOpeningTrend!=="function")throw new Error("Intraday scanner engine unavailable in background WebView.");
     result=await window.TDLiveScanner.scanOpeningTrend(claimed.payload.universe,onProgress,provider);
     localStorage.setItem("tdss_opening_trend_"+provider.toLowerCase()+"_v1",JSON.stringify(result));
+   }else{
+    if(provider!=="UPSTOX"||!window.TDGlobalAlphaData||!window.TDGlobalAlpha||typeof window.TD52ReadCandleCache!=="function")throw new Error("Global Alpha background dependencies unavailable.");
+    const state=JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");
+    if(!state||state.provider!=="UPSTOX"||state.in_progress===true||Number(state.scanned)!==500||!Array.isArray(state.diagnostics)||state.diagnostics.length!==500)throw new Error("Completed 52W Upstox snapshot unavailable in background.");
+    const breadthRows=state.diagnostics.filter(x=>x&&x.status!=="INCOMPLETE"&&Number.isFinite(Number(x.s50))&&Number(x.s50)>0&&Number.isFinite(Number(x.close))&&Number(x.close)>0);
+    const breadthPct=breadthRows.length?breadthRows.filter(x=>Number(x.close)>Number(x.s50)).length/breadthRows.length*100:null;
+    const from=new Date(Date.now()-420*86400000).toISOString().slice(0,10),to=new Date().toISOString().slice(0,10);
+    let marketRegime={niftyTrend:null,breadthPct:null};
+    try{marketRegime=window.TDGlobalAlphaData.marketRegimeFromIndex(await window.TDGlobalAlphaData.loadIndexCandles("NIFTY50",from,to),breadthPct);}catch(e){}
+    const universe=claimed.payload.universe.slice(0,100),rows=[];
+    for(let i=0;i<universe.length;i++){
+     const stock=universe[i];let row;
+     try{const candles=await window.TD52ReadCandleCache(stock.symbol);if(!Array.isArray(candles)||candles.length<253)throw new Error("Verified Upstox daily candle cache missing");const analyzed=await window.TDGlobalAlphaData.analyzeStock(stock.symbol,candles,marketRegime);const last=candles[candles.length-1],price=Number(last&&last.close);row={...analyzed,symbol:stock.symbol,company:stock.company||analyzed.company||stock.symbol,categoryTags:stock.categoryTags||[],latestPrice:Number.isFinite(price)&&price>0?price:null,averageTurnoverCr:window.TDGlobalAlphaData.turnoverCr(candles)};}
+     catch(error){row={symbol:stock.symbol,company:stock.company||stock.symbol,categoryTags:stock.categoryTags||[],status:"INCOMPLETE",complete:false,eligible:false,score:null,grade:"—",missing:["daily_candles"],errorStage:"background",reason:error.message||String(error)};}
+     rows.push(row);window.TDBackgroundTasks.checkpoint(claimed.id,{completed:i+1,total:universe.length,stage:"globalalpha",lastSymbol:stock.symbol});window.TDBackgroundTasks.heartbeat(claimed.id,"background");
+     const snapshot={provider:"UPSTOX",strategy:"52W_QUALIFIED_ONLY",updated_at:new Date().toISOString(),scanned:i+1,total:universe.length,completed:i+1>=universe.length,selectedFrom52W:universe.length,excludedFinancialCount:0,rows:rows.slice(),marketRegime};
+     localStorage.setItem("tdss_global_alpha_results_v1",JSON.stringify(snapshot));
+    }
+    result={rows,scanned:rows.length,total:universe.length};
    }
    window.TDBackgroundTasks.finish(claimed.id,"complete");
   }catch(error){window.TDBackgroundTasks.finish(claimed.id,"failed",error);}
