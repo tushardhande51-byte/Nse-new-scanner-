@@ -336,10 +336,14 @@ jobs:
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebResourceResponse;
+          import java.io.InputStream;
+          import java.io.FileNotFoundException;
 
           public class TDBackgroundService extends Service {
               private static final String CHANNEL = "td_scanner_background";
-              private static final String APP_URL = "https://td-stock-scanner.vercel.app/";
+              private static final String APP_URL = "https://localhost/";
               private static final String SESSION_EXTRA = "td_broker_app_session";
               private static final String PROVIDER_EXTRA = "td_broker_provider";
               private PowerManager.WakeLock wakeLock;
@@ -374,7 +378,26 @@ jobs:
                   settings.setLoadsImagesAutomatically(false);
                   settings.setBlockNetworkImage(true);
                   socketRuntime.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-                  socketRuntime.setWebViewClient(new WebViewClient());
+                  socketRuntime.setWebViewClient(new WebViewClient() {
+                      @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                          android.net.Uri uri = request.getUrl();
+                          if (!"https".equals(uri.getScheme()) || !"localhost".equals(uri.getHost())) return super.shouldInterceptRequest(view, request);
+                          String path = uri.getPath();
+                          if (path == null || path.isEmpty() || "/".equals(path)) path = "/index.html";
+                          while (path.startsWith("/")) path = path.substring(1);
+                          if (path.contains("..")) return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", new java.util.HashMap<>(), new java.io.ByteArrayInputStream(new byte[0]));
+                          String mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(android.webkit.MimeTypeMap.getFileExtensionFromUrl(path));
+                          if (mime == null) mime = path.endsWith(".webmanifest") ? "application/manifest+json" : "application/octet-stream";
+                          try {
+                              InputStream stream = getAssets().open("public/" + path);
+                              return new WebResourceResponse(mime, "UTF-8", stream);
+                          } catch (FileNotFoundException missing) {
+                              return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", new java.util.HashMap<>(), new java.io.ByteArrayInputStream(new byte[0]));
+                          } catch (Exception error) {
+                              return new WebResourceResponse("text/plain", "UTF-8", 500, "Asset Error", new java.util.HashMap<>(), new java.io.ByteArrayInputStream(new byte[0]));
+                          }
+                      }
+                  });
                   socketRuntime.addJavascriptInterface(new Object() {
                       @JavascriptInterface public void onSocketStatus(String status, int ticks, int symbols) {
                           mainHandler.post(() -> updateNotification(status, ticks, symbols));
@@ -393,8 +416,9 @@ jobs:
                       stopSelf(startId);
                       return START_NOT_STICKY;
                   }
-                  // The opaque session is placed in the URL fragment, never sent to Vercel.
-                  // The first inline script stores it in origin-scoped localStorage and clears the fragment.
+                  // Load the APK-bundled app on the same https://localhost origin as Capacitor foreground WebView.
+                  // This is essential: localStorage and IndexedDB must be shared so scan leases/checkpoints resume across WebViews.
+                  // The opaque session is placed in the URL fragment and is never sent over the network.
                   String url = APP_URL + "?td_background=1#td_session=" + session + "&td_provider=" + provider;
                   socketRuntime.post(() -> {
                       socketRuntime.resumeTimers();
