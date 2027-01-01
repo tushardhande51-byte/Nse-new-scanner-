@@ -3554,5 +3554,37 @@ startIndexAutoRefresh();
 window.addEventListener("td-upstox-connected",()=>{updateFyersConnectionIndicator();refreshIndexQuotes();});
 window.addEventListener("td-upstox-data-ready",()=>{refreshIndexQuotes();});
 startHomeMarketLive();
+
+// Background WebView dispatcher: only claims expired positional tasks. The
+// scanner engine owns its per-symbol checkpoint, so a reclaimed task skips
+// symbols already persisted by the foreground worker.
+if(window.TD_BACKGROUND_RUNTIME&&window.TDBackgroundTasks){
+ let tdBackgroundDispatchBusy=false;
+ const dispatchTDBackgroundTasks=async()=>{
+  if(tdBackgroundDispatchBusy||!window.TDLiveScanner?.scanPositionalUniverse)return;
+  const task=window.TDBackgroundTasks.pending().find(item=>item.payload?.scanner==="positional"&&Array.isArray(item.payload?.universe)&&item.payload.universe.length);
+  if(!task)return;
+  const claimed=window.TDBackgroundTasks.claim(task.id,"background");
+  if(!claimed)return;
+  tdBackgroundDispatchBusy=true;
+  try{
+   const provider=String(claimed.payload.provider||claimed.provider||"FYERS").toUpperCase();
+   const sessionKey=provider==="UPSTOX"?"tdss_upstox_app_session_v1":"tdss_fyers_app_session_v1";
+   if(!/^[a-f0-9]{64}$/.test(localStorage.getItem(sessionKey)||""))throw new Error(provider+" session unavailable in background WebView.");
+   const result=await window.TDLiveScanner.scanPositionalUniverse(claimed.payload.universe,(completed,total)=>{
+    window.TDBackgroundTasks.checkpoint(claimed.id,{completed,total,stage:"positional"});
+    window.TDBackgroundTasks.heartbeat(claimed.id,"background");
+   },provider);
+   window.TDLiveScanner.savePositionalResult(result);
+   window.TDBackgroundTasks.finish(claimed.id,"complete");
+  }catch(error){
+   window.TDBackgroundTasks.finish(claimed.id,"failed",error);
+  }finally{
+   tdBackgroundDispatchBusy=false;
+  }
+ };
+ setInterval(dispatchTDBackgroundTasks,5000);
+ setTimeout(dispatchTDBackgroundTasks,1500);
+}
 window.addEventListener("popstate",()=>{if(page!=="dashboard"){page="dashboard";$("#tdIpoWorkspace")?.classList.add("hidden");$("#module").classList.add("hidden");$("#dashboard").classList.remove("hidden");document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page==="dashboard"));startHomeMarketLive();}});
 </script><script src="./upstox-data.js?v=oauth6"></script><script src="./ipo-engine.js?v=1"></script><script src="./backup-manager.js?v=1"></script><script>document.addEventListener("DOMContentLoaded",()=>setTimeout(()=>window.TDUpdateDashboardPositionPnl?.(),0));</script></body></html>
