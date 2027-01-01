@@ -507,7 +507,10 @@ jobs:
           grep -Fq 'private static final String APP_URL = "https://localhost/";' "$SERVICE"
           grep -Fq 'getAssets().open("public/" + path)' "$SERVICE"
           grep -Fq 'shouldInterceptRequest(WebView view, WebResourceRequest request)' "$SERVICE"
-          echo "Verified background WebView serves APK assets on https://localhost and shares Capacitor localStorage/IndexedDB origin."
+          grep -Fq 'setTimeout(resumeBackground52,1200);' td-stock-scanner/index.html
+          grep -Fq 'setInterval(resumeBackground52,5000);' td-stock-scanner/index.html
+          grep -Fq 'if(owns52Lease()){try{window.TDBackgroundTasks?.finish("52week-upstox","failed",e);}' td-stock-scanner/index.html
+          echo "Verified shared app origin, prompt background takeover retries, and safe ownership handoff."
 
       - name: Request Android notification permission for foreground scan
         run: |
