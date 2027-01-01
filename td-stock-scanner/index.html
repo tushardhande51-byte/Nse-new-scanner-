@@ -12,8 +12,7 @@
   if(window.TD_BACKGROUND_RUNTIME){
     const fragment=new URLSearchParams(location.hash.replace(/^#/,""));
     const session=fragment.get("td_session")||"";
-    const fragment=new URLSearchParams(location.hash.replace(/^#/, ""));
-  const provider=(params.get("td_provider")||fragment.get("td_provider")||"FYERS").toUpperCase();
+    const provider=(params.get("td_provider")||fragment.get("td_provider")||"FYERS").toUpperCase();
     const key=provider==="UPSTOX"?"tdss_upstox_app_session_v1":"tdss_fyers_app_session_v1";
     if(/^[a-f0-9]{64}$/.test(session)){
       try{localStorage.setItem(key,session);localStorage.setItem("tdss_background_provider_v1",provider);}catch(e){}
