@@ -4,10 +4,24 @@ name: Build TD Stock Scanner Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - td-stock-scanner-v1
+    paths:
+      - 'td-stock-scanner/index.html'
+      - 'td-stock-scanner/*.js'
+      - 'td-stock-scanner/manifest.webmanifest'
+      - 'td-stock-scanner/icon.svg'
+      - 'td-stock-scanner/tests/**'
+      - 'api/fyers/**'
+      - 'package.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/build-td-android-apk.yml'
   push:
     branches:
       - td-stock-scanner-v1
       - td-global-alpha-index-history-fix
+      - fix/daily-cnc-finalize-scan-state
     paths:
       - 'td-stock-scanner/index.html'
       - 'td-stock-scanner/*.js'

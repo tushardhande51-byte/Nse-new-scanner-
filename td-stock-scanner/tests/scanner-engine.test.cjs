@@ -112,3 +112,24 @@ test("MCapital SBI company-page narrative exposes all six bank metric values",()
   assert.deepEqual(bankMetrics,{nim:3.11,gnpa:1.39,nnpa:0.36,crar:16.09,roa:1.14,credit_growth:14});
   assert.ok(bankMetrics.nim>2.5&&bankMetrics.gnpa<3&&bankMetrics.nnpa<1&&bankMetrics.crar>12&&bankMetrics.roa>1&&bankMetrics.credit_growth>10);
 });
+
+test("Positional scan supports 500 stocks and passes the selected broker provider",()=>{
+  const live=fs.readFileSync(path.join(__dirname,"..","live-scanner.js"),"utf8");
+  const app=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+  assert.match(live,/async function scanPositionalUniverse\(universe,onProgress,provider\)/);
+  assert.match(live,/slice\(0,500\)/);
+  assert.match(live,/if\(selectedProvider==="UPSTOX"\)[\s\S]*?upstoxPositionalCandles/);
+  assert.match(app,/scanPositionalUniverse\(universe,\(done,total\)=>[\s\S]*?\},provider\)/);
+});
+
+test("Intraday verification supports the selected broker across the 500-stock universe",()=>{
+  const live=fs.readFileSync(path.join(__dirname,"..","live-scanner.js"),"utf8");
+  const app=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+  const vm=require("node:vm");
+  assert.doesNotThrow(()=>new vm.Script(live,{filename:"live-scanner.js"}));
+  assert.match(live,/async function scanOpeningTrend\(shortlist,onProgress,provider\)/);
+  assert.match(live,/slice\(0,500\),today=dateString/);
+  assert.match(live,/quoteManyUpstox\(selected/);
+  assert.match(live,/historyForProvider\(symbol,resolution/);
+  assert.match(app,/scanOpeningTrend\(marketData\.stocks,[\s\S]*?\},provider\)/);
+});

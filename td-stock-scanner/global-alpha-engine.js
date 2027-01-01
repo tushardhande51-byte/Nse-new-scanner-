@@ -1,11 +1,12 @@
 (function(root){
  "use strict";
  const num=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
+ const validCandle=c=>!!(c&&c.completed!==false&&["open","high","low","close","volume"].every(k=>num(c[k])!==null)&&num(c.open)>0&&num(c.high)>0&&num(c.low)>0&&num(c.close)>0&&num(c.volume)>=0&&num(c.high)>=Math.max(num(c.open),num(c.close),num(c.low))&&num(c.low)<=Math.min(num(c.open),num(c.close),num(c.high)));
  const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
  const sma=(a,n)=>a.length>=n?avg(a.slice(-n).map(x=>Number(x.close))):null;
  function analyze(input){
   input=input||{};
-  const rows=(Array.isArray(input.candles)?input.candles:[]).filter(c=>c&&c.completed!==false&&["open","high","low","close","volume"].every(k=>num(c[k])!==null)).slice(-260);
+  const rows=(Array.isArray(input.candles)?input.candles:[]).filter(validCandle).slice(-260);
   if(rows.length<253)return {status:"INCOMPLETE",eligible:false,complete:false,score:null,grade:null,reason:"Need at least 253 completed daily candles",missing:["daily_candles"]};
   const last=rows[rows.length-1],close=num(last.close),s20=sma(rows,20),s50=sma(rows,50),s200=sma(rows,200);
   const s20prev=sma(rows.slice(0,-5),20),s50prev=sma(rows.slice(0,-5),50),s200prev=sma(rows.slice(0,-5),200);
@@ -57,5 +58,30 @@
   const setup=breakout?"FRESH_BREAKOUT":retest?"BREAKOUT_RETEST":preBreakout?"PRE_BREAKOUT_WATCHLIST":trend?"STRONG_TREND":"NO_SETUP";
   return {status:hardReject.length?"REJECTED":complete?"COMPLETE":"INCOMPLETE",eligible:complete&&!hardReject.length&&score>=70&&setup!=="PRE_BREAKOUT_WATCHLIST",complete,score,grade,setup,missing,hardReject,close,high52,distHigh,volumeRatio,atrPct,baseRange,trend,breakout,factors,relativeStrength:{excess3m:e3,excess6m:e6,excess12m:e12},fundamentalChecks:fChecks};
  }
- root.TDGlobalAlpha=Object.freeze({analyze});
+ function selectPortfolioCandidates(rows,options){
+  options=options||{};
+  const maxPositions=Math.max(1,Math.min(5,Math.floor(Number(options.maxPositions)||5)));
+  const maxPerSector=Math.max(1,Math.min(5,Math.floor(Number(options.maxPerSector)||2)));
+  const source=Array.isArray(rows)?rows:[];
+  const strengthConfirmed=x=>{
+   const rs=x&&x.relativeStrength||{};
+   return [rs.excess3m,rs.excess6m,rs.excess12m].every(v=>num(v)!==null&&Number(v)>0);
+  };
+  const quality=x=>!!(x&&x.complete===true&&!Array.isArray(x.missing)||x&&x.complete===true&&Array.isArray(x.missing)&&x.missing.length===0);
+  const qualified=source.filter(x=>quality(x)&&!((x.hardReject||[]).length)&&Number(x.score)>=70&&strengthConfirmed(x));
+  const rank=(a,b)=>Number(b.score||0)-Number(a.score||0)||String(a.symbol||"").localeCompare(String(b.symbol||""));
+  const sectorOf=x=>String(x.sectorIndex||x.sector||"UNKNOWN").trim().toUpperCase();
+  const watchCandidates=qualified.filter(x=>x.setup!=="BREAKOUT_RETEST").sort(rank).slice(0,10).map((x,i)=>({...x,watchRank:i+1}));
+  const entryCandidates=[];
+  const sectorCounts=new Map();
+  qualified.filter(x=>x.setup==="BREAKOUT_RETEST"&&x.eligible===true).sort(rank).forEach(x=>{
+   if(entryCandidates.length>=maxPositions)return;
+   const sector=sectorOf(x),count=sectorCounts.get(sector)||0;
+   if(count>=maxPerSector)return;
+   sectorCounts.set(sector,count+1);
+   entryCandidates.push({...x,portfolioRank:entryCandidates.length+1});
+  });
+  return {entryCandidates,watchCandidates,qualifiedCount:qualified.length,unfilledSlots:Math.max(0,maxPositions-entryCandidates.length),selectionRule:"Score ≥70; complete data; positive 3M/6M/12M relative strength; confirmed breakout retest only; maximum "+maxPerSector+" per sector."};
+ }
+ root.TDGlobalAlpha=Object.freeze({analyze,selectPortfolioCandidates});
 })(typeof window!=="undefined"?window:globalThis);

@@ -22,3 +22,20 @@ test("completed scan from a previous IST day remains reusable until manual resca
 test("a different provider cannot reuse the Upstox 52W snapshot",()=>{
  assert.equal(E.isCompletedScanSnapshot(snapshot({provider:"FYERS"}),today),false);
 });
+
+function validCandles(count=253){
+ return Array.from({length:count},(_,i)=>({date:"2026-01-"+String((i%28)+1).padStart(2,"0"),open:100+i*.1,high:102+i*.1,low:99+i*.1,close:101+i*.1,volume:10000,completed:true}));
+}
+test("52W scanner treats null or empty OHLCV as missing data, not numeric zero",()=>{
+ const rows=validCandles();
+ rows[10]={...rows[10],volume:null};
+ assert.equal(E.analyze(rows).status,"INCOMPLETE");
+ const empty=validCandles();
+ empty[10]={...empty[10],close:""};
+ assert.equal(E.analyze(empty).status,"INCOMPLETE");
+});
+test("52W scanner rejects malformed OHLC candles",()=>{
+ const rows=validCandles();
+ rows[10]={...rows[10],high:90};
+ assert.equal(E.analyze(rows).status,"INCOMPLETE");
+});
