@@ -280,7 +280,16 @@ jobs:
           @CapacitorPlugin(name = "TDBackgroundScan")
           public class TDBackgroundPlugin extends Plugin {
               @PluginMethod public void start(PluginCall call) {
+                  String session = call.getString("session", "");
+                  String provider = call.getString("provider", "FYERS");
+                  if (session == null || !session.matches("[a-f0-9]{64}")) {
+                      call.reject("A valid connected broker session is required.");
+                      return;
+                  }
+                  if (!"FYERS".equals(provider) && !"UPSTOX".equals(provider)) provider = "FYERS";
                   Intent intent = new Intent(getContext(), TDBackgroundService.class);
+                  intent.putExtra("td_broker_app_session", session);
+                  intent.putExtra("td_broker_provider", provider);
                   if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(intent);
                   else getContext().startService(intent);
                   call.resolve();
@@ -329,7 +338,8 @@ jobs:
           public class TDBackgroundService extends Service {
               private static final String CHANNEL = "td_scanner_background";
               private static final String APP_URL = "https://td-stock-scanner.vercel.app/";
-              private static final String SESSION_EXTRA = "td_fyers_app_session";
+              private static final String SESSION_EXTRA = "td_broker_app_session";
+              private static final String PROVIDER_EXTRA = "td_broker_provider";
               private PowerManager.WakeLock wakeLock;
               private WebView socketRuntime;
               private NotificationManager notificationManager;
@@ -373,13 +383,15 @@ jobs:
 
               @Override public int onStartCommand(Intent intent, int flags, int startId) {
                   String session = intent == null ? "" : intent.getStringExtra(SESSION_EXTRA);
+                  String provider = intent == null ? "FYERS" : intent.getStringExtra(PROVIDER_EXTRA);
+                  if (provider == null || (!"FYERS".equals(provider) && !"UPSTOX".equals(provider))) provider = "FYERS";
                   if (session == null || !session.matches("[a-f0-9]{64}")) {
                       stopSelf(startId);
                       return START_NOT_STICKY;
                   }
                   // The opaque session is placed in the URL fragment, never sent to Vercel.
                   // The first inline script stores it in origin-scoped localStorage and clears the fragment.
-                  String url = APP_URL + "?td_background=1#td_session=" + session;
+                  String url = APP_URL + "?td_background=1&td_provider=" + provider + "#td_session=" + session;
                   socketRuntime.post(() -> {
                       socketRuntime.resumeTimers();
                       socketRuntime.loadUrl(url);
