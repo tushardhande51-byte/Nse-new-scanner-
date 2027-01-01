@@ -1,11 +1,12 @@
 (function(root){
  "use strict";
  const num=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
+ const validCandle=c=>!!(c&&c.completed!==false&&["open","high","low","close","volume"].every(k=>num(c[k])!==null)&&num(c.open)>0&&num(c.high)>0&&num(c.low)>0&&num(c.close)>0&&num(c.volume)>=0&&num(c.high)>=Math.max(num(c.open),num(c.close),num(c.low))&&num(c.low)<=Math.min(num(c.open),num(c.close),num(c.high)));
  const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
  const sma=(a,n)=>a.length>=n?avg(a.slice(-n).map(x=>Number(x.close))):null;
  function analyze(input){
   input=input||{};
-  const rows=(Array.isArray(input.candles)?input.candles:[]).filter(c=>c&&c.completed!==false&&["open","high","low","close","volume"].every(k=>num(c[k])!==null)).slice(-260);
+  const rows=(Array.isArray(input.candles)?input.candles:[]).filter(validCandle).slice(-260);
   if(rows.length<253)return {status:"INCOMPLETE",eligible:false,complete:false,score:null,grade:null,reason:"Need at least 253 completed daily candles",missing:["daily_candles"]};
   const last=rows[rows.length-1],close=num(last.close),s20=sma(rows,20),s50=sma(rows,50),s200=sma(rows,200);
   const s20prev=sma(rows.slice(0,-5),20),s50prev=sma(rows.slice(0,-5),50),s200prev=sma(rows.slice(0,-5),200);
