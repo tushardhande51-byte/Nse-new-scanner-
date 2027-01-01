@@ -23,6 +23,19 @@
    delete db.tasks[task.id];
    if(persist())return true;
   }
+  // Older builds kept a second copy of every Upstox daily candle in
+  // localStorage. The authoritative cache is IndexedDB; these legacy copies
+  // can consume the entire WebView quota and block even tiny task records.
+  // Remove only that disposable mirror, then retry the task-registry write.
+  try{
+   const legacyKeys=[];
+   for(let i=0;i<storage.length;i++){
+    const key=storage.key(i);
+    if(key&&key.startsWith("tdss_52week_candles_upstox_v1_"))legacyKeys.push(key);
+   }
+   for(const key of legacyKeys)storage.removeItem(key);
+  }catch(_){}
+  if(persist())return true;
   return false;
  }
  function cleanId(value){return String(value||"").replace(/[^a-z0-9_-]/gi,"").slice(0,64);}
