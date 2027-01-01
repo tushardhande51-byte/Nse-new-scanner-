@@ -450,12 +450,15 @@ jobs:
           public class TDBackgroundPlugin extends Plugin {
               @PluginMethod public void start(PluginCall call) {
                   String session = call.getString("session", "");
+                  String provider = call.getString("provider", "FYERS");
                   if (session == null || !session.matches("[a-f0-9]{64}")) {
-                      call.reject("A valid secure FYERS app session is required.");
+                      call.reject("A valid connected broker session is required.");
                       return;
                   }
+                  if (!"FYERS".equals(provider) && !"UPSTOX".equals(provider)) provider = "FYERS";
                   Intent intent = new Intent(getContext(), TDBackgroundService.class);
-                  intent.putExtra("td_fyers_app_session", session);
+                  intent.putExtra("td_broker_app_session", session);
+                  intent.putExtra("td_broker_provider", provider);
                   if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(intent);
                   else getContext().startService(intent);
                   call.resolve();
