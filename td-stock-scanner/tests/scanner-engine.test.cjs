@@ -121,3 +121,15 @@ test("Positional scan supports 500 stocks and passes the selected broker provide
   assert.match(live,/if\(selectedProvider==="UPSTOX"\)[\s\S]*?upstoxPositionalCandles/);
   assert.match(app,/scanPositionalUniverse\(universe,\(done,total\)=>[\s\S]*?\},provider\)/);
 });
+
+test("Intraday verification supports the selected broker across the 500-stock universe",()=>{
+  const live=fs.readFileSync(path.join(__dirname,"..","live-scanner.js"),"utf8");
+  const app=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+  const vm=require("node:vm");
+  assert.doesNotThrow(()=>new vm.Script(live,{filename:"live-scanner.js"}));
+  assert.match(live,/async function scanOpeningTrend\(shortlist,onProgress,provider\)/);
+  assert.match(live,/slice\(0,500\),today=dateString/);
+  assert.match(live,/quoteManyUpstox\(selected/);
+  assert.match(live,/historyForProvider\(symbol,resolution/);
+  assert.match(app,/scanOpeningTrend\(marketData\.stocks,[\s\S]*?\},provider\)/);
+});
