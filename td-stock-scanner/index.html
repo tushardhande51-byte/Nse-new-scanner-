@@ -3616,6 +3616,10 @@ if(window.TD_BACKGROUND_RUNTIME&&window.TDBackgroundTasks){
      const snapshot={provider:"UPSTOX",strategy:"52W_QUALIFIED_ONLY",updated_at:new Date().toISOString(),scanned:i+1,total:universe.length,completed:i+1>=universe.length,selectedFrom52W:universe.length,excludedFinancialCount:0,rows:rows.slice(),marketRegime};
      localStorage.setItem("tdss_global_alpha_results_v1",JSON.stringify(snapshot));
     }
+    const finalSnapshot=JSON.parse(localStorage.getItem("tdss_global_alpha_results_v1")||"null");
+    if(finalSnapshot&&typeof buildGlobalAlphaDailyCncSource==="function"&&typeof persistDailyCncSource==="function"){
+     try{const dailySource=buildGlobalAlphaDailyCncSource(finalSnapshot);if(dailySource){await persistDailyCncSource(dailySource);try{localStorage.setItem("tdss_daily_cnc_source_v1",JSON.stringify(dailySource));}catch(e){}}}catch(error){console.warn("Background Daily CNC snapshot persistence failed",error);}
+    }
     result={rows,scanned:rows.length,total:universe.length};
    }
    window.TDBackgroundTasks.finish(claimed.id,"complete");
