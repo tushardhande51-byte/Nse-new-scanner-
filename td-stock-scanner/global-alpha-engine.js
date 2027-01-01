@@ -57,5 +57,30 @@
   const setup=breakout?"FRESH_BREAKOUT":retest?"BREAKOUT_RETEST":preBreakout?"PRE_BREAKOUT_WATCHLIST":trend?"STRONG_TREND":"NO_SETUP";
   return {status:hardReject.length?"REJECTED":complete?"COMPLETE":"INCOMPLETE",eligible:complete&&!hardReject.length&&score>=70&&setup!=="PRE_BREAKOUT_WATCHLIST",complete,score,grade,setup,missing,hardReject,close,high52,distHigh,volumeRatio,atrPct,baseRange,trend,breakout,factors,relativeStrength:{excess3m:e3,excess6m:e6,excess12m:e12},fundamentalChecks:fChecks};
  }
- root.TDGlobalAlpha=Object.freeze({analyze});
+ function selectPortfolioCandidates(rows,options){
+  options=options||{};
+  const maxPositions=Math.max(1,Math.min(5,Math.floor(Number(options.maxPositions)||5)));
+  const maxPerSector=Math.max(1,Math.min(5,Math.floor(Number(options.maxPerSector)||2)));
+  const source=Array.isArray(rows)?rows:[];
+  const strengthConfirmed=x=>{
+   const rs=x&&x.relativeStrength||{};
+   return [rs.excess3m,rs.excess6m,rs.excess12m].every(v=>num(v)!==null&&Number(v)>0);
+  };
+  const quality=x=>!!(x&&x.complete===true&&!Array.isArray(x.missing)||x&&x.complete===true&&Array.isArray(x.missing)&&x.missing.length===0);
+  const qualified=source.filter(x=>quality(x)&&!((x.hardReject||[]).length)&&Number(x.score)>=70&&strengthConfirmed(x));
+  const rank=(a,b)=>Number(b.score||0)-Number(a.score||0)||String(a.symbol||"").localeCompare(String(b.symbol||""));
+  const sectorOf=x=>String(x.sectorIndex||x.sector||"UNKNOWN").trim().toUpperCase();
+  const watchCandidates=qualified.filter(x=>x.setup!=="BREAKOUT_RETEST").sort(rank).slice(0,10).map((x,i)=>({...x,watchRank:i+1}));
+  const entryCandidates=[];
+  const sectorCounts=new Map();
+  qualified.filter(x=>x.setup==="BREAKOUT_RETEST"&&x.eligible===true).sort(rank).forEach(x=>{
+   if(entryCandidates.length>=maxPositions)return;
+   const sector=sectorOf(x),count=sectorCounts.get(sector)||0;
+   if(count>=maxPerSector)return;
+   sectorCounts.set(sector,count+1);
+   entryCandidates.push({...x,portfolioRank:entryCandidates.length+1});
+  });
+  return {entryCandidates,watchCandidates,qualifiedCount:qualified.length,unfilledSlots:Math.max(0,maxPositions-entryCandidates.length),selectionRule:"Score ≥70; complete data; positive 3M/6M/12M relative strength; confirmed breakout retest only; maximum "+maxPerSector+" per sector."};
+ }
+ root.TDGlobalAlpha=Object.freeze({analyze,selectPortfolioCandidates});
 })(typeof window!=="undefined"?window:globalThis);
