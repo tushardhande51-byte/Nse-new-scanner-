@@ -39,7 +39,7 @@ test("background task registry evicts completed metadata when storage quota is t
  const values=new Map();
  const window={localStorage:{
   getItem:key=>values.get(key)||null,
-  setItem(key,value){if(String(value).length>260)throw new Error("quota exceeded");values.set(key,String(value));}
+  setItem(key,value){if(String(value).length>340)throw new Error("quota exceeded");values.set(key,String(value));}
  }};
  vm.runInNewContext(source,{window,Date,JSON,Object,String,Error});
  const tasks=window.TDBackgroundTasks;
