@@ -2571,10 +2571,8 @@ async function run52WeekScan(forceRescan=false){
  try{window.TDBackgroundTasks?.begin(backgroundTaskId,provider,{scanner:"52week",universeSize:500});}catch(taskError){console.warn("52W task metadata unavailable",taskError);}
  const leaseHeartbeat=setInterval(()=>{if(owns52Lease()){try{localStorage.setItem(TD52_LEASE_KEY,JSON.stringify({owner:TD52_OWNER,heartbeat:Date.now()}));}catch(e){}}},10000);
  const prior52=(()=>{try{return JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");}catch(e){return null;}})();try{for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key&&key.startsWith("tdss_52week_candles_upstox_v1_"))localStorage.removeItem(key);}}catch(e){}const TD52_SCAN_SCHEMA_VERSION=2;const resume52=!!(prior52&&prior52.scan_schema_version===TD52_SCAN_SCHEMA_VERSION&&prior52.provider==="UPSTOX"&&prior52.in_progress&&prior52.updated_at&&new Date(prior52.updated_at).toDateString()===new Date().toDateString());const savedStart=Number(localStorage.getItem("tdss_52week_started_at_v1")||0);td52StartedAt=resume52&&savedStart?savedStart:Date.now();try{localStorage.setItem("tdss_52week_started_at_v1",String(td52StartedAt));}catch(e){}
- // Resolve the selected provider before requesting any native background service.
- // The native background service is FYERS-session based; Upstox history scans
- // run in the foreground WebView and must not be gated by a FYERS session.
-  startTDBackgroundScan();
+ // 52W is Upstox-only. Validate and select the provider before starting
+ // any native runtime so it cannot accidentally capture a stale FYERS session.
  set52WeekStatus("Starting 52W High Scan… checking "+provider+" data provider and 500-stock NSE shortlist.");updateFyersConnectionIndicator();update52WeekProgress(0,500,null,0,0);
  try{
   if(provider==="UPSTOX"){
@@ -2583,6 +2581,9 @@ async function run52WeekScan(forceRescan=false){
    if(!setup||!setup.configured)throw Error(setup&&setup.message||"Upstox API setup complete nahi hai.");
    await window.TDUpstoxData.instrumentMaster();
    await window.TDUpstoxData.setProvider("UPSTOX");
+   // Start the Android service only after UPSTOX is the active provider.
+   // The 52W history loop itself continues in the WebView and persists checkpoints.
+   startTDBackgroundScan();
   }else{
    const session=localStorage.getItem("tdss_fyers_app_session_v1")||"";
    if(!/^[a-f0-9]{64}$/.test(session))throw Error("FYERS connected nahi hai. Profile / Connection se FYERS connect karke retry karein.");
