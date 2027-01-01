@@ -118,6 +118,6 @@ test("Positional scan supports 500 stocks and passes the selected broker provide
   const app=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
   assert.match(live,/async function scanPositionalUniverse\(universe,onProgress,provider\)/);
   assert.match(live,/slice\(0,500\)/);
-  assert.match(live,/selectedProvider==="UPSTOX"\?upstoxPositionalCandles/);
+  assert.match(live,/if\(selectedProvider==="UPSTOX"\)[\s\S]*?upstoxPositionalCandles/);
   assert.match(app,/scanPositionalUniverse\(universe,\(done,total\)=>[\s\S]*?\},provider\)/);
 });
