@@ -10,7 +10,21 @@
  const now=()=>Date.now();
  const safeParse=value=>{try{return JSON.parse(value)||{};}catch(_){return {};}};
  function read(){try{const value=safeParse(root.localStorage.getItem(KEY));if(!value||typeof value!=="object"||Array.isArray(value))return {version:1,tasks:{}};return {version:1,tasks:value.tasks&&typeof value.tasks==="object"&&!Array.isArray(value.tasks)?value.tasks:{}};}catch(_){return {version:1,tasks:{}};}}
- function write(db){try{root.localStorage.setItem(KEY,JSON.stringify(db));return true;}catch(error){return false;}}
+ function write(db){
+  const storage=root.localStorage;
+  const persist=()=>{try{storage.setItem(KEY,JSON.stringify(db));return true;}catch(error){return false;}};
+  if(persist())return true;
+  // Large Upstox instrument/candle caches can leave localStorage close to its
+  // quota. Completed task records are disposable; remove the oldest terminal
+  // records and retry before failing a new scan.
+  const terminal=Object.values(db.tasks||{}).filter(task=>task&&task.state!=="running")
+   .sort((a,b)=>(a.updatedAt||0)-(b.updatedAt||0));
+  for(const task of terminal){
+   delete db.tasks[task.id];
+   if(persist())return true;
+  }
+  return false;
+ }
  function cleanId(value){return String(value||"").replace(/[^a-z0-9_-]/gi,"").slice(0,64);}
  function get(id){const db=read();return db.tasks[cleanId(id)]||null;}
  function list(){const db=read();return Object.values(db.tasks).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));}
