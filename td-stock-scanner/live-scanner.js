@@ -218,7 +218,7 @@
  }
  function saveOpeningHistoryCache(symbol,resolution,candles,now,provider){
   if(!Array.isArray(candles)||!candles.length||candles.some(c=>!c||c.completed!==true))return;
-  try{localStorage.setItem(OPENING_HISTORY_CACHE_PREFIX+symbol+"_"+resolution,JSON.stringify({provider:provider||"FYERS",tradeDate:dateString(now),phase:timeString(now)>="15:30"?"closed":"open",savedAt:new Date().toISOString(),candles:candles.slice(-500)}));}catch(e){}
+  try{localStorage.setItem(OPENING_HISTORY_CACHE_PREFIX+(provider||"FYERS")+"_"+symbol+"_"+resolution,JSON.stringify({provider:provider||"FYERS",tradeDate:dateString(now),phase:timeString(now)>="15:30"?"closed":"open",savedAt:new Date().toISOString(),candles:candles.slice(-500)}));}catch(e){}
  }
  async function historyForProvider(symbol,resolution,days,provider,fromOverride){
   if(provider!=="UPSTOX")return history(symbol,resolution,days,fromOverride);
