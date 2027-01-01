@@ -2916,7 +2916,7 @@ function renderEodStrategy(kind){
 
 function renderPositionalMarketReport(){
  const body=$("#moduleBody");if(!body)return;
- let result=window.TDLiveScanner?.loadPositionalResult?.()||window.TDLiveScanner?.loadPositionalProgress?.()||null;if(result&&result.provider&&result.provider!==selectedProvider)result=null;
+ let result=window.TDLiveScanner?.loadPositionalResult?.()||window.TDLiveScanner?.loadPositionalProgress?.()||null;if(result&&String(result.provider||"FYERS").toUpperCase()!==selectedProvider)result=null;
  const rows=result&&Array.isArray(result.rows)?result.rows:[];
  const completedRows=rows.filter(x=>x&&typeof x==="object");
  const passed=completedRows.filter(x=>x.eligible===true).sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0)||(Number(a.risk_pct)||99)-(Number(b.risk_pct)||99));
