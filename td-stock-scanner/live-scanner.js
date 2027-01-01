@@ -241,8 +241,10 @@
   stats.misses++;const candles=await historyForProvider(symbol,resolution,selectedProvider==="UPSTOX"?Math.min(days,30):days,selectedProvider);saveOpeningHistoryCache(symbol,resolution,candles,now,selectedProvider);return candles;
  }
  async function scanOpeningTrend(shortlist,onProgress,provider){
-  if(!Array.isArray(shortlist)||!shortlist.length)throw new Error("100-stock trend shortlist is not loaded yet.");
-  const selectedProvider=String(provider||"FYERS").toUpperCase()==="UPSTOX"?"UPSTOX":"FYERS";\n  const sessionKey=selectedProvider==="UPSTOX"?"tdss_upstox_app_session_v1":"tdss_fyers_app_session_v1";\n  if(!/^[a-f0-9]{64}$/.test(localStorage.getItem(sessionKey)||""))throw new Error("Connect "+selectedProvider+" first to verify the 500 stocks.");
+  if(!Array.isArray(shortlist)||!shortlist.length)throw new Error("500-stock trend shortlist is not loaded yet.");
+  const selectedProvider=String(provider||"FYERS").toUpperCase()==="UPSTOX"?"UPSTOX":"FYERS";
+  const sessionKey=selectedProvider==="UPSTOX"?"tdss_upstox_app_session_v1":"tdss_fyers_app_session_v1";
+  if(!/^[a-f0-9]{64}$/.test(localStorage.getItem(sessionKey)||""))throw new Error("Connect "+selectedProvider+" first to verify the 500 stocks.");
   const now=new Date();
   if(timeString(now)<"10:01")throw new Error("10:01 AM se pehle full verification nahi ho sakta. 10:01 ke baad try karein.");
   const selected=shortlist.filter(x=>x&&x.symbol).slice(0,500),today=dateString(now),out=new Array(selected.length);
@@ -261,7 +263,8 @@
   let quoteRows=[],quoteFetchError=null;
   try{
    quoteRows=await (selectedProvider==="UPSTOX"?quoteManyUpstox(selected,(quoteDone,quoteTotal)=>{if(typeof onProgress==="function")onProgress(done,selected.length,null,{stage:"quotes",quoteDone,quoteTotal,cacheHits:historyCacheStats.hits,cacheMisses:historyCacheStats.misses});}):quoteMany(selected,(quoteDone,quoteTotal)=>{
-    if(typeof onProgress==="function")onProgress(done,selected.length,null,{stage:"quotes",quoteDone,quoteTotal,cacheHits:historyCacheStats.hits,cacheMisses:historyCacheStats.misses});\n   }));
+    if(typeof onProgress==="function")onProgress(done,selected.length,null,{stage:"quotes",quoteDone,quoteTotal,cacheHits:historyCacheStats.hits,cacheMisses:historyCacheStats.misses});
+   }));
   }catch(error){
    // A failed quote batch must not abort all 100 candle checks. Continue
    // verifying candles; missing quote means the existing day-move rule fails
