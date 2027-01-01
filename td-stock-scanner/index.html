@@ -1717,6 +1717,48 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
  #dashboard .td-command-featured>.td-feature-card{min-height:225px!important;padding:18px!important}
  #dashboard .td-command-featured>.td-feature-ipo{min-height:150px!important}
 }
+
+/* TD Portfolio Lab dashboard refresh — compact mobile accordion behaviour */
+.td-portfolio-lab{position:relative;isolation:isolate}
+.td-portfolio-lab>.td-globalalpha-hero{
+ position:relative;overflow:hidden;padding:22px 20px!important;border:1px solid #285b70!important;
+ background:radial-gradient(ellipse at 88% 8%,#1c8b91aa 0,transparent 42%),linear-gradient(130deg,#172b55 0%,#172d50 48%,#075b61 100%)!important;
+ box-shadow:0 14px 34px #02081755!important
+}
+.td-portfolio-lab>.td-globalalpha-hero:after{content:"";position:absolute;width:150px;height:150px;right:-48px;bottom:-86px;border:1px solid #83e6df44;border-radius:50%;box-shadow:0 0 0 18px #83e6df0c,0 0 0 38px #83e6df08;pointer-events:none}
+.td-portfolio-lab>.td-globalalpha-hero h3{font-size:27px!important;letter-spacing:-.8px!important}
+.td-portfolio-lab>.td-globalalpha-hero p{max-width:290px;line-height:1.55;color:#d0deef!important}
+.td-portfolio-lab #gaDailyPortfolio{min-width:0;width:100%;max-width:100%;overflow:hidden}
+.td-portfolio-lab .ga-daily-accordion{width:100%;max-width:100%;box-sizing:border-box;border-radius:18px!important;box-shadow:0 10px 24px #02081730}
+.td-portfolio-lab .ga-daily-accordion>summary{min-height:74px;padding:14px 15px;box-sizing:border-box}
+.td-portfolio-lab .ga-daily-accordion>.ga-daily-desk{width:auto;max-width:100%;min-width:0;box-sizing:border-box;margin:0 9px 9px!important;padding:15px!important;border-radius:14px!important}
+.td-portfolio-lab .ga-desk-head{align-items:center;gap:10px;padding-bottom:14px}
+.td-portfolio-lab .ga-desk-head h3{font-size:22px;letter-spacing:-.55px}
+.td-portfolio-lab .ga-desk-rulebar{display:flex;flex-wrap:wrap;gap:7px;padding:13px 0;border-bottom:1px solid #273b52}
+.td-portfolio-lab .ga-desk-rulebar b{padding:6px 8px;border:1px solid #31475f;border-radius:8px;background:#17283b;color:#c9d9eb;font-size:9px}
+.td-portfolio-lab .ga-desk-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;padding:14px 0!important}
+.td-portfolio-lab .ga-desk-metric{min-width:0;padding:12px!important;border-radius:13px!important}
+.td-portfolio-lab .ga-desk-empty{position:relative;gap:10px;padding:14px!important;border-radius:14px!important}
+.td-portfolio-lab .ga-desk-empty>div:nth-child(2){min-width:0;flex:1 1 180px}
+.td-portfolio-lab .ga-desk-cash-badge{margin:2px 0 0 48px}
+.td-portfolio-lab .ga-desk-details{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin-top:10px!important;border-radius:13px!important}
+.td-portfolio-lab .ga-desk-details>summary{min-height:52px;padding:13px!important;box-sizing:border-box}
+.td-portfolio-lab .ga-desk-details .ga-desk-table-wrap{display:block;width:auto;max-width:calc(100% - 18px);max-height:300px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 9px 9px!important}
+.td-portfolio-lab .ga-desk-details .ga-desk-table{width:100%;min-width:560px;table-layout:auto}
+.td-portfolio-lab .ga-desk-details .ga-desk-table th,.td-portfolio-lab .ga-desk-details .ga-desk-table td{padding:10px 11px}
+.td-portfolio-lab .ga-desk-details[open]{padding-bottom:1px}
+.td-portfolio-lab .ga-desk-footnote{align-items:flex-start;gap:9px;margin-top:11px;padding:11px}
+.td-portfolio-lab .ga-desk-footnote span{overflow-wrap:anywhere}
+@media(max-width:520px){
+ .td-portfolio-lab>.td-globalalpha-hero{padding:19px 16px!important}
+ .td-portfolio-lab>.td-globalalpha-hero h3{font-size:24px!important}
+ .td-portfolio-lab .ga-daily-accordion>summary{gap:9px;padding:12px!important}
+ .td-portfolio-lab .ga-daily-accordion>summary .ga-accordion-icon{width:34px;height:34px;flex-basis:34px}
+ .td-portfolio-lab .ga-daily-accordion>.ga-daily-desk{margin:0 6px 6px!important;padding:12px!important}
+ .td-portfolio-lab .ga-desk-head h3{font-size:20px}
+ .td-portfolio-lab .ga-desk-metric>b{font-size:22px!important}
+ .td-portfolio-lab .ga-desk-details .ga-desk-table-wrap{max-height:260px}
+}
 </style>
 </head>
 <body>
