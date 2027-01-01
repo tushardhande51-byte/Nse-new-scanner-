@@ -9,7 +9,7 @@
  const LEASE_MS=45000;
  const now=()=>Date.now();
  const safeParse=value=>{try{return JSON.parse(value)||{};}catch(_){return {};}};
- function read(){try{const value=safeParse(root.localStorage.getItem(KEY));return value&&typeof value==="object"?value:{version:1,tasks:{}};}catch(_){return {version:1,tasks:{}};}}
+ function read(){try{const value=safeParse(root.localStorage.getItem(KEY));if(!value||typeof value!=="object"||Array.isArray(value))return {version:1,tasks:{}};return {version:1,tasks:value.tasks&&typeof value.tasks==="object"&&!Array.isArray(value.tasks)?value.tasks:{}};}catch(_){return {version:1,tasks:{}};}}
  function write(db){try{root.localStorage.setItem(KEY,JSON.stringify(db));return true;}catch(error){return false;}}
  function cleanId(value){return String(value||"").replace(/[^a-z0-9_-]/gi,"").slice(0,64);}
  function get(id){const db=read();return db.tasks[cleanId(id)]||null;}
