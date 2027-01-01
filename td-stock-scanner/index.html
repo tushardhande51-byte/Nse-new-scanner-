@@ -2567,8 +2567,8 @@ async function run52WeekScan(forceRescan=false){
   const provider="UPSTOX"; // 52W High scanner is explicitly Upstox-only; never silently fall back to FYERS.
   // The background WebView participates in the same persisted 52W lease and resumes saved progress.
   if(td52Busy){set52WeekStatus("Automatic 52W pre-scan already running…");return;}
-  // Upstox is scanned in this foreground WebView only; take over any stale FYERS-service lease.
-  if(!claim52Lease(provider==="UPSTOX")){set52WeekStatus("Another scanner tab is using the scan slot. Automatically retrying in 5 seconds…");schedule52WeekLeaseRetry();return;}
+  // Both WebViews share one lease. Never let the background WebView steal a live foreground scan; it may take over only after visibilitychange releases the lease or its heartbeat expires.
+  if(!claim52Lease(false)){set52WeekStatus("Another scanner tab is using the scan slot. Automatically retrying in 5 seconds…");schedule52WeekLeaseRetry();return;}
  if(td52LeaseRetryTimer){clearTimeout(td52LeaseRetryTimer);td52LeaseRetryTimer=null;}
  td52Busy=true;
  const backgroundTaskId="52week-upstox";
@@ -2577,7 +2577,7 @@ async function run52WeekScan(forceRescan=false){
  const prior52=(()=>{try{return JSON.parse(localStorage.getItem("tdss_52week_results_v1")||"null");}catch(e){return null;}})();try{for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key&&key.startsWith("tdss_52week_candles_upstox_v1_"))localStorage.removeItem(key);}}catch(e){}const TD52_SCAN_SCHEMA_VERSION=2;const resume52=!!(prior52&&prior52.scan_schema_version===TD52_SCAN_SCHEMA_VERSION&&prior52.provider==="UPSTOX"&&prior52.in_progress&&prior52.updated_at&&new Date(prior52.updated_at).toDateString()===new Date().toDateString());const savedStart=Number(localStorage.getItem("tdss_52week_started_at_v1")||0);td52StartedAt=resume52&&savedStart?savedStart:Date.now();try{localStorage.setItem("tdss_52week_started_at_v1",String(td52StartedAt));}catch(e){}
  // 52W is Upstox-only. Validate and select the provider before starting
  // any native runtime so it cannot accidentally capture a stale FYERS session.
- set52WeekStatus("Starting 52W High Scan… checking "+provider+" data provider and 500-stock NSE shortlist.");updateFyersConnectionIndicator();update52WeekProgress(0,500,null,0,0);
+ set52WeekStatus("Starting 52W High Scan… checking "+provider+" data provider and 500-stock NSE shortlist.");updateFyersConnectionIndicator();
  try{
   if(provider==="UPSTOX"){
    if(!window.TDUpstoxData||typeof window.TDUpstoxData.status!=="function")throw Error("Upstox data adapter load nahi hua. App refresh karein.");
