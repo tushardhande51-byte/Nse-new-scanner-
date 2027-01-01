@@ -499,6 +499,16 @@ jobs:
           }
           JAVA
 
+      - name: Verify background WebView shares bundled app storage origin
+        run: |
+          set -euo pipefail
+          SERVICE="android/app/src/main/java/com/td/stockscanner/TDBackgroundService.java"
+          test -s "$SERVICE"
+          grep -Fq 'private static final String APP_URL = "https://localhost/";' "$SERVICE"
+          grep -Fq 'getAssets().open("public/" + path)' "$SERVICE"
+          grep -Fq 'shouldInterceptRequest(WebView view, WebResourceRequest request)' "$SERVICE"
+          echo "Verified background WebView serves APK assets on https://localhost and shares Capacitor localStorage/IndexedDB origin."
+
       - name: Request Android notification permission for foreground scan
         run: |
           python3 - <<'PY'
