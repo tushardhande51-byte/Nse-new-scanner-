@@ -2642,6 +2642,8 @@ async function run52WeekScan(forceRescan=false){
  finally{clearInterval(leaseHeartbeat);if(owns52Lease()){try{localStorage.removeItem(TD52_LEASE_KEY);}catch(e){}}td52Busy=false;}
 }
 
+// Android background WebView now loads the APK bundle on the same https://localhost origin,
+// so localStorage leases and IndexedDB checkpoints are shared with the foreground Capacitor WebView.
 // A background WebView retries ownership until it takes over a paused foreground scan.
 if(window.TD_BACKGROUND_RUNTIME){setInterval(()=>{if(!td52Busy&&!owns52Lease())run52WeekScan().catch(e=>set52WeekStatus("Background 52W resume: "+(e.message||String(e))));},15000);}
 
