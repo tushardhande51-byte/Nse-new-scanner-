@@ -394,7 +394,7 @@ jobs:
                   }
                   // The opaque session is placed in the URL fragment, never sent to Vercel.
                   // The first inline script stores it in origin-scoped localStorage and clears the fragment.
-                  String url = APP_URL + "?td_background=1&td_provider=" + provider + "#td_session=" + session;
+                  String url = APP_URL + "?td_background=1#td_session=" + session + "&td_provider=" + provider;
                   socketRuntime.post(() -> {
                       socketRuntime.resumeTimers();
                       socketRuntime.loadUrl(url);
