@@ -43,6 +43,25 @@
   else list.innerHTML=report.findings.map(f=>'<article class="td-ai-finding"><div><b>'+escapeHtml(f.title)+'</b><span class="td-ai-severity '+escapeHtml(f.severity)+'">'+escapeHtml(f.severity.toUpperCase())+'</span></div><p>'+escapeHtml(f.detail)+'</p><small>'+escapeHtml(f.area)+' · '+escapeHtml(f.code)+'</small><p><b>Evidence:</b> '+escapeHtml(f.evidence||f.detail)+'</p><p><b>Likely cause:</b> '+escapeHtml(f.likelyCause||"Not established from available data.")+'</p><p><b>Suggested next step:</b> '+escapeHtml(f.suggestedAction||"Review evidence and reproduce before changing code.")+'</p><small>Read-only recommendation · approval required for code or strategy changes</small></article>').join("");
   if(stamp)stamp.textContent="Last audit: "+new Date(report.generatedAt).toLocaleString("en-IN")+" · Read-only diagnostics";
  }
+ function renderHistory(rows){
+  const panel=$("tdAiAuditHistory");if(!panel)return;
+  const api=root.TDScannerAuditHistory;
+  if(!Array.isArray(rows)||!rows.length){panel.innerHTML='<div class="td-ai-empty">Audit history will appear after the next audit.</div>';return;}
+  const comparison=api&&api.compare?api.compare(rows):{available:false};
+  let html="";
+  if(comparison.available){
+   const list=items=>items&&items.length?items.map(escapeHtml).join(", "):"None";
+   const delta=comparison.findingDelta;
+   html+='<article class="td-ai-finding"><b>Since previous audit</b><p>Finding count: '+(delta>0?"+":"")+delta+'</p><p><b>New:</b> '+list(comparison.newIssues)+'</p><p><b>Resolved:</b> '+list(comparison.resolvedIssues)+'</p><p><b>Still present:</b> '+list(comparison.persistentIssues)+'</p></article>';
+  }else{html+='<div class="td-ai-empty">'+escapeHtml(comparison.message||"Run one more audit to compare results.")+'</div>';}
+  html+='<div class="td-ai-history-list">';
+  rows.slice(0,10).forEach((row,index)=>{
+   const date=new Date(row.generatedAt);const when=Number.isNaN(date.getTime())?"Unknown date":date.toLocaleString("en-IN");
+   html+='<article class="td-ai-finding"><div><b>'+(index===0?"Latest audit":"Previous audit")+'</b><span class="td-ai-severity">'+Number(row.total||0)+' FINDINGS</span></div><p>'+escapeHtml(when)+'</p><small>High '+Number(row.high||0)+' · Medium '+Number(row.medium||0)+' · Low '+Number(row.low||0)+'</small><p><b>Issue codes:</b> '+escapeHtml((row.codes||[]).join(", ")||"None")+'</p></article>';
+  });
+  html+='</div><small>Showing up to 10 of '+rows.length+' saved reports. Retention limit: 20.</small>';
+  panel.innerHTML=html;
+ }
  function run(){
   const button=$("tdAiRunAudit");if(button){button.disabled=true;button.textContent="Auditing…";}
   try{
@@ -50,6 +69,7 @@
    const report=root.TDScannerAudit.auditSnapshot(collect());
    render(report);
    try{root.localStorage.setItem("tdss_ai_audit_report_v1",JSON.stringify(report));}catch(e){}
+   if(root.TDScannerAuditHistory){const rows=root.TDScannerAuditHistory.record(report);renderHistory(rows);}
   }catch(e){const list=$("tdAiAuditFindings");if(list)list.textContent="Audit could not run: "+(e.message||String(e));}
   finally{if(button){button.disabled=false;button.textContent="↻ Run Audit";}}
  }
@@ -73,6 +93,7 @@
   $("tdAiControlBack")?.addEventListener("click",close);
   $("tdAiRunAudit")?.addEventListener("click",run);
   const saved=read("tdss_ai_audit_report_v1");if(saved&&saved.findings)render(saved);
+  if(root.TDScannerAuditHistory)renderHistory(root.TDScannerAuditHistory.read(root.localStorage));
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
  root.TDAIControlCenter={runAudit:run,collectSnapshot:collect};
