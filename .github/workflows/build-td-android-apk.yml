@@ -31,6 +31,7 @@ on:
       - feat/ai-control-center-phase7-trends
       - fix/android-ai-control-center-navigation
       - feat/ai-control-center-phase8-permission-repair
+      - feat/ai-control-center-phase8b-repair-approval-queue
     paths:
       - 'td-stock-scanner/index.html'
       - 'td-stock-scanner/*.js'
