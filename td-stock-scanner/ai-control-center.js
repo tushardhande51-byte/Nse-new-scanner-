@@ -3,8 +3,8 @@
  const $=id=>document.getElementById(id);
  const KEY_MAP=[
   {name:"52-Week High",keys:["tdss_52week_results_v1","tdss_52week_scan_state_v1"]},
-  {name:"Positional",keys:["tdss_positional_result_v1","tdss_positional_scan_result_v1","tdss_positional_fyers_checkpoint_v2"]},
-  {name:"Intraday",keys:["tdss_opening_trend_upstox_v1","tdss_opening_trend_fyers_v1"]},
+  {name:"Positional",keys:["tdss_positional_fyers_v1","tdss_positional_fyers_checkpoint_v2"]},
+  {name:"Intraday",keys:["tdss_intraday_verify_checkpoint_v3","tdss_opening_trend_upstox_v1","tdss_opening_trend_fyers_v1"]},
   {name:"Global Alpha",keys:["tdss_global_alpha_results_v1"]},
   {name:"Fundamental",keys:["tdss_fundamental_rows_v1"]}
  ];
