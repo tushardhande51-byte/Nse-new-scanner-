@@ -102,6 +102,20 @@
   document.querySelector('nav [data-page="dashboard"]')?.classList.add("active");
   try{history.pushState({tdPage:"dashboard"},"",location.pathname+location.search);}catch(error){console.warn("AI Control Center history reset unavailable",error);}
  }
+ function renderRepairPanel(){
+  const policyPanel=$("tdAiRepairPolicy"),historyPanel=$("tdAiRepairHistory");
+  const policy=root.TDRepairPolicy,historyApi=root.TDRepairHistory;
+  if(policyPanel){
+   if(!policy){policyPanel.textContent="Repair policy module unavailable.";return;}
+   policyPanel.innerHTML='<article class="td-ai-finding"><b>Permission rules loaded · policy v'+Number(policy.version||1)+'</b><p><b>Auto-eligible categories:</b> '+escapeHtml(policy.autoCategories.join(", "))+'</p><p><b>Always approval-gated:</b> '+escapeHtml(policy.protectedCategories.join(", "))+'</p><small>Auto eligibility is not permission to change scanner logic. Each proposed patch must pass the policy checks and required tests.</small></article><div class="td-ai-empty">Repair execution is not enabled yet. This phase adds the permission gate and action ledger; secure GitHub repair execution and APK verification are the next implementation step.</div>';
+  }
+  if(historyPanel){
+   if(!historyApi){historyPanel.textContent="Repair history module unavailable.";return;}
+   const rows=historyApi.read(root.localStorage);
+   if(!rows.length){historyPanel.innerHTML='<div class="td-ai-empty">No AI repair actions recorded yet. Policy checks and future repair actions will appear here.</div>';return;}
+   historyPanel.innerHTML=rows.slice(0,8).map(row=>'<article class="td-ai-finding"><div><b>'+escapeHtml(row.title)+'</b><span class="td-ai-severity">'+escapeHtml(row.status)+'</span></div><p>'+escapeHtml(row.reason)+'</p><small>'+escapeHtml(row.at)+' · '+escapeHtml(row.decision)+' · '+escapeHtml(row.branch||"no branch")+'</small><p><b>Files:</b> '+escapeHtml((row.files||[]).join(", ")||"Not recorded")+'</p><p><b>Verification:</b> '+escapeHtml((row.tests||[]).map(t=>t.name+": "+t.status).join(" · ")||"Not recorded")+'</p><p>'+escapeHtml(row.report)+'</p></article>').join("");
+  }
+ }
  function init(){
   // Android WebView: support native touch/pointer activation as well as synthetic click.
   const trigger=$("tdOpenAiControl");
@@ -126,6 +140,7 @@
   $("tdAiRunAudit")?.addEventListener("click",run);
   const saved=read("tdss_ai_audit_report_v1");if(saved&&saved.findings)render(saved);
   if(root.TDScannerAuditHistory)renderHistory(root.TDScannerAuditHistory.read(root.localStorage));
+  renderRepairPanel();
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
  root.TDAIControlCenter={open:open,close:close,runAudit:run,collectSnapshot:collect};
