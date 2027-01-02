@@ -2,6 +2,7 @@
 "use strict";
 const SUPABASE_URL="https://yyhyjhnqvguqajexodzu.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_VnPtIgs7JUa7YbWeWjNVtg_JUvj35nY";
+const TD_API_BASE_URL="https://td-stock-scanner.vercel.app";
 const DEMO_KEY="tdss_demo_mode_v1";
 let client=null;
 let agentVisibilityRequest=0;
@@ -35,7 +36,7 @@ async function syncAgentVisibility(session){
  const token=session&&session.access_token;
  if(!token)return;
  try{
-  const response=await root.fetch("/api/ai-agent/access",{method:"GET",cache:"no-store",headers:{Authorization:"Bearer "+token}});
+  const response=await root.fetch(TD_API_BASE_URL+"/api/ai-agent/access",{method:"GET",cache:"no-store",headers:{Authorization:"Bearer "+token}});
   const payload=await response.json().catch(()=>({}));
   if(requestId===agentVisibilityRequest&&response.ok&&payload.authorized===true)entry.classList.remove("hidden");
  }catch(_){}
