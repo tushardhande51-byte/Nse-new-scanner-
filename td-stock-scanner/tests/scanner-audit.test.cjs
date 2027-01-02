@@ -28,4 +28,4 @@ test("audit returns a safe informational finding when no scanner telemetry exist
 });
 
 test("diagnosis includes evidence, likely cause and approval-gated next step",()=>{ const item=audit().auditSnapshot({scanners:[{name:"Positional",status:"failed",detail:"checkpoint write failed"}]}).findings[0]; assert.equal(item.evidence,"checkpoint write failed"); assert.match(item.likelyCause,/Runtime exception/); assert.match(item.suggestedAction,/checkpoint/); assert.equal(item.autoFixAllowed,false); assert.equal(item.requiresApproval,true); });
-test("unknown scanner telemetry is not described as a confirmed failure",()=>{ const item=audit().auditSnapshot({}).findings[0]; assert.match(item.likelyCause,/does not mean scanner failure/); });
+test("unknown scanner telemetry is not described as a confirmed failure",()=>{ const item=audit().auditSnapshot({}).findings[0]; assert.match(item.likelyCause,/scanner failure nahi hai/); });
