@@ -84,23 +84,29 @@
   finally{if(button){button.disabled=false;button.textContent="↻ Run Audit";}}
  }
  function open(){
-  $("tdAiControlCenter")?.classList.remove("hidden");
-  $("dashboard")?.classList.add("hidden");
+  const workspace=$("tdAiControlCenter"),dashboard=$("dashboard");
+  if(!workspace||!dashboard){console.error("TD AI Control Center: required workspace/dashboard element missing");return;}
+  workspace.classList.remove("hidden");workspace.style.display="block";workspace.setAttribute("aria-hidden","false");
+  dashboard.classList.add("hidden");
   $("tdIpoWorkspace")?.classList.add("hidden");
   $("module")?.classList.add("hidden");
   document.querySelectorAll("nav [data-page]").forEach(x=>x.classList.remove("active"));
-  history.pushState({tdPage:"ai-control"},"","#ai-control");
+  root.__TD_AI_CONTROL_OPEN__=true;
+  try{if(location.hash!=="#ai-control")history.pushState({tdPage:"ai-control"},"","#ai-control");}catch(error){console.warn("AI Control Center history update unavailable",error);}
   run();
+  workspace.scrollIntoView?.({behavior:"instant",block:"start"});
  }
  function close(){
-  $("tdAiControlCenter")?.classList.add("hidden");
-  $("dashboard")?.classList.remove("hidden");
+  const workspace=$("tdAiControlCenter");if(workspace){workspace.classList.add("hidden");workspace.style.display="";workspace.setAttribute("aria-hidden","true");}
+  $("dashboard")?.classList.remove("hidden");root.__TD_AI_CONTROL_OPEN__=false;
   document.querySelector('nav [data-page="dashboard"]')?.classList.add("active");
-  history.pushState({tdPage:"dashboard"},"",location.pathname+location.search);
+  try{history.pushState({tdPage:"dashboard"},"",location.pathname+location.search);}catch(error){console.warn("AI Control Center history reset unavailable",error);}
  }
  function init(){
-  $("tdOpenAiControl")?.addEventListener("click",open);
-  $("tdAiControlBack")?.addEventListener("click",close);
+  // Capture the tap before parent/dashboard navigation handlers can consume it (Android WebView-safe).
+  document.addEventListener("click",event=>{const trigger=event.target&&event.target.closest?event.target.closest("#tdOpenAiControl"):null;if(!trigger)return;event.preventDefault();event.stopPropagation();open();},true);
+  $("tdOpenAiControl")?.addEventListener("click",event=>{event.preventDefault();open();});
+  $("tdAiControlBack")?.addEventListener("click",event=>{event.preventDefault();close();});
   $("tdAiRunAudit")?.addEventListener("click",run);
   const saved=read("tdss_ai_audit_report_v1");if(saved&&saved.findings)render(saved);
   if(root.TDScannerAuditHistory)renderHistory(root.TDScannerAuditHistory.read(root.localStorage));
