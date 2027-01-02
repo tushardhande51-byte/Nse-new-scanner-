@@ -65,3 +65,14 @@ test("does not leak owner UUID in authorization results", async () => {
   }));
   assert.equal(JSON.stringify(result).includes("owner-uuid"), false);
 });
+
+
+test("uses only a verified Supabase identity and trims the configured project URL", async () => {
+  let requestedUrl = "";
+  const result = await authorizeOwner(request("valid"), env, async url => {
+    requestedUrl = url;
+    return { ok: true, json: async () => ({ id: "owner-uuid" }) };
+  });
+  assert.equal(requestedUrl, "https://project.supabase.co/auth/v1/user");
+  assert.equal(result.ok, true);
+});
