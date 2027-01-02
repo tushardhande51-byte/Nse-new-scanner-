@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - td-stock-scanner-v1
+      - feat/ai-agent-owner-only-gate
     paths:
       - 'td-stock-scanner/index.html'
       - 'td-stock-scanner/*.js'
