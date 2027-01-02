@@ -25,6 +25,7 @@ on:
       - feat/all-scanners-background-runtime
       - feat/ai-control-center-phase2
       - feat/ai-control-center-phase3-telemetry
+      - feat/ai-control-center-phase4-deep-audit
     paths:
       - 'td-stock-scanner/index.html'
       - 'td-stock-scanner/*.js'
