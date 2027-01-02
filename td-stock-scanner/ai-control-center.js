@@ -12,6 +12,7 @@
  root.addEventListener("error",e=>{runtimeErrors.push({message:e.message||"JavaScript runtime error",source:e.filename||"app"});if(runtimeErrors.length>30)runtimeErrors.shift();});
  function read(key){try{const raw=root.localStorage.getItem(key);return raw?JSON.parse(raw):null;}catch(e){return null;}}
  function collect(){
+  const telemetry=root.__TDScannerTelemetry&&root.__TDScannerTelemetry.snapshot?root.__TDScannerTelemetry.snapshot():{apiFailures:[],runtimeErrors:[],storageWrites:[]};
   const scanners=[];
   KEY_MAP.forEach(def=>{
    let key=null,data=null;
@@ -24,14 +25,16 @@
    const isIncomplete=data.in_progress===true||data.completed===false||["incomplete","running","pending"].includes(state);
    const status=isIncomplete?"incomplete":(data.error||data.errorMessage?"error":"ok");
    const incompleteRows=rows?rows.filter(x=>x&&(x.status==="INCOMPLETE"||x.complete===false||x.grade==="INCOMPLETE")).length:0;
-   scanners.push({name:def.name,status,detail:"Snapshot: "+key+(incompleteRows?" · "+incompleteRows+" incomplete rows":""),expectedCount:expected||undefined,completedCount:expected?completed:undefined,dataComplete:incompleteRows>0?false:undefined,missingData:incompleteRows?incompleteRows+" rows lack required data":undefined,lastSuccessAt:data.updated_at||data.updatedAt||data.completed_at||undefined});
+   const activity=telemetry.storageWrites.find(x=>x.key===key);
+   const activityText=activity?" · saved "+Math.max(0,Math.round((Date.now()-activity.at)/1000))+"s ago":"";
+   scanners.push({name:def.name,status,detail:"Snapshot: "+key+(incompleteRows?" · "+incompleteRows+" incomplete rows":"")+activityText,expectedCount:expected||undefined,completedCount:expected?completed:undefined,dataComplete:incompleteRows>0?false:undefined,missingData:incompleteRows?incompleteRows+" rows lack required data":undefined,lastSuccessAt:data.updated_at||data.updatedAt||data.completed_at||undefined});
   });
   const apiChecks=[];
-  const provider=root.TDUpstoxData&&root.TDUpstoxData.getProvider?root.TDUpstoxData.getProvider():"FYERS";
-  const sessionKey=provider==="UPSTOX"?"tdss_upstox_app_session_v1":"tdss_fyers_app_session_v1";
-  const session=root.localStorage.getItem(sessionKey)||"";
-  apiChecks.push({name:provider+" session",ok:/^[a-f0-9]{64}$/i.test(session),detail:/^[a-f0-9]{64}$/i.test(session)?"Session token present":"No valid saved broker session for selected provider"});
-  return {scanners,apiChecks,runtimeErrors:runtimeErrors.slice()};
+  const failuresByPath={};
+  telemetry.apiFailures.forEach(f=>{const key=f.path||"unknown";failuresByPath[key]=(failuresByPath[key]||0)+1;});
+  Object.keys(failuresByPath).forEach(path=>apiChecks.push({name:"API "+path,ok:false,detail:failuresByPath[path]+" failed request(s) in the last 15 minutes"}));
+  const capturedRuntime=telemetry.runtimeErrors.map(e=>({message:e.message,source:e.source}));
+  return {scanners,apiChecks,runtimeErrors:runtimeErrors.concat(capturedRuntime).slice(-50)};
  }
  function escapeHtml(value){return String(value==null?"":value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
  function render(report){
