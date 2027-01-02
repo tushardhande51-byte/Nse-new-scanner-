@@ -509,7 +509,7 @@ jobs:
           grep -Fq 'shouldInterceptRequest(WebView view, WebResourceRequest request)' "$SERVICE"
           grep -Fq 'setTimeout(resumeBackground52,1200);' td-stock-scanner/index.html
           grep -Fq 'setInterval(resumeBackground52,5000);' td-stock-scanner/index.html
-          grep -Fq 'if(owns52Lease()){try{window.TDBackgroundTasks?.finish("52week-upstox","failed",e);}' td-stock-scanner/index.html
+          if grep -Fq 'TDBackgroundTasks.begin(backgroundTaskId' td-stock-scanner/index.html; then echo "52W scan must not depend on the generic localStorage task registry"; exit 1; fi
           echo "Verified shared app origin, prompt background takeover retries, and safe ownership handoff."
 
       - name: Request Android notification permission for foreground scan
