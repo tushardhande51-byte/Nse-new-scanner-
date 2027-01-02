@@ -31,7 +31,7 @@
    const disposable=[];
    for(let i=0;i<storage.length;i++){
     const key=storage.key(i);
-    if(key&&(key.startsWith("tdss_52week_candles_upstox_v1_")||key.startsWith("tdss_intraday_history_v1_")))disposable.push(key);
+    if(key&&(key.startsWith("tdss_52week_candles_upstox_v1_")||key.startsWith("tdss_intraday_history_v1_")||key.startsWith("tdss_opening_history_")||key.startsWith("tdss_opening_trend_")||key==="tdss_52week_shortlist_500_v1"||key==="tdss_market_scan_v1"))disposable.push(key);
    }
    for(const key of disposable)storage.removeItem(key);
    const positionalKey="tdss_positional_fyers_checkpoint_v2";
