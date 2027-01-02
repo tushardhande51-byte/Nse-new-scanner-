@@ -84,78 +84,49 @@
   finally{if(button){button.disabled=false;button.textContent="↻ Run Audit";}}
  }
  function open(){
-  $("tdAiControlCenter")?.classList.remove("hidden");
-  $("dashboard")?.classList.add("hidden");
+  const workspace=$("tdAiControlCenter"),dashboard=$("dashboard");
+  if(!workspace||!dashboard){console.error("TD AI Control Center: required workspace/dashboard element missing");return;}
+  workspace.classList.remove("hidden");workspace.style.display="block";workspace.setAttribute("aria-hidden","false");
+  dashboard.classList.add("hidden");
   $("tdIpoWorkspace")?.classList.add("hidden");
   $("module")?.classList.add("hidden");
   document.querySelectorAll("nav [data-page]").forEach(x=>x.classList.remove("active"));
-  history.pushState({tdPage:"ai-control"},"","#ai-control");
+  root.__TD_AI_CONTROL_OPEN__=true;
+  try{if(location.hash!=="#ai-control")history.pushState({tdPage:"ai-control"},"","#ai-control");}catch(error){console.warn("AI Control Center history update unavailable",error);}
   run();
+  workspace.scrollIntoView?.({behavior:"instant",block:"start"});
  }
  function close(){
-  $("tdAiControlCenter")?.classList.add("hidden");
-  $("dashboard")?.classList.remove("hidden");
+  const workspace=$("tdAiControlCenter");if(workspace){workspace.classList.add("hidden");workspace.style.display="";workspace.setAttribute("aria-hidden","true");}
+  $("dashboard")?.classList.remove("hidden");root.__TD_AI_CONTROL_OPEN__=false;
   document.querySelector('nav [data-page="dashboard"]')?.classList.add("active");
-  history.pushState({tdPage:"dashboard"},"",location.pathname+location.search);
+  try{history.pushState({tdPage:"dashboard"},"",location.pathname+location.search);}catch(error){console.warn("AI Control Center history reset unavailable",error);}
  }
  function init(){
-  $("tdOpenAiControl")?.addEventListener("click",open);
-  $("tdAiControlBack")?.addEventListener("click",close);
+  // Android WebView: support native touch/pointer activation as well as synthetic click.
+  const trigger=$("tdOpenAiControl");
+  let lastActivation=0;
+  const activate=event=>{
+   const now=Date.now();
+   if(now-lastActivation<650)return;
+   lastActivation=now;
+   if(event&&event.cancelable)event.preventDefault();
+   if(event&&event.stopImmediatePropagation)event.stopImmediatePropagation();
+   if(event&&event.stopPropagation)event.stopPropagation();
+   open();
+  };
+  if(trigger){
+   trigger.style.pointerEvents="auto";
+   trigger.style.touchAction="manipulation";
+   trigger.addEventListener("touchend",activate,{passive:false});
+   trigger.addEventListener("pointerup",activate,{passive:false});
+   trigger.addEventListener("click",activate,true);
+  }
+  $("tdAiControlBack")?.addEventListener("click",event=>{event.preventDefault();close();});
   $("tdAiRunAudit")?.addEventListener("click",run);
   const saved=read("tdss_ai_audit_report_v1");if(saved&&saved.findings)render(saved);
   if(root.TDScannerAuditHistory)renderHistory(root.TDScannerAuditHistory.read(root.localStorage));
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
- root.TDAIControlCenter={runAudit:run,collectSnapshot:collect};
-})(window);
-  const apiChecks=[];
-  const failuresByPath={};
-  telemetry.apiFailures.forEach(f=>{const key=f.path||"unknown";failuresByPath[key]=(failuresByPath[key]||0)+1;});
-  Object.keys(failuresByPath).forEach(path=>apiChecks.push({name:"API "+path,ok:false,detail:failuresByPath[path]+" failed request(s) in the last 15 minutes"}));
-  const capturedRuntime=telemetry.runtimeErrors.map(e=>({message:e.message,source:e.source}));
-  return {scanners,apiChecks,runtimeErrors:runtimeErrors.concat(capturedRuntime).slice(-50)};
- }
- function escapeHtml(value){return String(value==null?"":value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
- function render(report){
-  const summary=$("tdAiAuditSummary"),list=$("tdAiAuditFindings"),stamp=$("tdAiAuditStamp");
-  if(!summary||!list)return;
-  const s=report.summary||{};
-  summary.innerHTML='<div class="td-ai-metric"><b>'+s.total+'</b><small>FINDINGS</small></div><div class="td-ai-metric"><b>'+s.high+'</b><small>HIGH</small></div><div class="td-ai-metric"><b>'+s.medium+'</b><small>MEDIUM</small></div><div class="td-ai-metric"><b>'+s.low+'</b><small>LOW</small></div>';
-  if(!report.findings.length){list.innerHTML='<div class="td-ai-empty">No issues detected in the available snapshots. This is not a guarantee that every scanner is error-free.</div>';}
-  else list.innerHTML=report.findings.map(f=>'<article class="td-ai-finding"><div><b>'+escapeHtml(f.title)+'</b><span class="td-ai-severity '+escapeHtml(f.severity)+'">'+escapeHtml(f.severity.toUpperCase())+'</span></div><p>'+escapeHtml(f.detail)+'</p><small>'+escapeHtml(f.area)+' · '+escapeHtml(f.code)+'</small></article>').join("");
-  if(stamp)stamp.textContent="Last audit: "+new Date(report.generatedAt).toLocaleString("en-IN")+" · Read-only diagnostics";
- }
- function run(){
-  const button=$("tdAiRunAudit");if(button){button.disabled=true;button.textContent="Auditing…";}
-  try{
-   if(!root.TDScannerAudit||typeof root.TDScannerAudit.auditSnapshot!=="function")throw new Error("Audit engine did not load.");
-   const report=root.TDScannerAudit.auditSnapshot(collect());
-   render(report);
-   try{root.localStorage.setItem("tdss_ai_audit_report_v1",JSON.stringify(report));}catch(e){}
-  }catch(e){const list=$("tdAiAuditFindings");if(list)list.textContent="Audit could not run: "+(e.message||String(e));}
-  finally{if(button){button.disabled=false;button.textContent="↻ Run Audit";}}
- }
- function open(){
-  $("tdAiControlCenter")?.classList.remove("hidden");
-  $("dashboard")?.classList.add("hidden");
-  $("tdIpoWorkspace")?.classList.add("hidden");
-  $("module")?.classList.add("hidden");
-  document.querySelectorAll("nav [data-page]").forEach(x=>x.classList.remove("active"));
-  history.pushState({tdPage:"ai-control"},"","#ai-control");
-  run();
- }
- function close(){
-  $("tdAiControlCenter")?.classList.add("hidden");
-  $("dashboard")?.classList.remove("hidden");
-  document.querySelector('nav [data-page="dashboard"]')?.classList.add("active");
-  history.pushState({tdPage:"dashboard"},"",location.pathname+location.search);
- }
- function init(){
-  $("tdOpenAiControl")?.addEventListener("click",open);
-  $("tdAiControlBack")?.addEventListener("click",close);
-  $("tdAiRunAudit")?.addEventListener("click",run);
-  const saved=read("tdss_ai_audit_report_v1");if(saved&&saved.findings)render(saved);
- }
- if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
- root.TDAIControlCenter={runAudit:run,collectSnapshot:collect};
+ root.TDAIControlCenter={open:open,close:close,runAudit:run,collectSnapshot:collect};
 })(window);
