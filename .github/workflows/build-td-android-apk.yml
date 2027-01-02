@@ -26,6 +26,7 @@ on:
       - feat/ai-control-center-phase2
       - feat/ai-control-center-phase3-telemetry
       - feat/ai-control-center-phase4-deep-audit
+      - feat/ai-control-center-phase5-diagnosis
     paths:
       - 'td-stock-scanner/index.html'
       - 'td-stock-scanner/*.js'
