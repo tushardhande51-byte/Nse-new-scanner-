@@ -2562,6 +2562,7 @@ async function persist52WeekSnapshot(snapshot){
  let localSaved=false;try{localStorage.setItem(key,payload);const saved=JSON.parse(localStorage.getItem(key)||"null");localSaved=!!(saved&&saved.provider==="UPSTOX"&&Number(saved.scanned)===Number(snapshot.scanned)&&Array.isArray(saved.diagnostics)&&saved.diagnostics.length===snapshot.diagnostics.length&&saved.in_progress===snapshot.in_progress);}catch(error){console.warn("52W localStorage snapshot backup unavailable",error);}
  return durableSaved||localSaved;
 }
+// 52W background progress is persisted by the dedicated IndexedDB snapshot; do not use the generic localStorage task registry.
 async function run52WeekScan(forceRescan=false){
  if(!forceRescan){const existing=await load52WeekSnapshot();if(window.TD52WeekEngine&&window.TD52WeekEngine.isCompletedScanSnapshot(existing)){td52Rows=existing.rows||[];td52Diagnostics=existing.diagnostics||[];td52AthRows=existing.athRows||[];render52WeekResults();update52WeekProgress(500,500,null,0,0);set52WeekStatus("Saved 500-stock scan restored • no new scan required.");return;}}
   const provider="UPSTOX"; // 52W High scanner is explicitly Upstox-only; never silently fall back to FYERS.
