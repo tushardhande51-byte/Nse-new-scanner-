@@ -2,7 +2,7 @@
 
 function getBearerToken(req) {
   const header = req && req.headers && (req.headers.authorization || req.headers.Authorization);
-  const match = typeof header === "string" ? header.match(/^Bearer\\s+([^\\s]+)$/i) : null;
+  const match = typeof header === "string" ? header.match(/^Bearer\s+([^\s]+)$/i) : null;
   return match ? match[1] : "";
 }
 
@@ -12,7 +12,7 @@ function getBearerToken(req) {
  */
 async function authorizeOwner(req, env, fetchImpl) {
   const source = env || process.env;
-  const supabaseUrl = String(source.SUPABASE_URL || "").replace(/\\/$/, "");
+  const supabaseUrl = String(source.SUPABASE_URL || "").replace(/\/$/, "");
   const anonKey = source.SUPABASE_PUBLISHABLE_KEY || source.SUPABASE_ANON_KEY || "";
   const ownerId = String(source.TD_AI_AGENT_OWNER_USER_ID || "").trim();
   const enabled = source.TD_AI_AGENT_ENABLED === "true";
