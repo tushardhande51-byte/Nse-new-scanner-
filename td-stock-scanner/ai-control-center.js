@@ -47,6 +47,16 @@
   const panel=$("tdAiAuditHistory");if(!panel)return;
   const api=root.TDScannerAuditHistory;
   if(!Array.isArray(rows)||!rows.length){panel.innerHTML='<div class="td-ai-empty">Audit history will appear after the next audit.</div>';return;}
+  const trends=root.TDScannerAuditTrends&&root.TDScannerAuditTrends.analyze?root.TDScannerAuditTrends.analyze(rows):null;
+  const trendPanel=$("tdAiAuditTrends");
+  if(trendPanel){
+   if(!trends||!trends.available)trendPanel.innerHTML='<div class="td-ai-empty">Trend analysis will appear after the first audit.</div>';
+   else{
+    const top=items=>items.length?items.slice(0,5).map(x=>escapeHtml(x.name)+" ("+x.count+"/"+trends.auditCount+")").join(" · "):"None";
+    const delta=trends.findingDelta;
+    trendPanel.innerHTML='<article class="td-ai-finding"><b>Across '+trends.auditCount+' saved audits</b><p>Finding count change (newest vs oldest): '+(delta===null?"Need 2 audits":(delta>0?"+":"")+delta)+'</p><p><b>Recurring issue codes:</b> '+top(trends.recurringIssues)+'</p><p><b>Most frequent issues:</b> '+top(trends.issueFrequency)+'</p><p><b>Areas appearing most:</b> '+top(trends.areaFrequency)+'</p></article>';
+   }
+  }
   const comparison=api&&api.compare?api.compare(rows):{available:false};
   let html="";
   if(comparison.available){
