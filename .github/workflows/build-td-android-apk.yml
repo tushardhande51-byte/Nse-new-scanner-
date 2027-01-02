@@ -28,6 +28,7 @@ on:
       - feat/ai-control-center-phase4-deep-audit
       - feat/ai-control-center-phase5-diagnosis
       - feat/ai-control-center-phase6-history
+      - feat/ai-control-center-phase7-trends
     paths:
       - 'td-stock-scanner/index.html'
       - 'td-stock-scanner/*.js'
