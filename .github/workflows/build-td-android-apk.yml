@@ -14,6 +14,7 @@ on:
       - 'td-stock-scanner/icon.svg'
       - 'td-stock-scanner/tests/**'
       - 'api/fyers/**'
+      - 'lib/fyers/**'
       - 'api/ai-repair/**'
       - 'api/ai-agent/**'
       - 'package.json'
@@ -36,6 +37,7 @@ on:
       - feat/ai-control-center-phase8b-repair-approval-queue
       - feat/ai-control-center-phase8c-secure-executor
       - feat/ai-agent-owner-only-gate
+      - fix/vercel-fyers-function-consolidation
     paths:
       - 'td-stock-scanner/index.html'
       - 'td-stock-scanner/*.js'
