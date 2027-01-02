@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { validateRepairRequest, getExecutorReadiness } = require("../../api/ai-repair/contract");
+const { validateRepairRequest, getExecutorReadiness } = require("../../lib/ai-repair/contract");
 
 const valid = {
   id: "repair-null-guard-001",
