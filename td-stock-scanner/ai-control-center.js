@@ -83,7 +83,26 @@
   }catch(e){const list=$("tdAiAuditFindings");if(list)list.textContent="Audit could not run: "+(e.message||String(e));}
   finally{if(button){button.disabled=false;button.textContent="↻ Run Audit";}}
  }
- function open(){
+ async function verifyOwnerAccess(){
+  try{
+   // The authenticated Supabase client is supplied by the app's login module.
+   const client=root.TDSupabaseClient||root.tdSupabaseClient;
+   if(!client||!client.auth||typeof client.auth.getSession!=="function")return false;
+   const sessionResult=await client.auth.getSession();
+   const token=sessionResult&&sessionResult.data&&sessionResult.data.session&&sessionResult.data.session.access_token;
+   if(!token)return false;
+   const response=await root.fetch("/api/ai-agent/access",{method:"GET",cache:"no-store",headers:{Authorization:"Bearer "+token}});
+   const payload=await response.json().catch(()=>({}));
+   return response.ok&&payload.authorized===true;
+  }catch(_){return false;}
+ }
+ async function open(){
+  if(!await verifyOwnerAccess()){
+   const workspace=$("tdAiControlCenter");if(workspace){workspace.classList.add("hidden");workspace.style.display="";workspace.setAttribute("aria-hidden","true");}
+   const entry=$("tdOpenAiControl")?.closest(".td-ai-entry");entry?.classList.add("hidden");
+   console.warn("TD AI Agent access denied: verified owner session required.");
+   return;
+  }
   const workspace=$("tdAiControlCenter"),dashboard=$("dashboard");
   if(!workspace||!dashboard){console.error("TD AI Control Center: required workspace/dashboard element missing");return;}
   workspace.classList.remove("hidden");workspace.style.display="block";workspace.setAttribute("aria-hidden","false");
@@ -139,8 +158,12 @@
   }catch(error){alert(error.message||"Could not update repair approval.");}
  }
  function init(){
-  // Android WebView: support native touch/pointer activation as well as synthetic click.
+  // Fail closed: keep the Agent entry hidden until the server verifies the owner session.
   const trigger=$("tdOpenAiControl");
+  const entry=trigger?.closest(".td-ai-entry");
+  entry?.classList.add("hidden");
+  verifyOwnerAccess().then(allowed=>{if(allowed)entry?.classList.remove("hidden");});
+  // Android WebView: support native touch/pointer activation as well as synthetic click.
   let lastActivation=0;
   const activate=event=>{
    const now=Date.now();
