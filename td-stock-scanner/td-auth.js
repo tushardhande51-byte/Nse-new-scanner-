@@ -4,6 +4,7 @@ const SUPABASE_URL="https://yyhyjhnqvguqajexodzu.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_VnPtIgs7JUa7YbWeWjNVtg_JUvj35nY";
 const DEMO_KEY="tdss_demo_mode_v1";
 let client=null;
+let agentVisibilityRequest=0;
 function $(id){return document.getElementById(id);}
 function status(message,isError){
  const el=$("tdAuthMessage");if(!el)return;
@@ -21,7 +22,13 @@ function showAccount(label){
  const bar=$("tdAuthAccount");if(bar){bar.classList.remove("hidden");const name=$("tdAuthAccountLabel");if(name)name.textContent=label||"Signed in";}
 }
 function hideAccount(){const bar=$("tdAuthAccount");if(bar)bar.classList.add("hidden");}
+function hideAgentEntry(){
+ agentVisibilityRequest++;
+ const entry=$("tdOpenAiControl")?.closest(".td-ai-entry");
+ if(entry)entry.classList.add("hidden");
+}
 async function syncAgentVisibility(session){
+ const requestId=++agentVisibilityRequest;
  const entry=$("tdOpenAiControl")?.closest(".td-ai-entry");
  if(!entry)return;
  entry.classList.add("hidden");
@@ -30,10 +37,11 @@ async function syncAgentVisibility(session){
  try{
   const response=await root.fetch("/api/ai-agent/access",{method:"GET",cache:"no-store",headers:{Authorization:"Bearer "+token}});
   const payload=await response.json().catch(()=>({}));
-  if(response.ok&&payload.authorized===true)entry.classList.remove("hidden");
+  if(requestId===agentVisibilityRequest&&response.ok&&payload.authorized===true)entry.classList.remove("hidden");
  }catch(_){}
 }
 function enterDemo(){
+ hideAgentEntry();
  try{sessionStorage.setItem(DEMO_KEY,"1");}catch(_){}
  hideAccount();showGate(false);status("");
 }
@@ -44,6 +52,7 @@ async function refreshSession(){
  const session=data&&data.session;
  if(session){try{sessionStorage.removeItem(DEMO_KEY);}catch(_){}showGate(false);showAccount(session.user&&session.user.email||"Account");syncAgentVisibility(session);}
  else{
+  hideAgentEntry();
   let demo=false;try{demo=sessionStorage.getItem(DEMO_KEY)==="1";}catch(_){}
   if(demo){showGate(false);showAccount("Demo Mode");}
   else{hideAccount();showGate(true);}
@@ -88,17 +97,18 @@ function init(){
  $("tdAuthDemo")?.addEventListener("click",enterDemo);
  $("tdAuthPassword")?.addEventListener("keydown",event=>{if(event.key==="Enter")submit("login");});
  $("tdAuthSignOut")?.addEventListener("click",async()=>{
-  try{await client.auth.signOut();try{sessionStorage.removeItem(DEMO_KEY);}catch(_){}hideAccount();showGate(true);status("You have signed out.");}
+  try{await client.auth.signOut();hideAgentEntry();try{sessionStorage.removeItem(DEMO_KEY);}catch(_){}hideAccount();showGate(true);status("You have signed out.");}
   catch(error){status(error.message||"Could not sign out.",true);}
  });
  client.auth.onAuthStateChange((_event,session)=>{
   if(session){try{sessionStorage.removeItem(DEMO_KEY);}catch(_){}showGate(false);showAccount(session.user&&session.user.email||"Account");syncAgentVisibility(session);}
   else{
+   hideAgentEntry();
    let demo=false;try{demo=sessionStorage.getItem(DEMO_KEY)==="1";}catch(_){}
    if(!demo){hideAccount();showGate(true);}
   }
  });
- refreshSession().catch(()=>{showGate(true);status("Could not verify your login session. Please sign in again.",true);});
+ refreshSession().catch(()=>{hideAgentEntry();showGate(true);status("Could not verify your login session. Please sign in again.",true);});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })(window);
