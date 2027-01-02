@@ -104,17 +104,39 @@
  }
  function renderRepairPanel(){
   const policyPanel=$("tdAiRepairPolicy"),historyPanel=$("tdAiRepairHistory");
-  const policy=root.TDRepairPolicy,historyApi=root.TDRepairHistory;
+  const queuePanel=$("tdAiRepairQueue");
+  const policy=root.TDRepairPolicy,historyApi=root.TDRepairHistory,queueApi=root.TDRepairQueue;
   if(policyPanel){
    if(!policy){policyPanel.textContent="Repair policy module unavailable.";return;}
-   policyPanel.innerHTML='<article class="td-ai-finding"><b>Permission rules loaded · policy v'+Number(policy.version||1)+'</b><p><b>Auto-eligible categories:</b> '+escapeHtml(policy.autoCategories.join(", "))+'</p><p><b>Always approval-gated:</b> '+escapeHtml(policy.protectedCategories.join(", "))+'</p><small>Auto eligibility is not permission to change scanner logic. Each proposed patch must pass the policy checks and required tests.</small></article><div class="td-ai-empty">Repair execution is not enabled yet. This phase adds the permission gate and action ledger; secure GitHub repair execution and APK verification are the next implementation step.</div>';
+   policyPanel.innerHTML='<article class="td-ai-finding"><b>Permission rules loaded · policy v'+Number(policy.version||1)+'</b><p><b>Auto-eligible categories:</b> '+escapeHtml(policy.autoCategories.join(", "))+'</p><p><b>Always approval-gated:</b> '+escapeHtml(policy.protectedCategories.join(", "))+'</p><small>Unknown, sensitive, large, or untested changes always require approval. Auto eligibility alone never means a repair has run.</small></article>';
+  }
+  if(queuePanel){
+   if(!queueApi){queuePanel.textContent="Repair queue module unavailable.";return;}
+   const proposals=queueApi.read(root.localStorage);
+   if(!proposals.length){queuePanel.innerHTML='<div class="td-ai-empty">No repair proposals waiting. When a verified diagnosis creates a proposal, it will appear here with its risk category, files and tests.</div>'; }
+   else queuePanel.innerHTML=proposals.slice(0,10).map(p=>{
+    const pending=p.state==="PENDING";
+    return '<article class="td-ai-finding"><div><b>'+escapeHtml(p.title)+'</b><span class="td-ai-severity">'+escapeHtml(p.state)+'</span></div><p>'+escapeHtml(p.summary)+'</p><small>'+escapeHtml(p.createdAt)+' · '+escapeHtml(p.category)+' · '+escapeHtml(p.decision)+'</small><p><b>Files:</b> '+escapeHtml((p.paths||[]).join(", ")||"Not identified")+'</p><p><b>Required tests:</b> '+escapeHtml((p.requiredTests||[]).join(", ")||"Not declared")+'</p><p>'+escapeHtml(p.result)+'</p>'+(pending?'<button type="button" class="td-ai-action" data-td-repair-approve="'+escapeHtml(p.id)+'">Approve</button> <button type="button" class="chip" data-td-repair-reject="'+escapeHtml(p.id)+'">Reject</button>':"")+'</article>';
+   }).join("");
   }
   if(historyPanel){
    if(!historyApi){historyPanel.textContent="Repair history module unavailable.";return;}
    const rows=historyApi.read(root.localStorage);
-   if(!rows.length){historyPanel.innerHTML='<div class="td-ai-empty">No AI repair actions recorded yet. Policy checks and future repair actions will appear here.</div>';return;}
+   if(!rows.length){historyPanel.innerHTML='<div class="td-ai-empty">No AI repair actions recorded yet. Completed actions and verification results will appear here.</div>';return;}
    historyPanel.innerHTML=rows.slice(0,8).map(row=>'<article class="td-ai-finding"><div><b>'+escapeHtml(row.title)+'</b><span class="td-ai-severity">'+escapeHtml(row.status)+'</span></div><p>'+escapeHtml(row.reason)+'</p><small>'+escapeHtml(row.at)+' · '+escapeHtml(row.decision)+' · '+escapeHtml(row.branch||"no branch")+'</small><p><b>Files:</b> '+escapeHtml((row.files||[]).join(", ")||"Not recorded")+'</p><p><b>Verification:</b> '+escapeHtml((row.tests||[]).map(t=>t.name+": "+t.status).join(" · ")||"Not recorded")+'</p><p>'+escapeHtml(row.report)+'</p></article>').join("");
   }
+ }
+ function handleRepairQueueAction(event){
+  const approve=event.target.closest("[data-td-repair-approve]");
+  const reject=event.target.closest("[data-td-repair-reject]");
+  if(!approve&&!reject)return;
+  const id=(approve||reject).getAttribute(approve?"data-td-repair-approve":"data-td-repair-reject");
+  try{
+   const row=approve?root.TDRepairQueue.approve(id,root.localStorage):root.TDRepairQueue.reject(id,root.localStorage);
+   if(root.TDRepairHistory)root.TDRepairHistory.record({id:"queue-"+row.id,type:"approval",title:row.title,reason:row.result,decision:row.state,status:row.executionState,files:row.paths,report:row.result});
+   renderRepairPanel();
+  document.addEventListener("click",handleRepairQueueAction);
+  }catch(error){alert(error.message||"Could not update repair approval.");}
  }
  function init(){
   // Android WebView: support native touch/pointer activation as well as synthetic click.
