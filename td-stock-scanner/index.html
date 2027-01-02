@@ -1767,9 +1767,44 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
  .td-portfolio-lab .ga-desk-metric>b{font-size:22px!important}
  .td-portfolio-lab .ga-desk-details .ga-desk-table-wrap{max-height:260px}
 }
+
+/* TD account authentication gate */
+#tdAuthGate{position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 50% 15%,rgba(35,87,139,.24),transparent 48%),#070d18;color:#e8f0fb}
+#tdAuthGate.hidden{display:none!important}
+.td-auth-card{width:min(100%,420px);padding:26px;border:1px solid #263b58;border-radius:20px;background:#101b2c;box-shadow:0 24px 80px rgba(0,0,0,.48)}
+.td-auth-brand{font-size:11px;letter-spacing:2px;color:#64d7df;font-weight:800}
+.td-auth-card h2{margin:12px 0 6px;font-size:25px;color:#f2f6ff}
+.td-auth-card p{margin:0 0 20px;color:#9aabc2;font-size:13px;line-height:1.5}
+.td-auth-field{display:block;margin:12px 0;color:#aebed3;font-size:12px}
+.td-auth-field input{display:block;width:100%;box-sizing:border-box;margin-top:7px;padding:13px 12px;border:1px solid #344862;border-radius:10px;background:#091321;color:#f4f7fb;font-size:15px;outline:none}
+.td-auth-field input:focus{border-color:#4fc6d5}
+.td-auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.td-auth-actions button,.td-auth-demo{min-height:44px;border:1px solid #3b5877;border-radius:10px;background:#18304a;color:#eef7ff;font-weight:700}
+.td-auth-actions button:first-child{background:linear-gradient(110deg,#176f9b,#3657ad);border-color:#3d91c5}
+.td-auth-actions button:disabled{opacity:.55}
+.td-auth-demo{width:100%;margin-top:10px;background:transparent;border-style:dashed;color:#b8c8dc}
+#tdAuthMessage{min-height:36px;margin-top:14px;color:#8bd9bd;font-size:12px;line-height:1.45}
+#tdAuthAccount{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:5px 14px;background:#0b1422;border-bottom:1px solid #1e3048;color:#9db1ca;font-size:11px}
+#tdAuthAccount.hidden{display:none!important}
+#tdAuthSignOut{border:1px solid #334a66;border-radius:8px;background:#14243a;color:#dce9f8;padding:6px 10px;font-size:11px}
+
 </style>
 </head>
 <body>
+
+<div id="tdAuthGate" role="dialog" aria-modal="true" aria-labelledby="tdAuthTitle">
+ <div class="td-auth-card">
+  <div class="td-auth-brand">TD STOCK SCANNER · SECURE ACCESS</div>
+  <h2 id="tdAuthTitle">Welcome back</h2>
+  <p>Sign in with your TD account. Create a separate account to keep each user's scanner data and broker connection separate.</p>
+  <label class="td-auth-field">Email address<input id="tdAuthEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
+  <label class="td-auth-field">Password<input id="tdAuthPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Minimum 8 characters"></label>
+  <div class="td-auth-actions"><button id="tdAuthLogin" type="button">Sign In</button><button id="tdAuthSignup" type="button">Create Account</button></div>
+  <button id="tdAuthDemo" class="td-auth-demo" type="button">Continue in Demo Mode</button>
+  <div id="tdAuthMessage" role="status" aria-live="polite">Email + Password login · Minimum 8 characters</div>
+ </div>
+</div>
+
 <header class="app-header">
   <div class="header-row">
     <div class="brand td-terminal-brand">
@@ -1783,6 +1818,9 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
     <button class="chip" id="connectFyers" type="button" aria-label="FYERS connection status" style="display:none"><span id="fyersConnectionDot" class="fyers-connection-dot disconnected"></span><span id="fyersConnectionLabel">Connect FYERS</span></button>
   </div>
 </header>
+
+<div id="tdAuthAccount" class="hidden"><span id="tdAuthAccountLabel">Account</span><button id="tdAuthSignOut" type="button">Sign Out</button></div>
+
 <div id="tdBrokerPicker" class="hidden td-broker-overlay"><div class="td-broker-dialog" role="dialog" aria-modal="true" aria-labelledby="tdBrokerTitle"><div class="td-broker-ambient"></div><div class="td-broker-top"><div class="td-broker-brand"><span class="td-broker-brand-mark">TD</span><span>TD MARKET CONNECT<small>SECURE DATA GATEWAY</small></span></div><button id="tdBrokerClose" class="td-broker-close" type="button" aria-label="Close">×</button></div><div class="td-broker-heading"><span class="td-broker-kicker"><i></i> BROKER INTEGRATION</span><h2 id="tdBrokerTitle">Connect your <em>broker.</em></h2><p>Choose a provider to power your scanners with market data.</p></div><div class="td-broker-options"><button id="tdChooseFyers" class="td-broker-option td-broker-fyers" type="button"><span class="td-broker-logo fyers">F</span><span class="td-broker-option-copy"><b>FYERS</b><small>Connect or manage your FYERS session</small><em>SESSION BASED ACCESS</em></span><span class="td-broker-arrow">↗</span></button><button id="tdChooseUpstox" class="td-broker-option td-broker-upstox" type="button"><span class="td-broker-logo upstox">U</span><span class="td-broker-option-copy"><b>Upstox</b><small>Secure OAuth login. No private key required.</small><em>BROKER AUTHORISATION</em></span><span class="td-broker-arrow">↗</span></button></div><div id="tdUpstoxSetup" class="hidden td-upstox-mount"></div><div class="td-broker-security"><span class="td-broker-shield">♢</span><span><b>Your data. Your control.</b><small>Your selected broker supplies scanner market data. TD Stock Scanner does not place orders.</small></span></div><div class="td-broker-bottom"><span>TD STOCK SCANNER</span><span>ENCRYPTED SESSION FLOW <i>●</i></span></div></div></div>
 
 <main>
@@ -1841,7 +1879,7 @@ header.app-header .td-header-market-tape .tape-item>span:last-child{font-size:8p
 <script src="./background-task-runtime.js?v=1"></script><script src="./scanner-audit.js?v=1"></script>
   <script src="./scanner-audit-history.js?v=1"></script><script src="./scanner-audit-trends.js?v=1"></script>
 <script src="./scanner-deep-audit.js?v=1"></script>
-<script src="./scanner-telemetry.js?v=1"></script><script src="./repair-policy.js?v=1"></script><script src="./repair-history.js?v=1"></script><script src="./repair-queue.js?v=1"></script><script src="./ai-control-center.js?v=1"></script><script src="./scanner-engine.js"></script><script src="./52week-engine.js"></script><script src="./global-alpha-engine.js"></script><script src="./global-alpha-data.js?v=ga5"></script><script src="./global-alpha-backtest.js"></script><script src="./paper-trading-simulator.js"></script><script src="./banking-engine.js"></script><script src="./market-wide-engine.js"></script><script src="./nse-live-universe.js"></script><script src="./live-scanner.js"></script><script src="./fyers-live-monitor.js"></script><script src="https://cdn.fyers.in/js/sdk/1.3.0/fyers-web-sdk-v3/index.min.js"></script><script src="./fyers-live-socket.js"></script><script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script><script src="./stock-chart.js"></script>
+<script src="./scanner-telemetry.js?v=1"></script><script src="./repair-policy.js?v=1"></script><script src="./repair-history.js?v=1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script><script src="./td-auth.js?v=1"></script><script src="./repair-queue.js?v=1"></script><script src="./ai-control-center.js?v=2"></script><script src="./scanner-engine.js"></script><script src="./52week-engine.js"></script><script src="./global-alpha-engine.js"></script><script src="./global-alpha-data.js?v=ga5"></script><script src="./global-alpha-backtest.js"></script><script src="./paper-trading-simulator.js"></script><script src="./banking-engine.js"></script><script src="./market-wide-engine.js"></script><script src="./nse-live-universe.js"></script><script src="./live-scanner.js"></script><script src="./fyers-live-monitor.js"></script><script src="https://cdn.fyers.in/js/sdk/1.3.0/fyers-web-sdk-v3/index.min.js"></script><script src="./fyers-live-socket.js"></script><script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script><script src="./stock-chart.js"></script>
 
 <script>
 const $=s=>document.querySelector(s);let dataset={};let watchSymbolSearchTimer=null;let filter='all';let page='dashboard';let fundamentalRows=[];try{const savedFundamentals=JSON.parse(localStorage.getItem("tdss_fundamental_rows_v1")||"[]");if(Array.isArray(savedFundamentals))fundamentalRows=savedFundamentals;}catch(e){}let fundamentalMode="all";let watchlists=loadWatchlists();let activeWatchlistIndex=0;let watchlist=watchlists[0];let liveQuotes={};let quoteRefreshTimer=null;let quoteRefreshBusy=false;let lastQuoteRefreshAt=0;let marketData=null;let marketCategory="cash";let marketRefreshTimer=null;let marketRefreshBusy=false;
