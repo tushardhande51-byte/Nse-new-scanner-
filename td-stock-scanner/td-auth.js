@@ -67,7 +67,7 @@ async function submit(mode){
  setBusy(true);status(mode==="signup"?"Creating account…":"Signing in…");
  try{
   let result;
-  if(mode==="signup")result=await client.auth.signUp({email,password});
+  if(mode==="signup")result=await client.auth.signUp({email,password,options:{emailRedirectTo:"https://td-stock-scanner.vercel.app/"}});
   else result=await client.auth.signInWithPassword({email,password});
   if(result.error)throw result.error;
   if(mode==="signup"&&!result.data.session){
