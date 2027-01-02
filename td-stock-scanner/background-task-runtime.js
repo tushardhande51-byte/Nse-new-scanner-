@@ -23,17 +23,20 @@
    delete db.tasks[task.id];
    if(persist())return true;
   }
-  // Older builds kept a second copy of every Upstox daily candle in
-  // localStorage. The authoritative cache is IndexedDB; these legacy copies
-  // can consume the entire WebView quota and block even tiny task records.
-  // Remove only that disposable mirror, then retry the task-registry write.
+  // Reclaim only rebuildable scanner caches when the WebView quota is full.
+  // Upstox daily candles are authoritative in IndexedDB; intraday history is
+  // fetched again on demand. A completed positional checkpoint is also
+  // disposable because the published result is stored separately.
   try{
-   const legacyKeys=[];
+   const disposable=[];
    for(let i=0;i<storage.length;i++){
     const key=storage.key(i);
-    if(key&&key.startsWith("tdss_52week_candles_upstox_v1_"))legacyKeys.push(key);
+    if(key&&(key.startsWith("tdss_52week_candles_upstox_v1_")||key.startsWith("tdss_intraday_history_v1_")))disposable.push(key);
    }
-   for(const key of legacyKeys)storage.removeItem(key);
+   for(const key of disposable)storage.removeItem(key);
+   const positionalKey="tdss_positional_fyers_checkpoint_v2";
+   const positional= safeParse(storage.getItem(positionalKey));
+   if(positional&&positional.status==="complete")storage.removeItem(positionalKey);
   }catch(_){}
   if(persist())return true;
   return false;
