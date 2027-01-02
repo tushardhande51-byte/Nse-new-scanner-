@@ -21,6 +21,18 @@ function showAccount(label){
  const bar=$("tdAuthAccount");if(bar){bar.classList.remove("hidden");const name=$("tdAuthAccountLabel");if(name)name.textContent=label||"Signed in";}
 }
 function hideAccount(){const bar=$("tdAuthAccount");if(bar)bar.classList.add("hidden");}
+async function syncAgentVisibility(session){
+ const entry=$("tdOpenAiControl")?.closest(".td-ai-entry");
+ if(!entry)return;
+ entry.classList.add("hidden");
+ const token=session&&session.access_token;
+ if(!token)return;
+ try{
+  const response=await root.fetch("/api/ai-agent/access",{method:"GET",cache:"no-store",headers:{Authorization:"Bearer "+token}});
+  const payload=await response.json().catch(()=>({}));
+  if(response.ok&&payload.authorized===true)entry.classList.remove("hidden");
+ }catch(_){}
+}
 function enterDemo(){
  try{sessionStorage.setItem(DEMO_KEY,"1");}catch(_){}
  hideAccount();showGate(false);status("");
@@ -30,7 +42,7 @@ async function refreshSession(){
  const {data,error}=await client.auth.getSession();
  if(error)throw error;
  const session=data&&data.session;
- if(session){try{sessionStorage.removeItem(DEMO_KEY);}catch(_){}showGate(false);showAccount(session.user&&session.user.email||"Account");}
+ if(session){try{sessionStorage.removeItem(DEMO_KEY);}catch(_){}showGate(false);showAccount(session.user&&session.user.email||"Account");syncAgentVisibility(session);}
  else{
   let demo=false;try{demo=sessionStorage.getItem(DEMO_KEY)==="1";}catch(_){}
   if(demo){showGate(false);showAccount("Demo Mode");}
@@ -80,7 +92,7 @@ function init(){
   catch(error){status(error.message||"Could not sign out.",true);}
  });
  client.auth.onAuthStateChange((_event,session)=>{
-  if(session){try{sessionStorage.removeItem(DEMO_KEY);}catch(_){}showGate(false);showAccount(session.user&&session.user.email||"Account");}
+  if(session){try{sessionStorage.removeItem(DEMO_KEY);}catch(_){}showGate(false);showAccount(session.user&&session.user.email||"Account");syncAgentVisibility(session);}
   else{
    let demo=false;try{demo=sessionStorage.getItem(DEMO_KEY)==="1";}catch(_){}
    if(!demo){hideAccount();showGate(true);}
