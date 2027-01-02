@@ -3,9 +3,9 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const root=path.resolve(__dirname,"../../");
-const callback=fs.readFileSync(path.join(root,"api/fyers/callback.js"),"utf8");
-const appSession=fs.readFileSync(path.join(root,"api/fyers/app-session.js"),"utf8");
-const quotes=fs.readFileSync(path.join(root,"api/fyers/quotes.js"),"utf8");
+const callback=fs.readFileSync(path.join(root,"lib/fyers/callback.js"),"utf8");
+const appSession=fs.readFileSync(path.join(root,"lib/fyers/app-session.js"),"utf8");
+const quotes=fs.readFileSync(path.join(root,"lib/fyers/quotes.js"),"utf8");
 
 test("FYERS callback never stores a global non-expiring access token",()=>{
  assert.equal(callback.includes('"td:fyers:access_token"'),false);
@@ -22,7 +22,7 @@ test("FYERS quote endpoint accepts only opaque app-session header and resolves t
  assert.equal(quotes.includes('Access-Control-Allow-Origin", "*"'),false);
 });
 
-const logout=fs.readFileSync(path.join(root,"api/fyers/logout.js"),"utf8");
+const logout=fs.readFileSync(path.join(root,"lib/fyers/logout.js"),"utf8");
 test("FYERS logout revokes both opaque app session and server-side access token",()=>{
  assert.match(logout,/x-td-fyers-session/);
  assert.match(logout,/td:fyers:app_session:/);
@@ -38,7 +38,7 @@ test("FYERS disconnect UI distinguishes confirmed server revocation from failure
  assert.match(indexHtml,/Server revocation could not be confirmed/);
 });
 
-const socketToken=fs.readFileSync(path.join(root,"api/fyers/socket-token.js"),"utf8");
+const socketToken=fs.readFileSync(path.join(root,"lib/fyers/socket-token.js"),"utf8");
 test("FYERS socket token endpoint requires opaque app session and resolves token server-side",()=>{
  assert.match(socketToken,/req\.headers\["x-td-fyers-session"\]/);
  assert.match(socketToken,/td:fyers:app_session:/);
