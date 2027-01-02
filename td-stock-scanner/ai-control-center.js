@@ -17,12 +17,13 @@
    let key=null,data=null;
    for(const candidate of def.keys){const v=read(candidate);if(v!==null){key=candidate;data=v;break;}}
    if(data===null){scanners.push({name:def.name,status:"unknown",detail:"No saved scan snapshot found. Run this screener to report its health."});return;}
-   const expected=Number(data.total||data.expected||data.scanned_count||data.scanned||0);
-   const completed=Number(data.completedCount||data.scanned||data.completed||0);
-   const isIncomplete=data.in_progress===true||data.completed===false||String(data.status||"").toLowerCase()==="incomplete";
+   const rows=Array.isArray(data)?data:(Array.isArray(data.rows)?data.rows:(Array.isArray(data.stocks)?data.stocks:(Array.isArray(data.diagnostics)?data.diagnostics:null)));
+   const expected=Number(data.total||data.expected||data.scanned_count||data.shortlist_count||data.scanned||(key==="tdss_intraday_verify_checkpoint_v3"&&rows?rows.length:0));
+   const completed=Number(data.completedCount||data.scanned||data.completed||(key==="tdss_intraday_verify_checkpoint_v3"&&rows?rows.filter(Boolean).length:0));
+   const state=String(data.status||"").toLowerCase();
+   const isIncomplete=data.in_progress===true||data.completed===false||["incomplete","running","pending"].includes(state);
    const status=isIncomplete?"incomplete":(data.error||data.errorMessage?"error":"ok");
-   const rows=Array.isArray(data.rows)?data.rows:(Array.isArray(data.stocks)?data.stocks:null);
-   const incompleteRows=rows?rows.filter(x=>x&&(x.status==="INCOMPLETE"||x.complete===false)).length:0;
+   const incompleteRows=rows?rows.filter(x=>x&&(x.status==="INCOMPLETE"||x.complete===false||x.grade==="INCOMPLETE")).length:0;
    scanners.push({name:def.name,status,detail:"Snapshot: "+key+(incompleteRows?" · "+incompleteRows+" incomplete rows":""),expectedCount:expected||undefined,completedCount:expected?completed:undefined,dataComplete:incompleteRows>0?false:undefined,missingData:incompleteRows?incompleteRows+" rows lack required data":undefined,lastSuccessAt:data.updated_at||data.updatedAt||data.completed_at||undefined});
   });
   const apiChecks=[];
