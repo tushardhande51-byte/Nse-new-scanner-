@@ -105,7 +105,6 @@
  function init(){
   // Capture the tap before parent/dashboard navigation handlers can consume it (Android WebView-safe).
   document.addEventListener("click",event=>{const trigger=event.target&&event.target.closest?event.target.closest("#tdOpenAiControl"):null;if(!trigger)return;event.preventDefault();event.stopPropagation();open();},true);
-  $("tdOpenAiControl")?.addEventListener("click",event=>{event.preventDefault();open();});
   $("tdAiControlBack")?.addEventListener("click",event=>{event.preventDefault();close();});
   $("tdAiRunAudit")?.addEventListener("click",run);
   const saved=read("tdss_ai_audit_report_v1");if(saved&&saved.findings)render(saved);
