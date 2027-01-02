@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { authorizeOwner, getBearerToken } = require("../../api/ai-repair/authorize");
+const { authorizeOwner, getBearerToken } = require("../../lib/ai-repair/authorize");
 
 const env = {
   TD_AI_AGENT_ENABLED: "true",

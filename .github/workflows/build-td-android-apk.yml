@@ -1,12 +1,14 @@
 name: Build TD Stock Scanner Android APK
 # Build signed Android APK with permanent TD release key
 # Includes current Upstox NSE index instrument-master compatibility fixes.
+# FYERS route handlers are tested from lib/fyers after Vercel function consolidation.
 
 on:
   workflow_dispatch:
   pull_request:
     branches:
       - td-stock-scanner-v1
+      - feat/ai-agent-owner-only-gate
     paths:
       - 'td-stock-scanner/index.html'
       - 'td-stock-scanner/*.js'
@@ -14,6 +16,9 @@ on:
       - 'td-stock-scanner/icon.svg'
       - 'td-stock-scanner/tests/**'
       - 'api/fyers/**'
+      - 'lib/fyers/**'
+      - 'lib/ai-repair/**'
+      - 'lib/mcapital/**'
       - 'api/ai-repair/**'
       - 'api/ai-agent/**'
       - 'package.json'
@@ -36,6 +41,7 @@ on:
       - feat/ai-control-center-phase8b-repair-approval-queue
       - feat/ai-control-center-phase8c-secure-executor
       - feat/ai-agent-owner-only-gate
+      - fix/vercel-fyers-function-consolidation
     paths:
       - 'td-stock-scanner/index.html'
       - 'td-stock-scanner/*.js'
@@ -43,7 +49,11 @@ on:
       - 'td-stock-scanner/icon.svg'
       - 'td-stock-scanner/tests/**'
       - 'api/fyers/**'
+      - 'lib/fyers/**'
       - 'api/ai-repair/**'
+      - 'lib/ai-repair/**'
+      - 'api/mcapital/**'
+      - 'lib/mcapital/**'
       - 'api/ai-agent/**'
       - 'package.json'
       - 'capacitor.config.json'
