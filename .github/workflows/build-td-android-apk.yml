@@ -14,6 +14,7 @@ on:
       - 'td-stock-scanner/icon.svg'
       - 'td-stock-scanner/tests/**'
       - 'api/fyers/**'
+      - 'api/ai-repair/**'
       - 'package.json'
       - 'capacitor.config.json'
       - '.github/workflows/build-td-android-apk.yml'
@@ -32,6 +33,7 @@ on:
       - fix/android-ai-control-center-navigation
       - feat/ai-control-center-phase8-permission-repair
       - feat/ai-control-center-phase8b-repair-approval-queue
+      - feat/ai-control-center-phase8c-secure-executor
     paths:
       - 'td-stock-scanner/index.html'
       - 'td-stock-scanner/*.js'
