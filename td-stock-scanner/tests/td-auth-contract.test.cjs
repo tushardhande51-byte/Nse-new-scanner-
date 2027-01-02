@@ -26,7 +26,7 @@ test("Demo Mode is explicit and scoped to the current browser session", () => {
 });
 
 test("AI Agent visibility requires a server-confirmed authenticated session", () => {
-  assert.match(auth, /\/api\/ai-agent\/access/);
+  assert.match(auth, /TD_API_BASE_URL\+"\/api\/ai-agent\/access"/);\n  assert.match(auth, /https:\/\/td-stock-scanner\\.vercel\\.app/);
   assert.match(auth, /payload\.authorized===true/);
   assert.match(html, /tdAuthGate/);
   assert.match(html, /td-auth\.js/);
