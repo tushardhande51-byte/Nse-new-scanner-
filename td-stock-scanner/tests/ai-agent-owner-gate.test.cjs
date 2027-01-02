@@ -76,3 +76,5 @@ test("uses only a verified Supabase identity and trims the configured project UR
   assert.equal(requestedUrl, "https://project.supabase.co/auth/v1/user");
   assert.equal(result.ok, true);
 });
+
+// CI trigger: owner-only access regression suite.
