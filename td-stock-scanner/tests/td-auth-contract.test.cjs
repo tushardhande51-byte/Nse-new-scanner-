@@ -35,3 +35,16 @@ test("AI Agent visibility requires a server-confirmed authenticated session", ()
 test("client contains no service role or secret key", () => {
   assert.doesNotMatch(auth, /service_role|sb_secret_/i);
 });
+
+
+test("AI Agent is hidden in Demo Mode, on sign-out, and when no session exists", () => {
+  assert.match(auth, /function hideAgentEntry\(\)/);
+  assert.match(auth, /function enterDemo\(\)\{\s*hideAgentEntry\(\)/);
+  assert.match(auth, /else\{\s*hideAgentEntry\(\)/);
+  assert.match(auth, /client\.auth\.signOut\(\);hideAgentEntry\(\)/);
+});
+
+test("stale owner access responses cannot reveal the AI Agent after a session change", () => {
+  assert.match(auth, /let agentVisibilityRequest=0/);
+  assert.match(auth, /requestId===agentVisibilityRequest&&response\.ok/);
+});
